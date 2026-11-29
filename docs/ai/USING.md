@@ -266,7 +266,7 @@ The **Interactions** tab in the dock holds Scratch-style block scripts for the s
   - Events, Control (wait, if, repeat, forever, stop, broadcast);
   - Looks (show, hide, set or change or tween a property, play animation, set text or image or portrait, **play motion**, **set expression**, shake or flash the screen, glide, rotate, scale, fade);
   - Sound, Sensing (mouse, touching, timer, keys), Operators, Variables (and lists);
-  - Story (show or hide a choice, go to a line, advance, continue, go to a node);
+  - Story (show or hide a choice, go to a line, advance, continue, go to a node; **text boxes:** show step *n*, next step, wait until finished, and the hats *when … shows step …* / *when … finishes*);
   - Game module (sprites, collectibles, inventory).
 - Every element row lists the blocks for that element. **New element** creates elements from the Interactions side.
 - **Test** runs the scene docked in the canvas and highlights blocks as they run.
@@ -329,6 +329,9 @@ The assistant (✦ AI, Ctrl/⌘+J; set a Claude or OpenAI-compatible key in *Set
 | `import_script` | Create many scenes from the script format (§4) |
 | `add_character`, `add_dialogue_lines`, `edit_dialogue_line`, `add_choice` | Characters, lines, choices |
 | `add_element`, `set_element_props`, `delete_elements`, `set_element_parent` | Elements |
+| `add_text_box` | A ready-made text box (adv, nvl, bubble, thought, shout, caption, chat, note, ribbon, toast, basic) with optional steps: strings or `{ text, speaker, color, effect, speed, image: { asset, side }, event, sound }` |
+| `add_bones` | Bones on any visible element (`{ name, x, y, rotation, length, parent }`, parents first), bound by default; then animate the bones with `set_element_props` / `add_keyframes` |
+| `set_geometry_nodes` | Geometry nodes from a preset (`float`, `ring`, `gridWave`, `jelly`, `flag`, `swirl`) or a full `{ nodes, edges }` graph of `geo.*` nodes; `remove: true` deletes them |
 | `add_keyframes`, `apply_animation_preset`, `apply_look` | Animation and styling |
 | `add_script`, `set_variable` | Interactions and variables |
 | `set_project_settings` | Title, resolution, text speed, text box style |
@@ -359,6 +362,9 @@ Prefer the editor, scripts or the assistant. If you must write JSON:
   - `bones` (`{ id, name, parent, x, y, rotation, scaleX, scaleY, length }`; y down, degrees clockwise) and `parts` (`{ id, name, bone, attachments: [{ name, assetId, x, y, rotation, scaleX, scaleY, width, height }], attachment, opacity }`, in drawing order).
   - `motions`: `{ id, name, kind: 'rig', duration, loop, tracks: [{ target: 'bone'|'part', id, prop, keys: [{ t, v, ease }] }] }` or `{ kind: 'frames', frames: [assetId…], fps }`.
   - `expressions`: `{ id, name, parts: { partId: { attachment?, opacity? } }, bones: { boneId: { x?, y?, rotation? } }, portraitId? }`; `defaultMotion` is the idle motion id.
+- **Text box steps** (`core.textbox`): `props.steps: [{ id, text, speaker?, color?, effect?, speed?, image?: { assetId | null, side?: 'left'|'right' }, event?, sound? }]`, `props.step` (0-based, animatable), `advance` (`click`|`auto`|`none`), `autoDelay`, `stepMode` (`replace`|`append`), `endAction` (`stay`|`hide`|`loop`), `stepEffect`, `typeSpeed`, `imageMode` (`inside`|`outside`), `imageHeight`, `showNext`.
+- **Bones:** layers `{ type: 'core.bone', parentId: <element or parent bone>, props: { x, y, rotation, scaleX, scaleY, length, boneColor } }`. A root bone's x/y are in the element's own box (0..width, 0..height, y down); a child's are in its parent bone's space (x = parent length is the tip). The element has `deform: { bind: { <boneId>: [a, b, c, d, e, f] }, grid, falloff, pad, showMesh }`: `bind` holds each bone's matrix in the element's box at bind time (the editor computes it; prefer the *Bind bones* command or the `add_bones` tool).
+- **Geometry nodes:** `layer.geometry: { nodes: [{ id, type: 'geo.…', x, y, values }], edges: [{ id, from: { node, port }, to: { node, port } }] }`. Sinks (`geo.output`, `geo.move`, `geo.bone`, `geo.drive`) run without being connected.
 - **Assets** must exist under `assets/` and be listed in `project.assets` with `kind` and a relative `path`.
 - **Validate** by opening the project: the editor migrates older formats, and the problems list reports broken references.
 

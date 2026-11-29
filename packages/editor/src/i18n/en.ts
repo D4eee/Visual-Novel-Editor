@@ -1923,4 +1923,7 @@ export const en: Record<string, string> = {
   'preset.cinematic': "Cinematic grade",
   'preset.speed': "Speed lines",
   'preset.kaleido': "Kaleidoscope",
+  'ai.tool.add_text_box': "Add text box",
+  'ai.tool.add_bones': "Add bones",
+  'ai.tool.set_geometry_nodes': "Geometry nodes",
 };

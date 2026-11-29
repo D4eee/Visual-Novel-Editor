@@ -35,12 +35,15 @@ The assistant works through the editor's tools, described in the Model Context P
 | Reading | project overview, one scene in detail, a picture of a scene, element types and their properties, interaction blocks |
 | Story | create / edit / delete scenes and other nodes, connect nodes, chapters, [import a whole script](script-import.md) |
 | Characters & variables | add characters, create or change variables |
-| Scene content | dialogue lines (add, edit, delete), choices (and where they lead), elements (add, change, delete), parent links |
+| Scene content | dialogue lines (add, edit, delete), choices (and where they lead), elements (add, change, delete), parent links, ready-made text boxes with steps (portraits, effects, events per step) |
+| Bones and geometry | add bones to an element and bind them (then animate the bones like any element), geometry nodes from a starting point or a full graph |
 | Animation | keyframes on any animatable property, animation presets |
-| Looks | built-in looks for text, shapes, buttons and free dialogue; picture effects |
+| Looks | built-in looks for text, shapes, buttons and free dialogue; picture effects (including the After Effects-style presets) |
 | Interactions | scripts made of blocks (trigger + actions) |
 | Project | title, resolution, text speed, text box style |
 | Images | generate a background or character sketch with the service from *Settings → Image generation* (only when you ask: images cost money) |
 | Navigation | open a scene or select an element for you to see |
+
+Things to ask for since 1.3.1: "add a speech bubble above Mia that says three lines, one per click, the last one waving", "give the selected flag two bones and make it wave", "put a pulsing ring of copies around the star".
 
 It asks before deleting things unless you clearly asked for it.

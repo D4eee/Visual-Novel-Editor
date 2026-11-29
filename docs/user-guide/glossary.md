@@ -28,6 +28,12 @@
 | Keyframe | 关键帧 | A value at a point in time |
 | Interpolation / easing | 插值 / 缓动 | How a value moves between keyframes |
 | Effect graph | 特效节点图 | A node graph that processes a layer's image |
+| Text box step | 文本框流程 | One click's worth of text in a text box, with its own speaker, color, text effect, picture, sound and event |
+| Element bone / Bind | 骨骼（元素）/ 绑定骨骼 | Bones added to any element (shown under it in the layers panel); binding makes their pose the rest pose, after which moving them bends the element |
+| Geometry nodes | 几何节点 | A node graph on an element that moves, copies and bends it with math |
+| Copies (instances) | 副本 | Repeats of one element made by geometry nodes (grid, circle, line, curve) |
+| Bend (deformer) | 弯曲 | A geometry node that bends the element's mesh: wave, twist, bend, bulge, wobble, squash, taper |
+| Community | 社区 | The repository folder of shared mods (`.vnemod`) and effect presets (`.vnefx`) |
 | Driver | 驱动 | An effect node that sets a layer property each frame |
 | Interaction / script | 交互 / 脚本 | A stack of visual-scripting blocks |
 | Block | 积木 | One step of a script |

@@ -56,6 +56,33 @@ Press **Preview** (or **Ctrl/⌘+P**). The preview uses exactly the same runtime
 
 Press **Export**. Pick platforms — macOS (Apple Silicon or Intel), Windows, or Web — and an output folder, then **Export**. The first export for a platform uses the bundled runtime (or downloads it once if your editor build did not include it). See [Exporting](export.md) for signing notes.
 
+## 7. Try the new tools (1.3.1)
+
+Three short exercises on the scene you just made. Each takes a couple of minutes.
+
+### A dialogue box that plays step by step
+
+1. **Add layer → Text boxes → Dialogue box (ADV).** It already has three sample steps.
+2. In the inspector's **Steps** list, click a step to open it. Change its text, pick a speaker name and a **Text effect** (try *Wave*).
+3. In the second step, set **Picture → Show**, pick your character image and **Side → Right**: the portrait appears beside the box from that step on.
+4. In the third step, type `door_opens` under **Event**. In **Interactions**, add *When I receive [door_opens]* and give it an action (for example *Play sound*).
+5. Press **Preview** and click the box: each click shows the next step; the first click on a step that is still typing finishes it.
+
+### A tail that wags (bones)
+
+1. **Add layer → Shapes → Rectangle**, and make it tall and thin (for example 60 × 300).
+2. Right-click it → **Add bone**. The bone starts near the bottom and points up. Right-click the bone → **Add child bone**: the second bone starts at the first one's tip.
+3. Drag the bones' joints and tips on the canvas so they run up the middle of the rectangle, then right-click the rectangle → **Bind bones**.
+4. Select the upper bone, turn on record mode in the **Timeline**, and set its rotation at 0 s, 0.5 s and 1 s (for example 0°, 30°, 0°). Turn on **Loop**. The rectangle now bends back and forth.
+
+### A ring of pulsing stars (geometry nodes)
+
+1. **Add layer → Shapes**, make a small star or circle in the middle of the stage.
+2. Right-click it → **Geometry nodes…** and pick **Pulsing ring**: ten copies appear in a circle, each pulsing a little after the one before.
+3. In the graph, change *Count* and *Radius* on *Circle of copies*, or the *Amplitude* on *Wave*. Close the window: the ring keeps moving in the editor and the game.
+
+More: [Bones and geometry nodes](geometry.md), [Text box steps](scenes.md#text-box-steps), and the effect presets and mods in the [community folder](../../community/README.md).
+
 ## Next steps
 
 - Add animation on the [Timeline](animation.md)
