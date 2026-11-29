@@ -812,7 +812,9 @@ export class ScenePlayer {
   private isInteractive(l: Layer): boolean {
     if (l.type === CHOICE_LAYER) return this.offered.has(l.id) && !this.offered.get(l.id)!.disabled;
     if (l.type === 'core.button' || l.type === 'core.hotspot') return true;
-    if (this.rt.engine.layerTypes.get(l.type)?.interactive) return true;
+    const def = this.rt.engine.layerTypes.get(l.type);
+    if (def?.interactive) return true;
+    if (def?.interactiveWhen) { try { if (def.interactiveWhen(this.view.props(l))) return true; } catch { /* ignore */ } }
     if (this.rt.items.selected && this.scripts.listens('item.used', (a) => !a.layer || a.layer === l.id)) return true;
     return this.scripts.listens('layer.click', (a) => a.layer === l.id) || this.scripts.listens('layer.hoverEnter', (a) => a.layer === l.id);
   }
@@ -827,7 +829,7 @@ export class ScenePlayer {
     const def = this.rt.engine.layerTypes.get(hit.type);
     if (def?.pointer) {
       const lp = layerLocalPoint(this.view, hit, x, y);
-      try { if (lp && def.pointer(hit, this.view.props(hit), lp.x, lp.y, lp.size, { emit: (e) => this.dispatch(e), runtime: this.rt.api })) { this.dispatch({ type: 'layer.click', layerId: hit.id }); return true; } }
+      try { if (lp && def.pointer(hit, this.view.props(hit), lp.x, lp.y, lp.size, { emit: (e) => this.dispatch(e), runtime: this.rt.api, state: this.layerState.get(hit.id) })) { this.dispatch({ type: 'layer.click', layerId: hit.id }); return true; } }
       catch (err) { this.rt.reportError(`layer:${hit.type}`, err, { layerId: hit.id }); }
     }
     // Using the selected item on an element.

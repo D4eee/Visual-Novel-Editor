@@ -10,6 +10,8 @@ export interface ElementPreset {
   props: Record<string, unknown>;
   effect?: unknown;
   blend?: string;
+  /** Geometry nodes (1.3.1). */
+  geometry?: unknown;
   savedAt?: string;
 }
 
@@ -26,6 +28,7 @@ function parse(raw: unknown): ElementPreset {
     props: p.props,
     ...(p.effect ? { effect: p.effect } : {}),
     ...(typeof p.blend === 'string' ? { blend: p.blend } : {}),
+    ...(p.geometry && typeof p.geometry === 'object' && Array.isArray(p.geometry.nodes) ? { geometry: p.geometry } : {}),
     ...(p.savedAt ? { savedAt: String(p.savedAt) } : {}),
   };
 }

@@ -15,7 +15,8 @@
 <p align="center">
   <a href="https://github.com/D4eee/Visual-Novel-Editor/releases/latest">Download</a> ·
   <a href="docs/user-guide/README.md">User guide</a> ·
-  <a href="docs/release-notes/v1.3.0.md">Release notes</a> ·
+  <a href="docs/release-notes/v1.3.1.md">Release notes</a> ·
+  <a href="community/README.md">Mods & presets</a> ·
   <a href="docs/modding/README.md">Module development</a>
 </p>
 
@@ -35,10 +36,11 @@ The editor is available for **macOS, Windows, and Linux**, with **English and Si
 | **Scene composition** | Arrange backgrounds, character portraits, images, text, text boxes that wrap to their size, dialogue, shapes, buttons, hotspots, audio, and video. Write a scene's lines and choices as text in its Script view. Use groups and reusable compositions to organize scenes. |
 | **Working together** | Share a project and edit it with others in real time, from their editor or a web browser: see who is where, locks on what others are changing, and undo that only takes back your own changes. Projects are saved as small files that merge well in Git. |
 | **Characters** | Give characters a skeleton of image parts with motions and expressions in the Character studio, or import one from Spine. Play motions from the timeline or from interactions; image sequences work too. |
-| **Dialogue design** | Place dialogue boxes freely, create speech and thought bubbles, customize typography and appearance, import fonts, and add typewriter reveals. |
+| **Dialogue design** | Place dialogue boxes freely and pick from 11 kinds of text box (ADV, NVL, speech and thought bubbles, shout, caption, chat, note, ribbon…). Play a box step by step: each click shows the next text, with its own speaker, color, text effect, portrait on the left or right, sound, and event. Customize typography, import fonts, and add typewriter reveals. |
 | **Timeline animation** | Animate in an After Effects-style timeline: layer bars with in and out points, grouped properties with stopwatches, a graph editor with bezier handles, markers, a work area, parent links, motion paths, expressions (follow, wiggle, loop), and precompositions you can reuse. Line motion up with audio waveforms, video, and effects. |
 | **Presets** | Apply entrance, emphasis, and exit animations; ready-made looks for text, shapes, buttons, and dialogue boxes; effect presets; and your own saved looks, from the inspector's Presets tab. Save scenes and characters to a library every project shares, and switch a scene's set with one click. |
-| **Procedural effects** | Build effects with node graphs, including blur, color adjustments, distortion, noise, and custom GLSL shaders. Save, reuse, and share presets as `.vnefx` files. |
+| **Procedural effects** | Build effects with node graphs: blur, levels and color balance, gradient maps, turbulent displace, glitch, halftone, light rays, dissolve, and more After Effects-style nodes, plus custom GLSL shaders. Save, reuse, and share presets as `.vnefx` files. |
+| **Bones and geometry nodes** | Add bones to any element and bend it like a puppet, keyframed on the timeline. Open an element's geometry nodes to move, copy and bend it with math: rings and grids of copies, waves, twists, jelly wobble, and drivers for any property. |
 | **Visual scripting** | Connect triggers, actions, values, and conditions with Scratch-style puzzle blocks whose shapes show how they connect. Add clickable regions, control elements and media, create reusable behaviors, and trace execution in Test mode. |
 | **Game systems** | Keep music, looping animations, and scripts running between pages. Use global elements for HUDs and inventories, animate sprites, track parameters and lists, and unlock choices with collected items. |
 | **AI assistant** | Chat with Claude or any OpenAI-compatible model using your own API key. The assistant writes scenes, adds elements and animations, and builds interactions through MCP-style editor tools; it can look at the canvas, and every reply can be undone. Draft backgrounds and character sketches with OpenAI-format, Stability AI, or Replicate image services. |
@@ -84,30 +86,17 @@ Release assets include `SHA256SUMS.txt` for verifying downloads. From **v1.0.0**
 
 Follow the [getting-started tutorial](docs/user-guide/getting-started.md) for a small story with two routes. For the Chinese tutorial, switch to the [Chinese README](README.zh-CN.md).
 
-## What's new in 1.0.0
+## What's new in 1.3.1
 
-- **AI assistant:**
-  - a chat panel next to the tab bar (Ctrl/⌘+J);
-  - works with your own key for Claude or an OpenAI-compatible service;
-  - edits the project through 24 MCP-style editor tools;
-  - every reply can be undone, and there is a read-only mode.
-- **Settings window:** language, themes, background and accent colors, font size, interface zoom, automatic saving, default ease, timecode and frame rate, and the AI connection.
-- **After Effects-style timeline:**
-  - layer bars with in and out points;
-  - property groups with stopwatches, value scrubbing and keyframe navigators;
-  - a graph editor with bezier handles;
-  - box selection and time stretching, snapping, markers and a work area;
-  - parent & link, motion paths on the canvas, and AE shortcuts.
-- **Inspector tabs:**
-  - Options, Effects, and Presets;
-  - 18 animation presets and ready-made looks;
-  - your own saved looks.
-- **Puzzle-shaped blocks:**
-  - blocks interlock like Scratch;
-  - blocks that end a script have a flat bottom and fit only at the end.
-- **New app icon**, a web editor download, and project format 4 / module API 1.3.
+- **Text box steps:** each click shows the next step, with its own text, speaker, color, text effect, portrait (left or right), sound and event. Five new blocks control boxes from scripts.
+- **11 kinds of text box** in the *Add element* menu: ADV, NVL, speech bubble, thought bubble, shout, caption, chat, note, ribbon, pop-up notice and a plain box.
+- **Bones for every visible element:** add bones (and child bones), pose them on the canvas, bind, and keyframe them; the element bends around them.
+- **Geometry nodes:** right-click an element → *Geometry nodes…* to move, copy and bend it with math, and to drive its bones or any property.
+- **17 After Effects-style effects** and 10 new effect presets.
+- **[Community mods and presets](community/README.md):** downloadable `.vnemod` mods and `.vnefx` presets by category, open to pull requests.
+- Project format 8 / module API 1.8 (`api.geometry`).
 
-Read the [complete release notes](docs/release-notes/v1.0.0.md). The README describes the current source; release notes describe changes in that published version. Earlier: [0.3.1](docs/release-notes/v0.3.1.md).
+Read the [complete release notes](docs/release-notes/v1.3.1.md). The README describes the current source; release notes describe changes in that published version. Earlier: [1.3.0](docs/release-notes/v1.3.0.md), [1.2.0](docs/release-notes/v1.2.0.md), [1.1.1](docs/release-notes/v1.1.1.md), [1.1.0](docs/release-notes/v1.1.0.md), [1.0.0](docs/release-notes/v1.0.0.md), [0.3.1](docs/release-notes/v0.3.1.md).
 
 ## Documentation
 
@@ -118,6 +107,8 @@ Read the [complete release notes](docs/release-notes/v1.0.0.md). The README desc
 | Let AI work on my project | [AI assistant](docs/user-guide/ai-assistant.md) |
 | Change colors, fonts, and other settings | [Settings](docs/user-guide/settings.md) |
 | Export a playable game | [Export guide](docs/user-guide/export.md) |
+| Bend and copy elements | [Bones and geometry nodes](docs/user-guide/geometry.md) |
+| Download mods and presets | [Community](community/README.md) |
 | Build a module | [Module development](docs/modding/README.md) |
 | Look up SDK interfaces | [API reference](docs/api/README.md) |
 | Understand the codebase | [Architecture](docs/architecture/README.md) |
@@ -129,7 +120,7 @@ See the [documentation index](docs/README.md) for an overview.
 
 Modules can add story nodes, scene elements, properties, effects, transitions, scripting blocks, systems, panels, workspaces, importers, and exporters. A module can extend the runtime, the editor, or both.
 
-The repository includes a **module SDK, a starter template, and seven example modules**. Project data belonging to a missing module is preserved, so reopening a project without an extension does not discard that extension's data.
+The repository includes a **module SDK, a starter template, seven example modules, and a [community folder](community/README.md) of mods and presets** that anyone can add to with a pull request. Project data belonging to a missing module is preserved, so reopening a project without an extension does not discard that extension's data.
 
 ## Development
 
@@ -184,6 +175,7 @@ Packaging downloads the Electron runtime templates used for game exports, verifi
 | `examples/games` | Example projects available as editor templates |
 | `examples/extensions` | Seven example modules |
 | `templates/extension` | Starter module template |
+| `community` | Community mods (`.vnemod`) and effect presets (`.vnefx`), by category |
 | `docs` | Guides, release notes, API documentation, and architecture notes |
 
 </details>

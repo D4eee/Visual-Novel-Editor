@@ -2,7 +2,7 @@
 
 > **中文说明：**本文写给要修改或扩展本程序的 AI（以及开发者）。读完后应能知道代码在哪里、数据怎么流动、加一个新功能要改哪些文件，以及提交前必须跑哪些检查。使用软件制作作品，请看 [USING.md](USING.md)。
 
-This document describes Visual Novel Editor **1.3.0** (project format 7, module API 1.7). It is written so that an AI coding agent can start changing the program safely within one read: where things live, how data flows, the recipes for common changes, and the checks to run before committing.
+This document describes Visual Novel Editor **1.3.1** (project format 8, module API 1.8). It is written so that an AI coding agent can start changing the program safely within one read: where things live, how data flows, the recipes for common changes, and the checks to run before committing.
 
 For how to *use* the editor to make a game, read [USING.md](USING.md). Longer background: [architecture](../architecture/README.md), [build and release](../architecture/build-and-release.md), [modding guide](../modding/README.md), [API reference](../api/README.md).
 
@@ -62,7 +62,7 @@ Path aliases: `@vne/core`, `@vne/runtime` (see `tsconfig.json`). Build output go
 | Data model | `core/src/types.ts` | `Project`, `StoryNode`, `SceneData`, `Layer`, `AnimationClip`, `Track`, `Keyframe`, `Character`, `Asset`, `Composition`, `ScriptStack`/`Block` … |
 | Defaults / versions | `core/src/defaults.ts` | `ENGINE_VERSION`, `API_VERSION`, `createProject`, `createNode`, `createLayer`, `newId`, `GLOBAL_NODE_ID` |
 | Format + migrations | `core/src/types.ts` (`PROJECT_FORMAT_VERSION`), `core/src/migrate.ts` | Every format bump adds a `{ from, describe, run }` step |
-| Registries | `core/src/registry.ts` | `Engine` with `nodeTypes`, `layerTypes`, `blocks`, `interpolators`, `transitions`, `effectNodes`, … `PropDef`, `PropType`, `LayerTypeDef`, `BlockDef` |
+| Registries | `core/src/registry.ts` | `Engine` with `nodeTypes`, `layerTypes`, `blocks`, `interpolators`, `transitions`, `effectNodes`, `geoNodes`, … `PropDef`, `PropType`, `LayerTypeDef` (`interactiveWhen`, `pointer` gets `state`), `BlockDef`, `GeoNodeDef` |
 | Graph rules | `core/src/graph.ts` | `nodePorts`, `connect`, `choicePort` (`c:<choiceId>`), `SCENE_DEFAULT_PORT` (`next`), `syncSceneChoiceEdges`, `startNode` |
 | Elements helpers | `core/src/elements.ts` | `sceneLines`, `sceneChoices`, `choiceLayers`, `DIALOGUE_LAYER`, `CHOICE_LAYER` |
 | Validation | `core/src/validate.ts` | Problems shown in the status bar / problems panel |
@@ -74,12 +74,13 @@ Path aliases: `@vne/core`, `@vne/runtime` (see `tsconfig.json`). Build output go
 | Script format | `core/src/scriptImport.ts` | `parseScript`, `sceneToScript` |
 | Page inheritance | `core/src/inherit.ts` | What continues from one scene ("page") to the next; global page |
 | Built-in nodes | `runtime/src/builtins/nodes.ts` | `core.start/scene/event/condition/random/wait/jumpIn/jumpOut/ending/comment` |
-| Built-in layers | `runtime/src/builtins/layers.ts` (+ `freeDialogue.ts`, `game.ts`) | background, image, character, text, **textbox**, shape, button, dialogue, choice, hotspot, video, audio, group, composition, particles, sprite, inventory, freeDialogue |
+| Built-in layers | `runtime/src/builtins/layers.ts` (+ `textbox.ts`, `freeDialogue.ts`, `game.ts`, `geonodes.ts`) | background, image, character, text, **textbox** (steps: `textbox.ts`), shape, button, dialogue, choice, hotspot, video, audio, group, composition, particles, sprite, inventory, freeDialogue, **bone** (`core.bone`, not drawn) |
+| Geometry nodes and bones | `runtime/src/geometry.ts`, `runtime/src/builtins/geonodes.ts`, `editor/src/geometry/*` | `evaluateGeometry` (per-copy field evaluation), `deformPoint`, `skinning` / `boneMatrices` / `bonesOf`, `drawWarped` (textured triangle mesh), `instanceProps`; the `geo.*` nodes and `GEO_PRESETS`; editor: `GeoNodesPanel` (graph editor + `BonesBox`), `BoneOverlay` (canvas handles), `geoOps.ts` (add / bind / unbind bones, open geometry, right-click items) |
 | Built-in blocks | `runtime/src/builtins/blocks.ts`, `game.ts` | ~150 Scratch-style blocks (events, control, looks, sound, sensing, operators, variables, story, lists, sprites, items) |
 | Easing / transitions | `runtime/src/builtins/basics.ts` | interpolators `linear step easeIn easeOut easeInOut backOut elastic bounce bezier`; transitions `none fade dissolve slide` |
 | Animation | `runtime/src/animation.ts`, `runtime/src/trackExpr.ts` | `sampleClip`, `sampleTrack`, `clipEnd`, track expressions (safe parser, no JS eval). Props with `clock: true` also get `<key>Since` (seconds since the active key) |
 | Character rigs | `runtime/src/rig.ts`, `core/src/spine.ts` | `rigPose`, `boneWorlds`, `drawRig`, `hitRigPart`, `characterFrame` (which pose / frame / portrait a character shows); `importSpine`, `parseSpineAtlas` |
-| Rendering | `runtime/src/render.ts`, `runtime/src/stage.ts`, `runtime/src/editview.ts` | `drawScene`, `drawLayerList`, `hitTest`, `layerMatrix`, `createEditView` (editor canvas view) |
+| Rendering | `runtime/src/render.ts`, `runtime/src/stage.ts`, `runtime/src/editview.ts` | `drawScene`, `drawLayerList`, `hitTest`, `layerMatrix`, `createEditView` (editor canvas view). `computeDrives` evaluates effect drivers and geometry nodes once per frame (`view.geo`); `drawLayer` draws one element per geometry copy, and draws bent elements (bones / bend nodes) to a buffer and back through a mesh |
 | Game loop | `runtime/src/game.ts`, `runtime/src/scene.ts` | `GameRuntime` (saves, settings, backlog, voice, skip), `ScenePlayer` (one scene: dialogue, choices, scripts, animation) |
 | Player UI | `runtime/src/ui.ts`, `runtime/src/styles.ts`, `runtime/src/strings.ts` | Save/load, log, settings screens; runtime strings (en, zh-CN) |
 | Host API | `host/src/api.ts` | All RPC methods (see §5) |
@@ -119,6 +120,9 @@ Path aliases: `@vne/core`, `@vne/runtime` (see `tsconfig.json`). Build output go
 
 **Layer.**
 - `props` are defined by the layer type's `PropDef[]` (`visual()` adds x, y, scaleX/Y, rotation, anchorX/Y, opacity…).
+- `geometry` (optional): a geometry node graph (`{ nodes, edges }`, same shapes as effect graphs).
+- `deform` (optional): bone bending, `{ bind: { boneId: matrix }, grid, falloff, pad, showMesh }`. Bones are `core.bone` layers whose `parentId` is the element (or another bone); their x/y/rotation are in the parent's space. Layers with children that are not groups are not drawn as groups: `childrenOf(null)` skips them and only groups draw children.
+- Text boxes: `props.steps` (`TextStep[]`: text, speaker, color, effect, speed, image `{assetId, side}`, event, sound) and `props.step` (animatable, `clock`). Live state keys starting with `_` (`_stepT`, `_shown`, `_ended`, `_hide`) are per-play only.
 - A track animates one prop: `Track { layerId, prop, keyframes, expr? }`.
 
 **Global page.**
@@ -263,7 +267,7 @@ Add the kind to the `dialog` union in `editor/src/state/store.ts`, render it in 
 ```bash
 npm install                 # once
 node scripts/build.mjs      # or npm run build → dist/
-node --test tests/*.test.mjs          # all tests (69 in 1.3.0)
+node --test tests/*.test.mjs          # all tests (76 in 1.3.1)
 npx tsc -p tsconfig.offline.json      # type check (no network type packages needed)
 node scripts/check-i18n.mjs           # en/zh string parity
 node scripts/gen-api-docs.mjs         # regenerate docs/api/README.md after SDK changes

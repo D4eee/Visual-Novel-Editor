@@ -19,6 +19,8 @@ import { applyEffectPreset, saveEffectAsPreset, useEffectPresets, openPresetMana
 import { Button, ColorInput, Empty, Field, IconButton, NumberInput, Section, Select, Toggle, cx } from '../ui/controls';
 import { Icon } from '../ui/Icon';
 import { CharacterPresetsSection, ScenePresetsSection } from '../library/LibraryPanels';
+import { openGeometry, removeGeometry } from '../geometry/geoOps';
+import { BonesBox } from '../geometry/GeoNodesPanel';
 
 export type InspectorTab = 'options' | 'effects' | 'presets';
 
@@ -57,6 +59,16 @@ export function EffectsTab({ session, nodeId, scene, layer }: { session: Project
                 : <Toggle value={!!(values[`fx.${p.id}`] ?? p.default)} onChange={(v) => setLayerProps(session, nodeId, layer.id, { [`fx.${p.id}`]: v })} />}
           </Field>
         ))}
+      </Section>
+      <Section id="insp.geo" title={t('geo.sectionTitle')} tip={t('geo.sectionTip')}>
+        <div className="fx-current">
+          <div className="fx-current-name"><Icon name="geoNodes" size={15} /><span>{layer.geometry ? t('geo.nodesCount', { n: layer.geometry.nodes.length }) : t('geo.none')}</span></div>
+          <div className="fx-current-actions">
+            <Button small icon="geoNodes" onClick={() => openGeometry(session, nodeId, layer.id)}>{layer.geometry ? t('geo.edit') : t('geo.add')}</Button>
+            {layer.geometry && <IconButton icon="trash" size={14} title={t('geo.remove')} onClick={() => removeGeometry(session, nodeId, layer.id)} />}
+          </div>
+        </div>
+        {layer.type !== 'core.group' && <BonesBox session={session} nodeId={nodeId} scene={scene} layer={layer} />}
       </Section>
       <Section id="insp.fx.builtin" title={t('fxp.builtIn')} tip={t('insp.effectPresetsTip')}>
         <div className="preset-grid">
@@ -188,7 +200,7 @@ export const STYLE_PRESETS: Record<string, StylePreset[]> = {
 /** Properties a saved look leaves out: where the element is and what it says or shows. */
 const NOT_STYLE = new Set(['x', 'y', 'text', 'assetId', 'lines', 'speaker', 'points', 'characterId', 'portraitId', 'frames', 'frame', 'listVar', 'requiresItem']);
 
-export interface ElementPreset { id: string; name: string; layerType: string; props: Record<string, any>; effect?: any; blend?: string }
+export interface ElementPreset { id: string; name: string; layerType: string; props: Record<string, any>; effect?: any; blend?: string; geometry?: any }
 
 let elCache: ElementPreset[] | null = null;
 const elListeners = new Set<() => void>();
@@ -204,7 +216,7 @@ function useElementPresets(): ElementPreset[] | null {
   return elCache;
 }
 
-export function applyStyle(session: ProjectSession, nodeId: string, layerId: string, props: Record<string, any>, label: string, extra?: { effect?: any; blend?: string }): void {
+export function applyStyle(session: ProjectSession, nodeId: string, layerId: string, props: Record<string, any>, label: string, extra?: { effect?: any; blend?: string; geometry?: any }): void {
   const layer = session.project.nodes[nodeId] && (session.project.nodes[nodeId].data as SceneData).layers?.find((l) => l.id === layerId);
   if (!layer) return;
   const keys = new Set(session.engine.layerProps(layer.type).map((p) => p.key));
@@ -214,6 +226,7 @@ export function applyStyle(session: ProjectSession, nodeId: string, layerId: str
     for (const [k, v] of Object.entries(props)) if (keys.has(k)) l.props[k] = v;
     if (extra?.effect) l.effect = JSON.parse(JSON.stringify(extra.effect));
     if (extra && 'blend' in extra) l.blend = extra.blend;
+    if (extra?.geometry) l.geometry = JSON.parse(JSON.stringify(extra.geometry));
   });
 }
 
@@ -239,7 +252,7 @@ export function PresetsTab({ session, nodeId, scene, layer }: { session: Project
     const same = ours.find((p) => p.name.toLowerCase() === name.toLowerCase());
     if (same && !(await store.confirm(t('fxp.replaceTitle'), t('fxp.replaceText', { name: same.name }), t('fxp.replace')))) return;
     try {
-      await call('elementPresets.save', { preset: { id: same?.id || newId('elp'), name, layerType: layer.type, props, ...(layer.effect ? { effect: layer.effect.kind === 'inline' ? layer.effect : { kind: 'inline', graph: effectGraphOf(session.project, layer.effect) } } : {}), ...(layer.blend ? { blend: layer.blend } : {}) } });
+      await call('elementPresets.save', { preset: { id: same?.id || newId('elp'), name, layerType: layer.type, props, ...(layer.effect ? { effect: layer.effect.kind === 'inline' ? layer.effect : { kind: 'inline', graph: effectGraphOf(session.project, layer.effect) } } : {}), ...(layer.blend ? { blend: layer.blend } : {}), ...(layer.geometry ? { geometry: layer.geometry } : {}) } });
       await loadElementPresets(true);
       store.toast(t('insp.lookSaved', { name }), 'success');
     } catch (e: any) { store.toast(`${t('fxp.saveFailed')}: ${e?.message || e}`, 'error'); }
@@ -289,7 +302,7 @@ export function PresetsTab({ session, nodeId, scene, layer }: { session: Project
           : !ours.length ? <div className="muted small">{t('insp.noLooks')} <Button small icon="bookmarkPlus" onClick={saveLook}>{t('insp.saveLook')}</Button></div>
             : <div className="preset-list">{ours.map((p) => (
               <div key={p.id} className="preset-row">
-                <button type="button" className="preset-row-main" onClick={() => applyStyle(session, nodeId, layer.id, p.props, t('insp.applyStyle', { name: p.name }), { effect: p.effect, blend: p.blend })}>
+                <button type="button" className="preset-row-main" onClick={() => applyStyle(session, nodeId, layer.id, p.props, t('insp.applyStyle', { name: p.name }), { effect: p.effect, blend: p.blend, geometry: p.geometry })}>
                   <Icon name="bookmark" size={13} /><span className="preset-name">{p.name}</span><span className="preset-apply">{t('insp.apply')}</span>
                 </button>
                 <IconButton icon="trash" size={13} title={t('common.delete')} onClick={() => removeLook(p)} />

@@ -1,3 +1,5 @@
+import { BONE_LAYER } from '@vne/runtime';
+import { duplicateBones } from '../geometry/geoOps';
 import type { SceneData, Layer, Project, Track, AnimationClip, Block, Engine, ScriptStack } from '@vne/core';
 import { newId, createAnimation, createLayer, remapIds, isBlockRef, choiceLayers, syncSceneChoiceEdges, CHOICE_LAYER, DIALOGUE_LAYER, CHOICE_STYLE, hasSceneData } from '@vne/core';
 import { normalizeTrack, sampleTrack, propKind, animatedProps, linkMatrixWith, invert, apply, multiply } from '@vne/runtime';
@@ -132,7 +134,20 @@ export function addLayer(session: ProjectSession, nodeId: string, type: string, 
   const sel = session.sceneUI(nodeId).selectedLayers[0];
   updateScene(session, nodeId, t('layer.add'), (s) => {
     const i = sel ? s.layers.findIndex((l) => l.id === sel) : -1;
-    if (i >= 0) { layer.parentId = s.layers[i].type === 'core.group' ? s.layers[i].id : s.layers[i].parentId; s.layers.splice(i + 1, 0, layer); }
+    if (i >= 0) {
+      // Above the selection, in its group (never inside an element: only bones live there).
+      let at = i;
+      let parent = s.layers[i].type === 'core.group' ? s.layers[i].id : s.layers[i].parentId;
+      for (let guard = 0; parent && guard < 64; guard++) {
+        const p = s.layers.find((l) => l.id === parent);
+        if (!p || p.type === 'core.group') break;
+        at = Math.max(at, s.layers.indexOf(p));
+        parent = p.parentId;
+      }
+      while (at + 1 < s.layers.length && s.layers[at + 1].type === BONE_LAYER) at++;
+      layer.parentId = parent || null;
+      s.layers.splice(at + 1, 0, layer);
+    }
     else if (type === 'core.background') s.layers.unshift(layer);
     else s.layers.push(layer);
   });
@@ -217,8 +232,8 @@ export function duplicateLayers(session: ProjectSession, nodeId: string, ids: st
       copy.id = newId('lyr');
       copy.name = `${src.name} ${t('common.copySuffix')}`;
       copy.parentId = src.parentId;
-      if (copy.props.x !== undefined) { copy.props.x += 24; copy.props.y += 24; }
-      s.layers.splice(i + 1, 0, copy);
+      if (copy.props.x !== undefined && copy.type !== BONE_LAYER) { copy.props.x += 24; copy.props.y += 24; }
+      s.layers.splice(i + 1, 0, copy, ...duplicateBones(s, src, copy));
       created.push(copy.id);
     }
   });
@@ -237,7 +252,7 @@ export function layerTree(scene: SceneData): { layer: Layer; depth: number }[] {
     const kids = scene.layers.filter((l) => (parent === null ? !l.parentId || !ids.has(l.parentId) : l.parentId === parent));
     for (let i = kids.length - 1; i >= 0; i--) {
       out.push({ layer: kids[i], depth });
-      if (kids[i].type === 'core.group') walk(kids[i].id, depth + 1);
+      if (kids[i].type === 'core.group' || scene.layers.some((c) => c.parentId === kids[i].id)) walk(kids[i].id, depth + 1);
     }
   };
   walk(null, 0);

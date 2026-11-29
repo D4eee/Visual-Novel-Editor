@@ -55,6 +55,8 @@ api.layers.register({
 - `draw()` paints in the layer's local space (0,0 = top-left, size from `size()`); `rc.time` is the scene clock, `rc.mode` is `'edit'` or `'play'`, `rc.assets.image(id)` returns a loaded image.
 - `createInstance(layer, rt)` gives a layer per-scene state (media elements, particle systems). Instances get `update(dt, props, time)`, `draw(rc, props)`, `play()`, `pause()`, `stop()`, `dispose()`.
 - `defaults({ project, width, height })` sets initial values when the layer is created.
+- `interactiveWhen(props)` (API 1.8) makes the element take clicks only while it returns true (text boxes take clicks only while they have steps to show). `pointer(layer, props, x, y, size, ctx)` gets `ctx.state`, the element's live values, to change them in place.
+- Every visible element can be bent by bones and geometry nodes; nothing is needed in the layer type.
 
 ## Animated properties — `api.properties`
 
@@ -101,6 +103,28 @@ api.effects.register({
 - `ctx.shaders.run(ctx.pool, glsl, image, uniforms, ctx.time)` runs a GLSL ES 1.0 fragment shader (`u_image`, `u_size`, `u_time`, `uv`).
 - `animated: true` declares that the output changes over time, so the editor keeps redrawing layers that use the node.
 - `ctx.drive(layerId, prop, value)` (drive nodes) sets a layer property for this frame.
+
+## Geometry nodes — `api.geometry` (API 1.8)
+
+Geometry nodes move, copy and bend elements with math (see the [user guide](../user-guide/geometry.md)). A node gets plain values (numbers, `{ x, y }` vectors, colors), lists of copies (`geometry`) or lists of bends (`deform`), and returns its outputs:
+
+```js
+api.geometry.register({
+  id: 'orbit', label: 'mp.orbit', category: 'module',
+  inputs: [{ id: 'radius', label: 'mp.radius', type: 'number', default: 100 }, { id: 'speed', label: 'mp.speed', type: 'number', default: 0.25 }],
+  outputs: [{ id: 'offset', label: 'mp.offset', type: 'vector' }],
+  evaluate(ctx, i) {
+    // Each copy starts at a different point of the circle.
+    const a = (ctx.time * i.speed + ctx.instance.index / ctx.instance.count) * Math.PI * 2;
+    return { offset: { x: Math.cos(a) * i.radius, y: Math.sin(a) * i.radius } };
+  },
+});
+```
+
+- **Per copy:** number, vector, color and boolean inputs are evaluated once per copy, with `ctx.instance` (`index`, `count`, and the copy's offset, rotation, scale and opacity). A node that changes a list of copies reads another copy's value with `ctx.field(portId, instance)`.
+- **Outputs and drivers** set `sink: true` (they run without being connected) and write to `ctx.result`: `instances` (the copies to draw), `deformers` (built-in bend kinds: `wave`, `twist`, `bend`, `bulge`, `noise`, `squash`, `taper`, `offset`) and `drives` (`{ layerId, prop, value, mode: 'set' | 'add' | 'mul' }`).
+- **Context:** `ctx.time`, `ctx.width` / `ctx.height` (the element's size), `ctx.selfId`, `ctx.selfProps`, `ctx.layerProps(id)`, `ctx.vars`, `ctx.connected(portId)`.
+- List the ids in `provides.geometry` and require `"api": "^1.8.0"`. The [Motion paths](../../community/mods/geometry/motion-paths) community mod is a complete example.
 
 ## Transitions — `api.transitions`
 

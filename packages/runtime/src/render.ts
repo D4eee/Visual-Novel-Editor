@@ -1,4 +1,5 @@
 import type { Engine, Layer, LayerInstance, Project, VarScope, EffectGraph } from '@vne/core';
+import { evaluateGeometry, skinning, deformPoint, drawWarped, instanceProps, type GeoResult } from './geometry';
 import { layerMatrix, multiply, invert, apply, IDENTITY, Mat, num } from './math';
 import type { AssetLoader } from './assets';
 import { CanvasPool, ShaderRunner, evaluateEffectGraph, ctx2d, graphParamDefaults, Canvas } from './effects';
@@ -26,6 +27,8 @@ export interface SceneView {
   reportError?(source: string, err: unknown): void;
   /** Playing games: the player's collectibles (inventories draw these). */
   items?: { list(listVar?: string | null): string[]; selected(): string | null };
+  /** Geometry node results of this frame, by element (filled by computeDrives). */
+  geo?: Map<string, GeoResult>;
 }
 
 export interface RenderContext {
@@ -222,6 +225,31 @@ export function computeDrives(view: SceneView): Map<string, Record<string, any>>
     }
     if (errors.length) view.errors.set(l.id, errors);
   }
+  // Geometry nodes: copies, mesh bends and drivers (read base values, like effect drivers).
+  const geo = new Map<string, GeoResult>();
+  for (const l of view.layers) {
+    if (!l.geometry || !l.geometry.nodes?.length) continue;
+    const props = view.props(l);
+    const size = layerSize(view, l, props);
+    const errors: string[] = [];
+    const res = evaluateGeometry(l.geometry, {
+      engine: view.engine, time: view.time, vars: view.vars, self: l, selfProps: props, width: size.width, height: size.height,
+      layerProps: (id) => { const x = view.layers.find((y) => y.id === id); return x ? view.props(x) : undefined; },
+      errors,
+    });
+    geo.set(l.id, res);
+    for (const d of res.drives) {
+      let rec = out.get(d.layerId);
+      if (!rec) out.set(d.layerId, (rec = {}));
+      if (!d.mode || d.mode === 'set') { rec[d.prop] = d.value; continue; }
+      const target = view.layers.find((y) => y.id === d.layerId);
+      const fallback = d.prop.startsWith('scale') || d.prop === 'opacity' ? 1 : 0;
+      const base = rec[d.prop] !== undefined ? num(rec[d.prop]) : target ? num(view.props(target)[d.prop], fallback) : fallback;
+      rec[d.prop] = d.mode === 'mul' ? base * num(d.value, 1) : base + num(d.value);
+    }
+    if (errors.length) view.errors.set(l.id, [...(view.errors.get(l.id) || []), ...errors]);
+  }
+  view.geo = geo;
   return out;
 }
 
@@ -246,6 +274,16 @@ function drawLayer(ctx: CanvasRenderingContext2D, view: SceneView, layer: Layer,
   if (def && !def.visual) return;
   const props = view.props(layer);
   if (props.__span === false) return; // outside its in/out points in a playing animation
+  const geo = view.geo?.get(layer.id);
+  if (geo?.instances) {
+    // Geometry nodes made copies: draw the element once per copy.
+    for (const inst of geo.instances) drawLayerWith(ctx, view, layer, layers, def, instanceProps(props, inst), geo);
+    return;
+  }
+  drawLayerWith(ctx, view, layer, layers, def, props, geo);
+}
+
+function drawLayerWith(ctx: CanvasRenderingContext2D, view: SceneView, layer: Layer, layers: Layer[], def: any, props: Record<string, any>, geo: GeoResult | undefined): void {
   const opacity = props.opacity === undefined ? 1 : num(props.opacity, 1);
   if (opacity <= 0 && view.mode === 'play') return;
   const size = layerSize(view, layer, props);
@@ -267,8 +305,39 @@ function drawLayer(ctx: CanvasRenderingContext2D, view: SceneView, layer: Layer,
   for (const e of exts) if (e.phase === 'before' || e.phase === 'transform') safe(view, e.owner || e.id, () => e.apply!(rc, layer, props, props[e.prop.key]));
 
   const fx = layerEffect(view.project, layer, props);
+  const deformers = geo?.deformers || [];
+  const skin = layer.deform?.bind ? skinning(layers, layer, (l) => view.props(l)) : null;
+  const warp = !!def && (skin || deformers.length > 0) && size.width > 0 && size.height > 0 && layer.type !== 'core.group';
   if (!def) {
     drawMissing(ctx, size.width, size.height, layer.type);
+  } else if (warp) {
+    // Bones / geometry-node bends: draw the element (with its effects) to a buffer, then through a bent mesh.
+    const pad = Math.max(0, Math.min(512, Math.max(num(layer.deform?.pad, 64), fx ? num(props['fx.padding'], 24) : 0)));
+    const scale = Math.min(1, 2048 / Math.max(size.width + pad * 2, size.height + pad * 2));
+    const buf = view.pool.acquire((size.width + pad * 2) * scale, (size.height + pad * 2) * scale);
+    const bctx = ctx2d(buf);
+    bctx.save();
+    bctx.setTransform(scale, 0, 0, scale, pad * scale, pad * scale);
+    const inner: RenderContext = { ...rc, ctx: bctx, drawChildren: (pid, ls) => drawLayerList(bctx, view, pid, ls || layers) };
+    drawContent(inner, def, layer, props);
+    bctx.restore();
+    let img: any = buf;
+    if (fx) {
+      const errors: string[] = [];
+      const res = evaluateEffectGraph(fx.graph, buf, {
+        engine: view.engine, pool: view.pool, shaders: view.shaders, time: view.time, vars: view.vars,
+        layerProps: (id) => { const x = view.layers.find((y) => y.id === id); return x ? view.props(x) : undefined; },
+        params: fx.params, selfId: layer.id, selfProps: props, width: buf.width, height: buf.height, errors,
+      });
+      if (errors.length) view.errors.set(layer.id, errors);
+      if (res.image) img = res.image;
+    }
+    const w = size.width, h = size.height, time = view.time;
+    const map = (x: number, y: number) => {
+      const p = deformers.length ? deformPoint(x, y, w, h, deformers, time) : { x, y };
+      return skin ? skin(p.x, p.y) : p;
+    };
+    drawWarped(ctx, img, w, h, pad, map, num(layer.deform?.grid, 16), view.mode === 'edit' && !!layer.deform?.showMesh);
   } else if (fx && size.width > 0 && size.height > 0 && layer.type !== 'core.group') {
     const pad = Math.max(0, Math.min(256, num(props['fx.padding'], 24)));
     const scale = Math.min(1, 2048 / Math.max(size.width + pad * 2, size.height + pad * 2));

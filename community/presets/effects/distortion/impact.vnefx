@@ -1,0 +1,113 @@
+{
+  "format": "vne.effect-preset",
+  "version": 1,
+  "id": "fxp_community_impact",
+  "name": "Impact",
+  "description": "Zoom blur and color split for hits and shocks.",
+  "savedAt": "2026-11-29T00:00:00.000Z",
+  "graph": {
+    "id": "fxg_c002s",
+    "name": "Impact",
+    "params": [
+      {
+        "id": "hit",
+        "name": "Hit",
+        "type": "number",
+        "default": 25,
+        "min": 0,
+        "max": 100
+      }
+    ],
+    "nodes": [
+      {
+        "id": "fxn_c002n",
+        "type": "fx.input",
+        "x": 40,
+        "y": 80,
+        "values": {}
+      },
+      {
+        "id": "fxn_c002o",
+        "type": "fx.radialBlur",
+        "x": 300,
+        "y": 80,
+        "values": {
+          "mode": "zoom",
+          "amount": 25
+        }
+      },
+      {
+        "id": "fxn_c002p",
+        "type": "fx.chromatic",
+        "x": 560,
+        "y": 80,
+        "values": {
+          "amount": 6
+        }
+      },
+      {
+        "id": "fxn_c002q",
+        "type": "fx.output",
+        "x": 820,
+        "y": 80,
+        "values": {}
+      },
+      {
+        "id": "fxn_c002r",
+        "type": "fx.param",
+        "x": 40,
+        "y": 260,
+        "values": {
+          "param": "hit"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "fxe_c002t",
+        "from": {
+          "node": "fxn_c002n",
+          "port": "image"
+        },
+        "to": {
+          "node": "fxn_c002o",
+          "port": "image"
+        }
+      },
+      {
+        "id": "fxe_c002u",
+        "from": {
+          "node": "fxn_c002o",
+          "port": "image"
+        },
+        "to": {
+          "node": "fxn_c002p",
+          "port": "image"
+        }
+      },
+      {
+        "id": "fxe_c002v",
+        "from": {
+          "node": "fxn_c002p",
+          "port": "image"
+        },
+        "to": {
+          "node": "fxn_c002q",
+          "port": "image"
+        }
+      },
+      {
+        "id": "fxe_c002w",
+        "from": {
+          "node": "fxn_c002r",
+          "port": "value"
+        },
+        "to": {
+          "node": "fxn_c002o",
+          "port": "amount"
+        }
+      }
+    ]
+  },
+  "requires": []
+}

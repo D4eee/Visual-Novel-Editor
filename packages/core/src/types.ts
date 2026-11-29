@@ -10,7 +10,7 @@
 export type Id = string;
 
 export const PROJECT_FORMAT = 'vne.project';
-export const PROJECT_FORMAT_VERSION = 7;
+export const PROJECT_FORMAT_VERSION = 8;
 
 export interface Project {
   format: typeof PROJECT_FORMAT;
@@ -349,6 +349,10 @@ export interface Layer {
   props: Record<string, any>;
   effect?: LayerEffect | null;
   blend?: string;
+  /** Bone deformation: the element bends with its bones (child elements of type core.bone). */
+  deform?: LayerDeform | null;
+  /** Geometry nodes: a graph that moves, copies and bends the element with math. */
+  geometry?: GeoGraph | null;
   /** Free-form data for module-defined layers. */
   data?: Record<string, unknown>;
   /** Set on a group made by "Edit as layers" from a reusable composition, so it can update that composition. */
@@ -504,6 +508,26 @@ export type BinaryOp =
 /* ------------------------------------------------------------------ */
 /* Procedural effect graphs                                            */
 /* ------------------------------------------------------------------ */
+
+/** Bone deformation settings of an element. */
+export interface LayerDeform {
+  /** Each bone's matrix (element space) when the bones were bound; empty: not bound. */
+  bind?: Record<Id, number[]> | null;
+  /** Mesh cells across the element (more: smoother bends). */
+  grid?: number;
+  /** How sharply a bone's influence falls off with distance (higher: more local). */
+  falloff?: number;
+  /** Room around the element for bends that leave its box (px). */
+  pad?: number;
+  /** Show the mesh in the editor. */
+  showMesh?: boolean;
+}
+
+/** Geometry nodes of an element (same node / edge shapes as effect graphs). */
+export interface GeoGraph {
+  nodes: EffectNode[];
+  edges: EffectEdge[];
+}
 
 export interface EffectGraph {
   id: Id;

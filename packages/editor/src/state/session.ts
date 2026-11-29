@@ -26,6 +26,8 @@ export interface SceneUI {
   scriptId: string | null;
   /** The effect graph editor of the selected element is open. */
   effectsOpen?: boolean;
+  /** The geometry nodes editor of the selected element is open. */
+  geoOpen?: boolean;
   /** Tab of the element inspector: options (properties), effects or presets. */
   inspectorTab?: 'options' | 'effects' | 'presets';
 }

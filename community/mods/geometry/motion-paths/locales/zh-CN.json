@@ -1,0 +1,5 @@
+{ "mp.orbit": "环绕轨道", "mp.lissajous": "利萨如曲线", "mp.bounce": "弹跳", "mp.swarm": "蜂群",
+  "mp.offset": "偏移", "mp.angle": "朝向", "mp.stretch": "挤压", "mp.radiusX": "水平半径", "mp.radiusY": "垂直半径",
+  "mp.turnsPerSecond": "每秒圈数", "mp.tilt": "倾斜", "mp.spread": "副本间隔", "mp.width": "宽度", "mp.height": "高度",
+  "mp.freqX": "横向圈数", "mp.freqY": "纵向圈数", "mp.speed": "速度", "mp.jumpHeight": "跳跃高度", "mp.period": "每跳秒数",
+  "mp.travel": "每跳前进", "mp.squash": "落地挤压", "mp.range": "范围", "mp.seed": "种子" }

@@ -1,0 +1,115 @@
+{
+  "format": "vne.effect-preset",
+  "version": 1,
+  "id": "fxp_community_dizzy",
+  "name": "Dizzy",
+  "description": "Spinning blur for fainting or confusion.",
+  "savedAt": "2026-11-29T00:00:00.000Z",
+  "graph": {
+    "id": "fxg_c002i",
+    "name": "Dizzy",
+    "params": [
+      {
+        "id": "spin",
+        "name": "Spin",
+        "type": "number",
+        "default": 8,
+        "min": 0,
+        "max": 60
+      }
+    ],
+    "nodes": [
+      {
+        "id": "fxn_c002d",
+        "type": "fx.input",
+        "x": 40,
+        "y": 80,
+        "values": {}
+      },
+      {
+        "id": "fxn_c002e",
+        "type": "fx.radialBlur",
+        "x": 300,
+        "y": 80,
+        "values": {
+          "mode": "spin",
+          "amount": 8
+        }
+      },
+      {
+        "id": "fxn_c002f",
+        "type": "fx.wave",
+        "x": 560,
+        "y": 80,
+        "values": {
+          "amplitude": 6,
+          "frequency": 6,
+          "speed": 2
+        }
+      },
+      {
+        "id": "fxn_c002g",
+        "type": "fx.output",
+        "x": 820,
+        "y": 80,
+        "values": {}
+      },
+      {
+        "id": "fxn_c002h",
+        "type": "fx.param",
+        "x": 40,
+        "y": 260,
+        "values": {
+          "param": "spin"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "fxe_c002j",
+        "from": {
+          "node": "fxn_c002d",
+          "port": "image"
+        },
+        "to": {
+          "node": "fxn_c002e",
+          "port": "image"
+        }
+      },
+      {
+        "id": "fxe_c002k",
+        "from": {
+          "node": "fxn_c002e",
+          "port": "image"
+        },
+        "to": {
+          "node": "fxn_c002f",
+          "port": "image"
+        }
+      },
+      {
+        "id": "fxe_c002l",
+        "from": {
+          "node": "fxn_c002f",
+          "port": "image"
+        },
+        "to": {
+          "node": "fxn_c002g",
+          "port": "image"
+        }
+      },
+      {
+        "id": "fxe_c002m",
+        "from": {
+          "node": "fxn_c002h",
+          "port": "value"
+        },
+        "to": {
+          "node": "fxn_c002e",
+          "port": "amount"
+        }
+      }
+    ]
+  },
+  "requires": []
+}

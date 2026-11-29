@@ -2,7 +2,7 @@
 
 > **中文说明：**本文写给要用这个软件制作作品的 AI（也适合人快速上手）。读完后应能独立完成：搭建剧情流程图、编排场景画面、写对白和选项、做动画、加音乐/音效/配音、做交互、翻译和导出。要修改程序本身，请看 [DEVELOPING.md](DEVELOPING.md)。
 
-This document describes Visual Novel Editor **1.3.0**. It tells an AI agent (or a new user) how to make a visual novel with the editor: the story graph, scenes and visuals, dialogue and choices, animation, sound, interactions, translations, testing and export. Each section gives the quickest way first, then the details.
+This document describes Visual Novel Editor **1.3.1**. It tells an AI agent (or a new user) how to make a visual novel with the editor: the story graph, scenes and visuals, dialogue and choices, animation, sound, interactions, translations, testing and export. Each section gives the quickest way first, then the details.
 
 How you can operate the editor:
 
@@ -133,7 +133,7 @@ Open a scene. An empty scene shows quick-start cards: **Background, Character, D
 | Character | Pick a character; it shows the portrait of its latest dialogue line or, when the character has a skeleton or image-sequence motions, plays them. Props: height, flip, dim, **motion**, **expression**, motion speed, show (auto / portrait only) |
 | Image | Any picture, positioned freely |
 | Text | Rich text, optional wrap width, typing reveal |
-| **Text box** | A box (size, padding, color, border, radius) whose text **wraps to the box**. Align left/center/right and top/middle/bottom. Overflow: cut off, shrink to fit, or run past. Drag its handles to resize (the text re-wraps); Alt-drag scales |
+| **Text box** | A box (size, padding, color, border, radius) whose text **wraps to the box**. Align left/center/right and top/middle/bottom. Overflow: cut off, shrink to fit, or run past. Drag its handles to resize (the text re-wraps); Alt-drag scales. **Add layer → Text boxes** has 11 kinds (ADV, NVL, speech/thought bubble, shout, caption, chat, note, ribbon, pop-up notice, plain). **Steps** (Options tab): each click shows the next step, with its own text, speaker, color, text effect, picture (inside, or standing left/right), sound and event message; *Next step on* click/auto/blocks-only, *New text* replaces/appends, *After the last step* stay/hide/loop |
 | Shape | Rectangle, ellipse, triangle, line; gradients, stroke, radius |
 | Button / Hotspot / Detection area | Clickable things for interactions |
 | Video / Audio | Media (see §8) |
@@ -148,6 +148,10 @@ Canvas handling:
 - **Alt** disables snapping; arrow keys nudge (Shift ×10).
 - **Double-click a text or text box to type in it.**
 - **Ctrl/⌘+G** groups; Ctrl/⌘+C/V copies and pastes across scenes and projects; Ctrl/⌘+0 fits the view.
+
+Bones and geometry nodes (any visible element; right-click it on the canvas or in the layers list):
+- **Add bone** / **Add child bone**: drag a joint to move, the tip to turn, Alt+tip for length. **Bind bones** makes the pose the rest pose; then turning or moving bones (keyframes, or the *Turn bone* geometry node) bends the element.
+- **Geometry nodes…**: a node graph that moves the element (*Move element*), makes copies (grid, circle, line, curve → *Change copies* → *Output*), bends it (wave, twist, bend, bulge, wobble, squash, taper → *Output*) and drives properties. Number inputs are evaluated per copy, so *Index* and *Random* make copies differ. Starting points: Float, Pulsing ring, Grid wave, Jelly, Flag, Swirl.
 
 Inspector:
 - The **Options** tab holds all properties; numbers can be dragged.
@@ -344,8 +348,8 @@ Tips for agents:
 
 Prefer the editor, scripts or the assistant. If you must write JSON:
 
-- **Layout (format 7):** `project.vne.json` has everything except the story nodes and has `"nodeFiles": "nodes"`. Each node is `nodes/<id>.json`, the file name being the node id, and personal view state is in `.vne/editor.json`. A one-file project (with `nodes` inline) also opens; saving converts it.
-- **Format:** `format: "vne.project"`, `formatVersion: 7`. Close the project in the editor first, and keep a backup. The editor also keeps backups in `.vne/`.
+- **Layout (format 7 and later):** `project.vne.json` has everything except the story nodes and has `"nodeFiles": "nodes"`. Each node is `nodes/<id>.json`, the file name being the node id, and personal view state is in `.vne/editor.json`. A one-file project (with `nodes` inline) also opens; saving converts it.
+- **Format:** `format: "vne.project"`, `formatVersion: 8`. Close the project in the editor first, and keep a backup. The editor also keeps backups in `.vne/`.
 - **Ids:** unique strings, conventionally prefixed (`nod_`, `lyr_`, `chr_`, `ast_`, `cmp_`, `trk_`…). Never reuse an id. Translations, connections and scripts point at ids.
 - **Edges:** `{ id, from: { node, port }, to: { node, port } }`. A scene's outputs are `next`, or `c:<choiceLayerId>` per choice. Most inputs are `in`.
 - **Scenes:**

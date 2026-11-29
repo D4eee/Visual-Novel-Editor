@@ -1,3 +1,6 @@
+import { TEXTBOX_KINDS } from './textboxKinds';
+import { rigMenuItems } from '../geometry/geoOps';
+import { BoneOverlay } from '../geometry/BoneOverlay';
 import { RemotePresence } from '../collab/CollabUI';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Layer, LayerInstance, SceneData, Engine, Project } from '@vne/core';
@@ -94,7 +97,7 @@ export function CompositionCanvas({ session, nodeId }: { session: ProjectSession
   });
 
   // Render: on change, and continuously while playing or when the scene has moving content.
-  const moving = scene.layers.some((l) => l.type === 'core.particles' || layerMovesOverTime(session.engine, session.project, l));
+  const moving = scene.layers.some((l) => l.type === 'core.particles' || !!l.geometry || layerMovesOverTime(session.engine, session.project, l));
   const continuous = ui.playing || moving || scene.layers.some((l) => l.type === 'core.video');
   useEffect(() => {
     let raf = 0;
@@ -536,7 +539,9 @@ export function CompositionCanvas({ session, nodeId }: { session: ProjectSession
           const hit = hitTest(vv, p.x, p.y, selectable);
           if (hit && !selected.includes(hit.id)) session.setSceneUI(nodeId, { selectedLayers: [hit.id] });
           const ids = hit ? (selected.includes(hit.id) ? selected : [hit.id]) : [];
+          const first = ids.length ? scene.layers.find((l) => l.id === ids[0]) : null;
           openMenu(e, ids.length ? [
+            ...(first && ids.length === 1 ? rigMenuItems(session, nodeId, first) : []),
             { label: t('common.duplicate'), icon: 'duplicate', onClick: () => duplicateLayers(session, nodeId, ids) },
             { label: t('layer.bringFront'), icon: 'arrowUp', onClick: () => reorder(session, nodeId, ids, 'front') },
             { label: t('layer.sendBack'), icon: 'arrowDown', onClick: () => reorder(session, nodeId, ids, 'back') },
@@ -585,6 +590,7 @@ export function CompositionCanvas({ session, nodeId }: { session: ProjectSession
               {g.l.locked && <text x={g.c[0].x + 4} y={g.c[0].y - 6} className="gizmo-label">🔒</text>}
             </g>
           ))}
+          {view && <BoneOverlay session={session} nodeId={nodeId} scene={scene} view={view} selected={selected} toScreen={toScreen} toStage={(x, y) => stageRef.current?.toStage(x, y) || null} />}
         </svg>
         {!scene.layers.length && nodeId !== GLOBAL_NODE_ID && <EmptySceneStart session={session} nodeId={nodeId} />}
         {editingLayer && view && <TextEditOverlay key={editingLayer.id} layer={editingLayer} props={view.props(editingLayer)} corners={layerCorners(view, editingLayer).map(toScreen)} scale={st?.scale || 1}
@@ -722,9 +728,17 @@ export function addLayerMenu(session: ProjectSession, nodeId: string, t: (k: str
     ...shapeOpts.map((o) => ({ label: t(o.label), icon: 'square', onClick: () => add('core.shape', { ...pos, shape: o.value }, t(o.label), hidden) })),
     { header: true, label: t('element.group.text') },
     { label: t('layer.text'), icon: 'type', onClick: () => add('core.text', pos, undefined, hidden) },
-    ...(has('core.textbox') ? [{ label: t('layer.textbox'), icon: 'textbox', hint: t('layer.textbox.hint'), onClick: () => add('core.textbox', { ...pos, text: t('layer.textbox.sample') }, undefined, hidden) }] : []),
     ...(has('core.freeDialogue') ? [{ label: t('layer.freeDialogue'), icon: 'quote', hint: t('layer.freeDialogue.hint'), onClick: () => add('core.freeDialogue', { ...pos, speaker: session.project.characters[0]?.name || t('layer.freeDialogue.speaker'), text: t('layer.freeDialogue.sample') }, undefined, hidden) }] : []),
     ...(has('core.dialogue') && !isGlobal ? [{ label: t('layer.dialogue'), icon: 'message', onClick: () => add('core.dialogue', {}) }] : []),
+    ...(has('core.textbox') ? [
+      { header: true, label: t('element.group.textboxes') },
+      ...TEXTBOX_KINDS.map((k) => ({ label: t(`tbKind.${k.id}`), icon: k.icon, hint: t(`tbKind.${k.id}.hint`), onClick: () => {
+        const { width: W, height: H } = session.project.settings.resolution;
+        const props = k.props(W, H, t);
+        // Opened from the scene's empty spot or a click: keep the kind's own place unless given one.
+        add('core.textbox', props, t(`tbKind.${k.id}`), hidden);
+      } })),
+    ] : []),
     { header: true, label: t('element.group.interactive') },
     ...(isGlobal ? [] : [{ label: t('layer.choice'), icon: 'choice', onClick: () => add('core.choice', {}) }]),
     { label: t('layer.button'), icon: 'button', onClick: () => add('core.button', pos, undefined, hidden) },
@@ -738,7 +752,7 @@ export function addLayerMenu(session: ProjectSession, nodeId: string, t: (k: str
     items.push({ header: true, label: t('element.group.global') }, { label: t('element.addGlobal'), icon: 'globe', hint: t('element.addGlobalHint'), submenu: addLayerMenu(session, GLOBAL_NODE_ID, t, at, { ...opts, nested: true }) });
   }
   const shown = new Set(['core.image', 'core.video', 'core.audio', 'core.character', 'core.background', 'core.shape', 'core.text', 'core.textbox', 'core.dialogue', 'core.choice', 'core.button', 'core.hotspot', 'core.composition', 'core.sprite', 'core.inventory', 'core.freeDialogue']);
-  const rest = defs.filter((d) => !shown.has(d.id));
+  const rest = defs.filter((d) => !shown.has(d.id) && d.id !== 'core.bone'); // bones are added from an element's menu
   const cats = ['effect', 'structure', 'module'];
   for (const c of cats) {
     const list = rest.filter((d) => (d.owner && d.owner !== 'core' ? 'module' : d.category === 'effect' || d.category === 'structure' ? d.category : 'module') === c);
