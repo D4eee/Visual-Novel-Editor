@@ -1,0 +1,105 @@
+{
+  "format": "vne.effect-preset",
+  "version": 1,
+  "id": "fxp_community_comic_ink",
+  "name": "Comic ink",
+  "description": "Posterized colors, halftone dots and a black outline.",
+  "savedAt": "2026-11-29T00:00:00.000Z",
+  "graph": {
+    "id": "fxg_c0016",
+    "name": "Comic ink",
+    "params": [],
+    "nodes": [
+      {
+        "id": "fxn_c0011",
+        "type": "fx.input",
+        "x": 40,
+        "y": 80,
+        "values": {}
+      },
+      {
+        "id": "fxn_c0012",
+        "type": "fx.posterize",
+        "x": 300,
+        "y": 80,
+        "values": {
+          "levels": 5
+        }
+      },
+      {
+        "id": "fxn_c0013",
+        "type": "fx.halftone",
+        "x": 560,
+        "y": 80,
+        "values": {
+          "cell": 6,
+          "useColor": true
+        }
+      },
+      {
+        "id": "fxn_c0014",
+        "type": "fx.stroke",
+        "x": 820,
+        "y": 80,
+        "values": {
+          "width": 6,
+          "color": "#111111"
+        }
+      },
+      {
+        "id": "fxn_c0015",
+        "type": "fx.output",
+        "x": 1080,
+        "y": 80,
+        "values": {}
+      }
+    ],
+    "edges": [
+      {
+        "id": "fxe_c0017",
+        "from": {
+          "node": "fxn_c0011",
+          "port": "image"
+        },
+        "to": {
+          "node": "fxn_c0012",
+          "port": "image"
+        }
+      },
+      {
+        "id": "fxe_c0018",
+        "from": {
+          "node": "fxn_c0012",
+          "port": "image"
+        },
+        "to": {
+          "node": "fxn_c0013",
+          "port": "image"
+        }
+      },
+      {
+        "id": "fxe_c0019",
+        "from": {
+          "node": "fxn_c0013",
+          "port": "image"
+        },
+        "to": {
+          "node": "fxn_c0014",
+          "port": "image"
+        }
+      },
+      {
+        "id": "fxe_c001a",
+        "from": {
+          "node": "fxn_c0014",
+          "port": "image"
+        },
+        "to": {
+          "node": "fxn_c0015",
+          "port": "image"
+        }
+      }
+    ]
+  },
+  "requires": []
+}

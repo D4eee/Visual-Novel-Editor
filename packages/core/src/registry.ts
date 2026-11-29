@@ -67,7 +67,7 @@ export class Registry<T extends Registrable> {
 export type PropType =
   | 'number' | 'string' | 'text' | 'boolean' | 'color' | 'select'
   | 'asset' | 'character' | 'portrait' | 'variable' | 'layer' | 'animation'
-  | 'choice' | 'node' | 'font' | 'vector' | 'json' | 'expr' | 'item' | 'composition' | 'motion' | 'expression';
+  | 'choice' | 'node' | 'font' | 'vector' | 'json' | 'expr' | 'item' | 'composition' | 'motion' | 'expression' | 'textSteps' | 'bones';
 
 export interface PropDef {
   key: string;
@@ -180,9 +180,11 @@ export interface LayerTypeDef extends Registrable {
    * A click on the element while the game plays, in local coordinates. Return true when the
    * element handled it (the inventory selects the item under the pointer this way).
    */
-  pointer?(layer: Layer, props: Record<string, any>, x: number, y: number, size: { width: number; height: number }, ctx: { emit(e: { type: string; [k: string]: any }): void; runtime: any }): boolean;
+  pointer?(layer: Layer, props: Record<string, any>, x: number, y: number, size: { width: number; height: number }, ctx: { emit(e: { type: string; [k: string]: any }): void; runtime: any; state?: Record<string, any> }): boolean;
   /** Always receives clicks (even when no script listens to it). */
   interactive?: boolean;
+  /** Receives clicks while this returns true for its current properties (API 1.8). */
+  interactiveWhen?(props: Record<string, any>): boolean;
 }
 
 export interface LayerInstance {
@@ -308,6 +310,42 @@ export interface EffectNodeDef extends Registrable {
   animated?: boolean;
 }
 
+/* ------------------------------------------------------------------ */
+/* Geometry nodes (API 1.8)                                              */
+/* ------------------------------------------------------------------ */
+
+export interface GeoPortDef {
+  id: string;
+  label: string;
+  /**
+   * number / vector ({x, y}) / color / boolean values; geometry (a list of instances of the
+   * element); deform (a list of mesh deformers); select / string / layer / prop / bone /
+   * variable are values chosen on the node.
+   */
+  type: 'number' | 'vector' | 'color' | 'boolean' | 'geometry' | 'deform' | 'select' | 'string' | 'layer' | 'prop' | 'bone' | 'variable';
+  default?: any;
+  min?: number;
+  max?: number;
+  step?: number;
+  options?: { value: string | number; label: string }[];
+  inlineOnly?: boolean;
+}
+
+export interface GeoNodeDef extends Registrable {
+  label: string;
+  category: 'input' | 'output' | 'instance' | 'transform' | 'deform' | 'value' | 'math' | 'vector' | 'bone' | 'drive' | 'module';
+  inputs: GeoPortDef[];
+  outputs: GeoPortDef[];
+  /**
+   * Evaluate the node. Number, vector, color and boolean inputs are evaluated for the current
+   * instance (`ctx.instance`: index, count, factor…), so connecting an Index node to a
+   * Transform makes every copy different. Geometry and deform values are plain arrays.
+   */
+  evaluate(ctx: any, inputs: Record<string, any>, node: any): Record<string, any>;
+  /** Output nodes and drivers: always evaluated (they do not need to be connected). */
+  sink?: boolean;
+}
+
 export interface TransitionDef extends Registrable {
   label: string;
   params?: PropDef[];
@@ -354,6 +392,7 @@ export class Engine {
   readonly interpolators = new Registry<InterpolatorDef>('interpolators');
   readonly blocks = new Registry<BlockDef>('blocks');
   readonly effectNodes = new Registry<EffectNodeDef>('effectNodes');
+  readonly geoNodes = new Registry<GeoNodeDef>('geoNodes');
   readonly transitions = new Registry<TransitionDef>('transitions');
   readonly components = new Registry<ComponentDef>('components');
   readonly systems = new Registry<SystemDef>('systems');
@@ -361,7 +400,7 @@ export class Engine {
 
   all(): Registry<any>[] {
     return [this.portTypes, this.nodeTypes, this.layerTypes, this.properties, this.interpolators, this.blocks,
-      this.effectNodes, this.transitions, this.components, this.systems, this.functions];
+      this.effectNodes, this.geoNodes, this.transitions, this.components, this.systems, this.functions];
   }
 
   unregisterOwner(owner: string): void {

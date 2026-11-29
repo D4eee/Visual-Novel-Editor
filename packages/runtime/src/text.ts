@@ -180,14 +180,46 @@ export function layoutRich(ctx: CanvasRenderingContext2D, tokens: RichToken[], s
   return { lines, width, height: y };
 }
 
-export function drawRich(ctx: CanvasRenderingContext2D, laid: { lines: LaidLine[] }, style: TextStyle, boxWidth: number, time: number, extra?: { stroke?: string; strokeWidth?: number }): void {
+/** Per-character drawing changes (text entry effects): null hides the character. */
+export type CharFx = (index: number, ch: string) => { dx?: number; dy?: number; alpha?: number; scale?: number; rotate?: number; color?: string } | null;
+
+export function drawRich(ctx: CanvasRenderingContext2D, laid: { lines: LaidLine[] }, style: TextStyle, boxWidth: number, time: number, extra?: { stroke?: string; strokeWidth?: number; charFx?: CharFx }): void {
   ctx.textBaseline = 'alphabetic';
+  let index = 0;
+  const fx = extra?.charFx;
   for (const line of laid.lines) {
     const offset = style.align === 'center' ? (boxWidth - line.width) / 2 : style.align === 'right' ? boxWidth - line.width : 0;
     const baseline = line.y + line.height * 0.5 + style.fontSize * 0.36;
     for (const r of line.runs) {
       ctx.font = r.font;
       ctx.fillStyle = r.run.color || style.color;
+      if (fx) {
+        // Character by character, with the effect's offset, fade, scale and turn.
+        let x = offset + r.x;
+        const base = ctx.fillStyle as string;
+        for (const ch of r.text) {
+          const w = ctx.measureText(ch).width;
+          const f = fx(index++, ch);
+          if (f && (f.alpha ?? 1) > 0.001) {
+            let dx = f.dx || 0, dy = f.dy || 0;
+            if (r.run.wave) dy += Math.sin(time * 6 + index * 0.6) * r.size * 0.12;
+            if (r.run.shake) { dx += (Math.random() - 0.5) * r.size * 0.08; dy += (Math.random() - 0.5) * r.size * 0.08; }
+            ctx.save();
+            ctx.globalAlpha *= Math.max(0, Math.min(1, f.alpha ?? 1));
+            ctx.translate(x + w / 2 + dx, baseline - r.size * 0.35 + dy);
+            if (f.rotate) ctx.rotate(f.rotate);
+            if (f.scale !== undefined && f.scale !== 1) ctx.scale(f.scale, f.scale);
+            ctx.fillStyle = f.color || base;
+            if (extra?.stroke && extra.strokeWidth) { ctx.lineWidth = extra.strokeWidth; ctx.strokeStyle = extra.stroke; ctx.lineJoin = 'round'; ctx.strokeText(ch, -w / 2, r.size * 0.35); }
+            ctx.fillText(ch, -w / 2, r.size * 0.35);
+            ctx.restore();
+          }
+          x += w + style.letterSpacing;
+        }
+        if (r.run.underline) ctx.fillRect(offset + r.x, baseline + 3, r.width, Math.max(1, r.size / 16));
+        continue;
+      }
+      index += [...r.text].length;
       const animated = r.run.wave || r.run.shake || style.letterSpacing;
       if (!animated) {
         if (extra?.stroke && extra.strokeWidth) { ctx.lineWidth = extra.strokeWidth; ctx.strokeStyle = extra.stroke; ctx.lineJoin = 'round'; ctx.strokeText(r.text, offset + r.x, baseline); }

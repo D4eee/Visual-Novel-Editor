@@ -1,0 +1,86 @@
+{
+  "format": "vne.effect-preset",
+  "version": 1,
+  "id": "fxp_community_underwater",
+  "name": "Underwater",
+  "description": "Wobbling water distortion with a blue tint.",
+  "savedAt": "2026-11-29T00:00:00.000Z",
+  "graph": {
+    "id": "fxg_c0029",
+    "name": "Underwater",
+    "params": [],
+    "nodes": [
+      {
+        "id": "fxn_c0025",
+        "type": "fx.input",
+        "x": 40,
+        "y": 80,
+        "values": {}
+      },
+      {
+        "id": "fxn_c0026",
+        "type": "fx.turbulentDisplace",
+        "x": 300,
+        "y": 80,
+        "values": {
+          "amount": 10,
+          "size": 120,
+          "speed": 0.3
+        }
+      },
+      {
+        "id": "fxn_c0027",
+        "type": "fx.tint",
+        "x": 560,
+        "y": 80,
+        "values": {
+          "color": "#3ca7c9",
+          "amount": 0.25
+        }
+      },
+      {
+        "id": "fxn_c0028",
+        "type": "fx.output",
+        "x": 820,
+        "y": 80,
+        "values": {}
+      }
+    ],
+    "edges": [
+      {
+        "id": "fxe_c002a",
+        "from": {
+          "node": "fxn_c0025",
+          "port": "image"
+        },
+        "to": {
+          "node": "fxn_c0026",
+          "port": "image"
+        }
+      },
+      {
+        "id": "fxe_c002b",
+        "from": {
+          "node": "fxn_c0026",
+          "port": "image"
+        },
+        "to": {
+          "node": "fxn_c0027",
+          "port": "image"
+        }
+      },
+      {
+        "id": "fxe_c002c",
+        "from": {
+          "node": "fxn_c0027",
+          "port": "image"
+        },
+        "to": {
+          "node": "fxn_c0028",
+          "port": "image"
+        }
+      }
+    ]
+  },
+  "requires": []
+}

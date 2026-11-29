@@ -77,7 +77,7 @@ export interface Issue { severity: 'error' | 'warning' | 'info'; code: string; m
 /* ------------------------------------------------------------------ */
 
 export type PropType = 'number' | 'string' | 'text' | 'boolean' | 'color' | 'select' | 'asset' | 'character' | 'portrait'
-  | 'variable' | 'layer' | 'animation' | 'choice' | 'node' | 'font' | 'vector' | 'json' | 'expr' | 'item' | 'composition' | 'motion' | 'expression';
+  | 'variable' | 'layer' | 'animation' | 'choice' | 'node' | 'font' | 'vector' | 'json' | 'expr' | 'item' | 'composition' | 'motion' | 'expression' | 'textSteps' | 'bones';
 
 export interface PropDef {
   key: string;
@@ -435,6 +435,42 @@ export interface EffectNodeDef {
   animated?: boolean;
 }
 
+/** Geometry node port (API 1.8). `vector` values are `{ x, y }`; `geometry` is a list of copies; `deform` a list of mesh bends. */
+export interface GeoPortDef { id: string; label: string; type: 'number' | 'vector' | 'color' | 'boolean' | 'geometry' | 'deform' | 'select' | 'string' | 'layer' | 'prop' | 'bone' | 'variable'; default?: any; min?: number; max?: number; step?: number; options?: { value: string | number; label: string }[]; inlineOnly?: boolean }
+
+/** One copy of an element made by geometry nodes: offsets from the element and its index. */
+export interface GeoInstance { x: number; y: number; rotation: number; scaleX: number; scaleY: number; opacity: number; index: number; count: number }
+
+export interface GeoContext {
+  time: number;
+  /** Size of the element (its own box). */
+  width: number; height: number;
+  /** The copy being evaluated: number inputs are worked out once per copy. */
+  instance: GeoInstance;
+  /** The value of an input for another copy (for nodes that change a list of copies). */
+  field(port: string, instance: GeoInstance): any;
+  connected(port: string): boolean;
+  selfId: Id;
+  selfProps: Record<string, any>;
+  layerProps(layerId: Id): Record<string, any> | undefined;
+  vars: VarStore | null;
+  /** Output nodes write here: copies, bends (`{ kind, ...params }`) and property drives. */
+  result: { instances: GeoInstance[] | null; deformers: { kind: string; [k: string]: any }[]; drives: { layerId: Id; prop: string; value: any; mode?: 'set' | 'add' | 'mul' }[] };
+  errors: string[];
+}
+
+/** A geometry node (API 1.8): moves, copies and bends elements with math. */
+export interface GeoNodeDef {
+  id: string;
+  label: string;
+  category: 'input' | 'output' | 'instance' | 'transform' | 'deform' | 'value' | 'math' | 'vector' | 'bone' | 'drive' | 'module';
+  inputs: GeoPortDef[];
+  outputs: GeoPortDef[];
+  evaluate(ctx: GeoContext, inputs: Record<string, any>, node: { id: Id; values: Record<string, any> }): Record<string, any>;
+  /** Evaluated even when nothing is connected to it (outputs and drivers). */
+  sink?: boolean;
+}
+
 export interface TransitionDef { id: string; label: string; params?: PropDef[]; draw(ctx: CanvasRenderingContext2D, from: CanvasImageSource, to: CanvasImageSource, progress: number, params: Record<string, any>): void }
 
 export interface ComponentDef {
@@ -479,6 +515,8 @@ export interface RuntimeApi {
   interpolators: Registrar<InterpolatorDef>;
   blocks: Registrar<BlockDef>;
   effects: Registrar<EffectNodeDef>;
+  /** Geometry nodes (API 1.8). */
+  geometry: Registrar<GeoNodeDef>;
   transitions: Registrar<TransitionDef>;
   components: Registrar<ComponentDef>;
   systems: Registrar<SystemDef>;

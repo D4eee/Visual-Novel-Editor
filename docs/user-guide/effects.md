@@ -4,22 +4,24 @@ Effects are **node graphs** attached to a layer: the layer's image flows from **
 
 ## Start from a preset
 
-Every preset is an editable graph: *Glow*, *Blur*, *Dreamy bloom*, *Old film*, *Heat wave*, *Ripple*, *Pulse (scale)* and *Spin* (drivers), *Mood from variable*, or an empty graph. Choose one, then adjust or extend it.
+Every preset is an editable graph: *Glow*, *Blur*, *Dreamy bloom*, *Old film*, *Heat wave*, *Ripple*, *Pulse (scale)* and *Spin* (drivers), *Mood from variable*, *Glitch*, *Comic print*, *Neon edges*, *Old monitor*, *Heat haze*, *Burn away*, *Light rays*, *Cinematic grade*, *Speed lines*, *Kaleidoscope*, or an empty graph. Choose one, then adjust or extend it. More presets to download are in the repository's [community folder](../../community/README.md).
 
 ## Nodes
 
 | Category | Nodes |
 | --- | --- |
-| Filter | Blur, Shadow, Glow, Vignette, Shader (custom GLSL) |
-| Color | Color adjust, Grayscale, Sepia, Invert, Tint, Opacity |
-| Distort | Pixelate, Wave, Ripple, Chromatic aberration |
-| Generate | Noise, Gradient |
-| Composite | Blend (modes), Mask, Shape mask |
+| Filter | Blur, Radial blur (zoom or spin), Directional blur, Sharpen, Find edges, Emboss, Stroke (outline), Shadow, Glow, Vignette, CRT screen, Shader (custom GLSL) |
+| Color | Color adjust, Levels, Color balance, Gradient map, Posterize, Halftone, Grayscale, Sepia, Invert, Tint, Opacity |
+| Distort | Turbulent displace, Digital glitch, Kaleidoscope, Pixelate, Wave, Ripple, Chromatic aberration |
+| Generate | Noise, Gradient, Light rays |
+| Composite | Blend (modes), Mask, Shape mask, Dissolve |
 | Value | Time, Number, Parameter, Variable, Layer property, Color |
 | Math | Math, Oscillator, Map range, Smooth noise, Mix colors |
 | Drive | Drive property, Drive color |
 
 Connections are typed: image ports only accept images, numbers accept numbers. Value nodes can feed any number input, so an *Oscillator* can make a glow pulse, or a *Variable* can blur the screen as the player's stress rises.
+
+The nodes in the first rows follow After Effects: *Turbulent displace* wobbles the picture with moving noise, *Radial blur* zooms or spins around a point, *Levels* and *Color balance* grade shadows, midtones and highlights, *Gradient map* recolors by brightness, *Halftone* draws printing dots, *Stroke* outlines the element's shape, and *Dissolve* eats the element away with a glowing edge (keyframe its *Progress* through a parameter for a transition).
 
 **Drive** nodes do not change pixels: they set a property of this or another layer each frame (for example sway a character with an oscillator). They never feed back into themselves.
 

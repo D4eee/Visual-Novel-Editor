@@ -1,0 +1,117 @@
+{
+  "format": "vne.effect-preset",
+  "version": 1,
+  "id": "fxp_community_teal_orange",
+  "name": "Teal & orange",
+  "description": "Blockbuster look: cool shadows, warm highlights.",
+  "savedAt": "2026-11-29T00:00:00.000Z",
+  "graph": {
+    "id": "fxg_c0006",
+    "name": "Teal & orange",
+    "params": [
+      {
+        "id": "grade",
+        "name": "Strength",
+        "type": "number",
+        "default": 1,
+        "min": 0,
+        "max": 2
+      }
+    ],
+    "nodes": [
+      {
+        "id": "fxn_c0001",
+        "type": "fx.input",
+        "x": 40,
+        "y": 80,
+        "values": {}
+      },
+      {
+        "id": "fxn_c0002",
+        "type": "fx.levels",
+        "x": 300,
+        "y": 80,
+        "values": {
+          "inBlack": 0.03,
+          "inWhite": 0.97,
+          "gamma": 1.05
+        }
+      },
+      {
+        "id": "fxn_c0003",
+        "type": "fx.colorBalance",
+        "x": 560,
+        "y": 80,
+        "values": {
+          "shadows": "#5f8a9e",
+          "mids": "#808080",
+          "highs": "#b98a5e",
+          "amount": 1
+        }
+      },
+      {
+        "id": "fxn_c0004",
+        "type": "fx.output",
+        "x": 820,
+        "y": 80,
+        "values": {}
+      },
+      {
+        "id": "fxn_c0005",
+        "type": "fx.param",
+        "x": 40,
+        "y": 260,
+        "values": {
+          "param": "grade"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "fxe_c0007",
+        "from": {
+          "node": "fxn_c0001",
+          "port": "image"
+        },
+        "to": {
+          "node": "fxn_c0002",
+          "port": "image"
+        }
+      },
+      {
+        "id": "fxe_c0008",
+        "from": {
+          "node": "fxn_c0002",
+          "port": "image"
+        },
+        "to": {
+          "node": "fxn_c0003",
+          "port": "image"
+        }
+      },
+      {
+        "id": "fxe_c0009",
+        "from": {
+          "node": "fxn_c0003",
+          "port": "image"
+        },
+        "to": {
+          "node": "fxn_c0004",
+          "port": "image"
+        }
+      },
+      {
+        "id": "fxe_c000a",
+        "from": {
+          "node": "fxn_c0005",
+          "port": "value"
+        },
+        "to": {
+          "node": "fxn_c0003",
+          "port": "amount"
+        }
+      }
+    ]
+  },
+  "requires": []
+}

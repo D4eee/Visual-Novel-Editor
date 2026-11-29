@@ -1,0 +1,66 @@
+{
+  "format": "vne.effect-preset",
+  "version": 1,
+  "id": "fxp_community_sunset",
+  "name": "Golden hour",
+  "description": "Warm sunset gradient map.",
+  "savedAt": "2026-11-29T00:00:00.000Z",
+  "graph": {
+    "id": "fxg_c000y",
+    "name": "Golden hour",
+    "params": [],
+    "nodes": [
+      {
+        "id": "fxn_c000v",
+        "type": "fx.input",
+        "x": 40,
+        "y": 80,
+        "values": {}
+      },
+      {
+        "id": "fxn_c000w",
+        "type": "fx.gradientMap",
+        "x": 300,
+        "y": 80,
+        "values": {
+          "dark": "#2a1033",
+          "mid": "#d0573f",
+          "light": "#ffe3a1",
+          "amount": 0.55
+        }
+      },
+      {
+        "id": "fxn_c000x",
+        "type": "fx.output",
+        "x": 560,
+        "y": 80,
+        "values": {}
+      }
+    ],
+    "edges": [
+      {
+        "id": "fxe_c000z",
+        "from": {
+          "node": "fxn_c000v",
+          "port": "image"
+        },
+        "to": {
+          "node": "fxn_c000w",
+          "port": "image"
+        }
+      },
+      {
+        "id": "fxe_c0010",
+        "from": {
+          "node": "fxn_c000w",
+          "port": "image"
+        },
+        "to": {
+          "node": "fxn_c000x",
+          "port": "image"
+        }
+      }
+    ]
+  },
+  "requires": []
+}

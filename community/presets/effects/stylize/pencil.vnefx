@@ -1,0 +1,105 @@
+{
+  "format": "vne.effect-preset",
+  "version": 1,
+  "id": "fxp_community_pencil",
+  "name": "Pencil sketch",
+  "description": "Gray edges on paper.",
+  "savedAt": "2026-11-29T00:00:00.000Z",
+  "graph": {
+    "id": "fxg_c0020",
+    "name": "Pencil sketch",
+    "params": [],
+    "nodes": [
+      {
+        "id": "fxn_c001v",
+        "type": "fx.input",
+        "x": 40,
+        "y": 80,
+        "values": {}
+      },
+      {
+        "id": "fxn_c001w",
+        "type": "fx.findEdges",
+        "x": 300,
+        "y": 80,
+        "values": {
+          "strength": 2.5,
+          "color": "#3a3a3a",
+          "keep": 0
+        }
+      },
+      {
+        "id": "fxn_c001x",
+        "type": "fx.invert",
+        "x": 560,
+        "y": 80,
+        "values": {
+          "amount": 1
+        }
+      },
+      {
+        "id": "fxn_c001y",
+        "type": "fx.grayscale",
+        "x": 820,
+        "y": 80,
+        "values": {
+          "amount": 1
+        }
+      },
+      {
+        "id": "fxn_c001z",
+        "type": "fx.output",
+        "x": 1080,
+        "y": 80,
+        "values": {}
+      }
+    ],
+    "edges": [
+      {
+        "id": "fxe_c0021",
+        "from": {
+          "node": "fxn_c001v",
+          "port": "image"
+        },
+        "to": {
+          "node": "fxn_c001w",
+          "port": "image"
+        }
+      },
+      {
+        "id": "fxe_c0022",
+        "from": {
+          "node": "fxn_c001w",
+          "port": "image"
+        },
+        "to": {
+          "node": "fxn_c001x",
+          "port": "image"
+        }
+      },
+      {
+        "id": "fxe_c0023",
+        "from": {
+          "node": "fxn_c001x",
+          "port": "image"
+        },
+        "to": {
+          "node": "fxn_c001y",
+          "port": "image"
+        }
+      },
+      {
+        "id": "fxe_c0024",
+        "from": {
+          "node": "fxn_c001y",
+          "port": "image"
+        },
+        "to": {
+          "node": "fxn_c001z",
+          "port": "image"
+        }
+      }
+    ]
+  },
+  "requires": []
+}

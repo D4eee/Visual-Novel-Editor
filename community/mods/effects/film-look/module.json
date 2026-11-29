@@ -1,0 +1,13 @@
+{
+  "id": "community.film-look",
+  "name": { "en": "Film look", "zh-CN": "胶片质感" },
+  "version": "1.0.0",
+  "description": { "en": "Effect nodes for a filmed look: grain, light leaks, letterbox bars and gate weave.", "zh-CN": "让画面像胶片拍摄的特效节点：颗粒、漏光、遮幅黑边和画面抖动。" },
+  "author": { "name": "Visual Novel Editor community" },
+  "license": "MIT",
+  "engine": ">=1.0.0 <2.0.0",
+  "api": "^1.0.0",
+  "provides": { "effects": ["grain", "lightLeak", "letterbox", "gateWeave"] },
+  "runtime": "runtime.js",
+  "locales": "locales"
+}

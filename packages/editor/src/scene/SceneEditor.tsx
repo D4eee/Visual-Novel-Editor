@@ -8,6 +8,7 @@ import { openMenu } from '../ui/Menu';
 import { LayersPanel } from './LayersPanel';
 import { Timeline } from './Timeline';
 import { EffectsPanel } from '../effects/EffectsPanel';
+import { GeoNodesPanel } from '../geometry/GeoNodesPanel';
 import { BlockWorkspace, WStack, newBlock } from '../script/BlockEditor';
 import { ModuleWorkspace } from '../modules/ModuleWorkspace';
 import { Tabs, Button, useResizable } from '../ui/controls';
@@ -86,6 +87,11 @@ export function SceneEditor({ session, nodeId }: { session: ProjectSession; node
       {ui.effectsOpen && ui.selectedLayers[0] && (
         <Modal title={t('effects.editFor', { layer: scene.layers.find((l) => l.id === ui.selectedLayers[0])?.name || '' })} icon={<Icon name="sparkles" size={16} />} width={1100} onClose={() => session.setSceneUI(nodeId, { effectsOpen: false })}>
           <div className="effects-modal"><EffectsPanel session={session} nodeId={nodeId} /></div>
+        </Modal>
+      )}
+      {ui.geoOpen && ui.selectedLayers[0] && (
+        <Modal title={t('geo.editFor', { layer: scene.layers.find((l) => l.id === ui.selectedLayers[0])?.name || '' })} icon={<Icon name="geoNodes" size={16} />} width={1180} onClose={() => session.setSceneUI(nodeId, { geoOpen: false })}>
+          <div className="effects-modal"><GeoNodesPanel session={session} nodeId={nodeId} /></div>
         </Modal>
       )}
       {ui.subTab === 'script' && !isGlobal ? <ScriptView session={session} nodeId={nodeId} /> : ui.subTab === 'modules' ? <ModuleWorkspace session={session} nodeId={nodeId} /> : (

@@ -1,0 +1,95 @@
+{
+  "format": "vne.effect-preset",
+  "version": 1,
+  "id": "fxp_community_burn_away",
+  "name": "Burn away",
+  "description": "Keyframe \"Burn\" from 0 to 1 to burn the element away.",
+  "savedAt": "2026-11-29T00:00:00.000Z",
+  "graph": {
+    "id": "fxg_c0031",
+    "name": "Burn away",
+    "params": [
+      {
+        "id": "burn",
+        "name": "Burn",
+        "type": "number",
+        "default": 0,
+        "min": 0,
+        "max": 1
+      }
+    ],
+    "nodes": [
+      {
+        "id": "fxn_c002x",
+        "type": "fx.input",
+        "x": 40,
+        "y": 80,
+        "values": {}
+      },
+      {
+        "id": "fxn_c002y",
+        "type": "fx.dissolve",
+        "x": 300,
+        "y": 80,
+        "values": {
+          "progress": 0,
+          "edge": 0.08,
+          "edgeColor": "#ffa040",
+          "size": 60
+        }
+      },
+      {
+        "id": "fxn_c002z",
+        "type": "fx.output",
+        "x": 560,
+        "y": 80,
+        "values": {}
+      },
+      {
+        "id": "fxn_c0030",
+        "type": "fx.param",
+        "x": 40,
+        "y": 260,
+        "values": {
+          "param": "burn"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "fxe_c0032",
+        "from": {
+          "node": "fxn_c002x",
+          "port": "image"
+        },
+        "to": {
+          "node": "fxn_c002y",
+          "port": "image"
+        }
+      },
+      {
+        "id": "fxe_c0033",
+        "from": {
+          "node": "fxn_c002y",
+          "port": "image"
+        },
+        "to": {
+          "node": "fxn_c002z",
+          "port": "image"
+        }
+      },
+      {
+        "id": "fxe_c0034",
+        "from": {
+          "node": "fxn_c0030",
+          "port": "value"
+        },
+        "to": {
+          "node": "fxn_c002y",
+          "port": "progress"
+        }
+      }
+    ]
+  },
+  "requires": []
+}

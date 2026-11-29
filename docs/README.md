@@ -13,6 +13,7 @@ Find the right guide for creating a story, extending the editor, or working on t
 | [AI assistant](user-guide/ai-assistant.md) | Connect a model and let it work on your project |
 | [Settings](user-guide/settings.md) | Language, appearance, editing, and AI settings |
 | [Game systems](user-guide/game-module.md) | Page inheritance, global elements, sprites, parameters, lists, and collectibles |
+| [Bones and geometry nodes](user-guide/geometry.md) | Bend any element with bones; move, copy and bend it with node math |
 | [Exporting](user-guide/export.md) | Web and desktop game builds, runtime requirements, and signing |
 
 Chinese translations are available for [Getting started](user-guide/getting-started.zh-CN.md) and [Game systems](user-guide/game-module.zh-CN.md). The [Chinese guide index](user-guide/README.zh-CN.md) clearly labels guides that are currently available only in English.
@@ -25,6 +26,7 @@ Chinese translations are available for [Getting started](user-guide/getting-star
 | [Module quick start](modding/getting-started.md) | Create your first module |
 | [API reference](api/README.md) | SDK types and extension interfaces |
 | [Collaboration protocol](collab/PROTOCOL.md) | How rooms work over HTTP: for tunnel, virtual-LAN and proxy tools |
+| [Community mods and presets](../community/README.md) | Download mods and effect presets, or share your own |
 
 ## For AI agents
 
@@ -37,6 +39,6 @@ Chinese translations are available for [Getting started](user-guide/getting-star
 
 - [Architecture](architecture/README.md): package boundaries, data flow, and design decisions.
 - [Build and release](architecture/build-and-release.md): development setup, packaging, and distribution.
-- [Version 1.3.0 release notes](release-notes/v1.3.0.md): changes, downloads, and installation ([1.2.0](release-notes/v1.2.0.md), [1.1.1](release-notes/v1.1.1.md), [1.1.0](release-notes/v1.1.0.md), [1.0.0](release-notes/v1.0.0.md), [0.3.1](release-notes/v0.3.1.md)).
+- [Version 1.3.1 release notes](release-notes/v1.3.1.md): changes, downloads, and installation ([1.3.0](release-notes/v1.3.0.md), [1.2.0](release-notes/v1.2.0.md), [1.1.1](release-notes/v1.1.1.md), [1.1.0](release-notes/v1.1.0.md), [1.0.0](release-notes/v1.0.0.md), [0.3.1](release-notes/v0.3.1.md)).
 
 Documentation on `main` follows the current source. For a published build, consult its release notes and assets.

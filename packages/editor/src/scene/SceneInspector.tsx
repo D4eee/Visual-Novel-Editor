@@ -80,6 +80,7 @@ function LayerInspector({ session, nodeId, scene, layer }: { session: ProjectSes
     keyState: (k) => keyStateFor(session, scene, layer.id, k),
     onToggleKey: (k) => toggleKey(session, nodeId, layer.id, k),
     layerId: layer.id,
+    onSet: (k, v) => { if (layer.props[k] !== v) setLayerProps(session, nodeId, layer.id, { [k]: v }, { mergeKey: `p-${layer.id}-${k}` }); },
   };
   const tab: InspectorTab = ui.inspectorTab || 'options';
   const visual = def?.visual !== false;

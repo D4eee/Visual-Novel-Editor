@@ -60,4 +60,46 @@ export const EFFECT_PRESETS: { id: string; label: string; make: () => EffectGrap
       { key: 'adj', type: 'fx.colorAdjust', x: 520, y: 80 }, { key: 'out', type: 'fx.output', x: 780, y: 80 },
     ], [['in', 'image', 'adj', 'image'], ['var', 'value', 'map', 'value'], ['map', 'value', 'adj', 'saturation'], ['adj', 'image', 'out', 'image']]);
   } },
+  // After-Effects-style looks (1.3.1). Each has a keyframable parameter where one makes sense.
+  { id: 'glitch', label: 'preset.glitch', make: () => build('Glitch', [
+    { key: 'in', type: 'fx.input', x: 40, y: 80 }, { key: 'param', type: 'fx.param', x: 40, y: 240, values: { param: 'glitch' } },
+    { key: 'g', type: 'fx.glitch', x: 300, y: 80, values: { amount: 0.5, block: 14, speed: 1, split: 5 } }, { key: 'out', type: 'fx.output', x: 580, y: 80 },
+  ], [['in', 'image', 'g', 'image'], ['param', 'value', 'g', 'amount'], ['g', 'image', 'out', 'image']], [{ id: 'glitch', name: 'Glitch', type: 'number', default: 0.5, min: 0, max: 1 }]) },
+  { id: 'comic', label: 'preset.comic', make: () => build('Comic print', [
+    { key: 'in', type: 'fx.input', x: 40, y: 80 }, { key: 'post', type: 'fx.posterize', x: 280, y: 80, values: { levels: 5 } },
+    { key: 'ht', type: 'fx.halftone', x: 520, y: 80, values: { cell: 7, angle: 45, useColor: true } }, { key: 'st', type: 'fx.stroke', x: 780, y: 80, values: { width: 5, color: '#111111' } },
+    { key: 'out', type: 'fx.output', x: 1040, y: 80 },
+  ], [['in', 'image', 'post', 'image'], ['post', 'image', 'ht', 'image'], ['ht', 'image', 'st', 'image'], ['st', 'image', 'out', 'image']]) },
+  { id: 'neon', label: 'preset.neon', make: () => build('Neon edges', [
+    { key: 'in', type: 'fx.input', x: 40, y: 80 }, { key: 'e', type: 'fx.findEdges', x: 280, y: 80, values: { strength: 3, color: '#5af0ff', keep: 0 } },
+    { key: 'g', type: 'fx.glow', x: 540, y: 80, values: { color: '#5af0ff', radius: 14, strength: 1.5 } }, { key: 'out', type: 'fx.output', x: 800, y: 80 },
+  ], [['in', 'image', 'e', 'image'], ['e', 'image', 'g', 'image'], ['g', 'image', 'out', 'image']]) },
+  { id: 'crt', label: 'preset.crt', make: () => build('Old monitor', [
+    { key: 'in', type: 'fx.input', x: 40, y: 80 }, { key: 'ch', type: 'fx.chromatic', x: 280, y: 80, values: { amount: 2 } },
+    { key: 'crt', type: 'fx.crt', x: 520, y: 80 }, { key: 'out', type: 'fx.output', x: 780, y: 80 },
+  ], [['in', 'image', 'ch', 'image'], ['ch', 'image', 'crt', 'image'], ['crt', 'image', 'out', 'image']]) },
+  { id: 'heat', label: 'preset.heat', make: () => build('Heat haze', [
+    { key: 'in', type: 'fx.input', x: 40, y: 80 }, { key: 'param', type: 'fx.param', x: 40, y: 240, values: { param: 'haze' } },
+    { key: 'd', type: 'fx.turbulentDisplace', x: 300, y: 80, values: { amount: 12, size: 60, speed: 0.6 } }, { key: 'out', type: 'fx.output', x: 580, y: 80 },
+  ], [['in', 'image', 'd', 'image'], ['param', 'value', 'd', 'amount'], ['d', 'image', 'out', 'image']], [{ id: 'haze', name: 'Haze', type: 'number', default: 12, min: 0, max: 120 }]) },
+  { id: 'dissolve', label: 'preset.dissolve', make: () => build('Burn away', [
+    { key: 'in', type: 'fx.input', x: 40, y: 80 }, { key: 'param', type: 'fx.param', x: 40, y: 240, values: { param: 'burn' } },
+    { key: 'd', type: 'fx.dissolve', x: 300, y: 80, values: { progress: 0, edge: 0.08, edgeColor: '#ffa040' } }, { key: 'out', type: 'fx.output', x: 600, y: 80 },
+  ], [['in', 'image', 'd', 'image'], ['param', 'value', 'd', 'progress'], ['d', 'image', 'out', 'image']], [{ id: 'burn', name: 'Burn', type: 'number', default: 0, min: 0, max: 1 }]) },
+  { id: 'rays', label: 'preset.rays', make: () => build('Light rays', [
+    { key: 'in', type: 'fx.input', x: 40, y: 80 }, { key: 'r', type: 'fx.lightRays', x: 300, y: 80, values: { intensity: 1.4, length: 0.45, cy: 0.2 } }, { key: 'out', type: 'fx.output', x: 580, y: 80 },
+  ], [['in', 'image', 'r', 'image'], ['r', 'image', 'out', 'image']]) },
+  { id: 'cinematic', label: 'preset.cinematic', make: () => build('Cinematic grade', [
+    { key: 'in', type: 'fx.input', x: 40, y: 80 }, { key: 'lv', type: 'fx.levels', x: 280, y: 80, values: { inBlack: 0.04, inWhite: 0.96, gamma: 1.05, outBlack: 0.03, outWhite: 0.98 } },
+    { key: 'cb', type: 'fx.colorBalance', x: 540, y: 80, values: { shadows: '#6f86a8', mids: '#808080', highs: '#b0906a', amount: 0.8 } }, { key: 'v', type: 'fx.vignette', x: 800, y: 80 },
+    { key: 'out', type: 'fx.output', x: 1060, y: 80 },
+  ], [['in', 'image', 'lv', 'image'], ['lv', 'image', 'cb', 'image'], ['cb', 'image', 'v', 'image'], ['v', 'image', 'out', 'image']]) },
+  { id: 'speed', label: 'preset.speed', make: () => build('Speed lines', [
+    { key: 'in', type: 'fx.input', x: 40, y: 80 }, { key: 'param', type: 'fx.param', x: 40, y: 240, values: { param: 'zoom' } },
+    { key: 'b', type: 'fx.radialBlur', x: 300, y: 80, values: { mode: 'zoom', amount: 18 } }, { key: 'out', type: 'fx.output', x: 580, y: 80 },
+  ], [['in', 'image', 'b', 'image'], ['param', 'value', 'b', 'amount'], ['b', 'image', 'out', 'image']], [{ id: 'zoom', name: 'Zoom blur', type: 'number', default: 18, min: 0, max: 100 }]) },
+  { id: 'kaleido', label: 'preset.kaleido', make: () => build('Kaleidoscope', [
+    { key: 'in', type: 'fx.input', x: 40, y: 80 }, { key: 'time', type: 'fx.time', x: 40, y: 240, values: { speed: 1 } }, { key: 'mul', type: 'fx.math', x: 260, y: 240, values: { op: 'multiply', b: 20 } },
+    { key: 'k', type: 'fx.kaleidoscope', x: 520, y: 80, values: { segments: 8 } }, { key: 'out', type: 'fx.output', x: 800, y: 80 },
+  ], [['in', 'image', 'k', 'image'], ['time', 'value', 'mul', 'a'], ['mul', 'value', 'k', 'angle'], ['k', 'image', 'out', 'image']]) },
 ];

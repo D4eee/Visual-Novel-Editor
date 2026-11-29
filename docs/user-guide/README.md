@@ -16,6 +16,7 @@ Start with the [getting-started tutorial](getting-started.md), then explore the 
 | Work together | [Working together](collaboration.md) | Share a project, join from an editor or a browser, networks, Git-friendly files |
 | Animate | [Animation](animation.md) | The After Effects-style timeline: layer bars, keyframes, graph editor, parent links, motion paths, markers, waveforms, expressions, and precomposing |
 | Style | [Effects](effects.md) | Procedural effect graphs, presets, and shaders |
+| Bend and copy | [Bones and geometry nodes](geometry.md) | Bend any element with bones; move, copy and bend it with node math |
 | Interact | [Visual scripting](scripting.md) | Triggers, blocks, conditions, and reusable behaviors |
 | Build systems | [Game module](game-module.md) | Inheritance, global elements, sprites, lists, and collectibles |
 | Organize | [Assets](assets.md) | Importing, previews, usage, and relinking missing files |
