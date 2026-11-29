@@ -18,6 +18,8 @@ import { ANIM_PRESETS, STYLE_PRESETS, applyAnimPreset, applyStyle } from '../sce
 import { EFFECT_PRESETS } from '../effects/presets';
 import { setParent, unlinkDeleted } from '../scene/sceneOps';
 import { applyScript } from '../story/ImportScript';
+import { TEXTBOX_KINDS } from '../scene/textboxKinds';
+import { GEO_PRESETS, BONE_LAYER, bonesOf, boneMatrices } from '@vne/runtime';
 import { sceneImage } from './snapshot';
 import { addGeneratedImage, errorText, generateImages, useAsBackground } from '../assets/ImageGen';
 import { parseScript } from '@vne/core';
@@ -93,8 +95,22 @@ function cleanProps(session: ProjectSession, type: string, props: Record<string,
     const d = defs.find((x) => x.key === k);
     if (!d && !k.startsWith('fx.') && !k.startsWith('param.')) fail(`Element type ${type} has no property "${k}". Properties: ${defs.map((x) => x.key).join(', ')}`);
     out[k] = d?.type === 'number' && typeof v === 'string' && v.trim() !== '' && !Number.isNaN(Number(v)) ? Number(v) : v;
+    if (d?.type === 'textSteps') out[k] = normalizeSteps(v);
   }
   return out;
+}
+
+/** Text box steps from loose JSON: strings or { text, speaker, color, effect, speed, image: { asset, side }, event, sound }. */
+function normalizeSteps(v: any): any[] {
+  if (!Array.isArray(v)) fail('steps must be a list');
+  return v.map((x: any) => {
+    const o = typeof x === 'string' ? { text: x } : { ...(x || {}) };
+    const img = o.image;
+    if (img && typeof img === 'object') o.image = { assetId: img.assetId ?? img.asset ?? null, side: img.side === 'right' ? 'right' : 'left' };
+    else if (img === null || img === 'none') o.image = { assetId: null };
+    else delete o.image;
+    return { id: typeof o.id === 'string' ? o.id : newId('stp'), text: String(o.text ?? ''), ...Object.fromEntries(Object.entries(o).filter(([k]) => !['id', 'text'].includes(k))) };
+  });
 }
 
 /** Turn {type, args, body, else} JSON into blocks (defaults filled in). */
@@ -158,6 +174,8 @@ const TOOLS: (McpTool & { run: Run })[] = [
           id: l.id, type: l.type, name: l.name, visible: l.visible, ...(l.parentId ? { group: l.parentId } : {}), ...(l.link ? { parent: l.link } : {}),
           props: Object.fromEntries(Object.entries(l.props).filter(([k]) => k !== 'lines').map(([k, v]) => [k, typeof v === 'object' ? short(v, 60) : round(v)])),
           ...(l.effect ? { effect: true } : {}),
+          ...(l.geometry ? { geometry_nodes: l.geometry.nodes.map((g) => g.type) } : {}),
+          ...(l.deform?.bind ? { bones_bound: true } : {}),
         })),
         dialogue: sceneLines(s).map((d) => ({ id: d.id, speaker: session.project.characters.find((c) => c.id === d.speakerId)?.name || 'narrator', text: d.text })),
         choices: choiceLayers(s).map((l) => ({ element: l.id, text: l.props.text, to: session.project.edges.find((e) => e.from.node === n.id && e.from.port.endsWith(l.id))?.to.node ?? null })),
@@ -500,6 +518,86 @@ const TOOLS: (McpTool & { run: Run })[] = [
         const e = EFFECT_PRESETS.find((x) => x.id === i.effect) || fail(`No effect "${i.effect}"`);
         session.update(label(`effect ${e.id}`), (d) => { const x = sceneNode(d, n.id).data.layers.find((y) => y.id === l.id); if (x) x.effect = { kind: 'inline', graph: e.make() }; });
       }
+      return 'ok';
+    },
+  },
+  {
+    name: 'add_text_box',
+    description: `Add a ready-made text box: ${TEXTBOX_KINDS.map((k) => k.id).join(', ')} (adv = bottom dialogue box with name and portrait, nvl = full-screen text, bubble/thought = comic bubbles, shout, caption, chat, note, ribbon = title banner, toast = pop-up notice). Optional steps make it play one click at a time: each step is a string or { text, speaker, color, effect (none|typewriter|fade|slide|pop|wave|shake), speed, image: { asset: assetId, side: left|right } or null, event (message sent when the step shows), sound (assetId) }. props overrides any text box property (e.g. x, y, width, height, advance: click|auto|none, stepMode: replace|append, endAction: stay|hide|loop, imageMode: inside|outside). Returns the element id.`,
+    inputSchema: S.obj({ node_id: S.str('Scene'), kind: { type: 'string', enum: TEXTBOX_KINDS.map((k) => k.id) }, name: S.str('Element name'), text: S.str('Text when there are no steps'), steps: S.arr(S.any('A step'), 'Steps, in order'), props: S.any('Other text box properties') }, ['node_id']),
+    run: (session, i, label) => {
+      const kind = TEXTBOX_KINDS.find((k) => k.id === (i.kind || 'basic')) || fail(`Unknown kind ${i.kind}`);
+      const { width: W, height: H } = session.project.settings.resolution;
+      const t = session.i18n.t;
+      const props: Record<string, any> = { ...kind.props(W, H, t), ...cleanProps(session, 'core.textbox', i.props || {}) };
+      if (typeof i.text === 'string') props.text = i.text;
+      if (Array.isArray(i.steps)) { props.steps = normalizeSteps(i.steps); props.step = 0; }
+      let id = '';
+      session.update(label(`add ${t(`tbKind.${kind.id}`)}`), (d) => {
+        const n = sceneNode(d, i.node_id);
+        const l = createLayer(session.engine, d, 'core.textbox', i.name || t(`tbKind.${kind.id}`), props);
+        n.data.layers.push(l);
+        id = l.id;
+      });
+      return { element_id: id };
+    },
+  },
+  {
+    name: 'add_bones',
+    description: 'Give any visible element bones so it bends like a puppet. Each bone: { name, x, y (start point; for a root bone in the element\'s own box, 0..width × 0..height, y down; for a child bone in its parent bone\'s space, where x = parent length is the parent\'s tip), rotation (degrees, clockwise, 0 = pointing right, -90 = up), length, parent (name of an earlier bone in this list, or of an existing bone) }. bind: true (default) makes this pose the rest pose; then turning a bone (set_element_props or add_keyframes on the bone\'s rotation / x / y / scaleX) bends the element. Returns the bone ids.',
+    inputSchema: S.obj({ node_id: S.str('Scene'), element_id: S.str('Element to bend'), bones: S.arr(S.obj({ name: S.str('Bone name'), x: S.num('Start x'), y: S.num('Start y'), rotation: S.num('Degrees'), length: S.num('Length in px'), parent: S.str('Parent bone name') }, ['x', 'y']), 'Bones, parents first'), bind: S.bool('Bind after adding (default true)') }, ['node_id', 'element_id', 'bones']),
+    run: (session, i, label) => {
+      const ids: string[] = [];
+      session.update(label('add bones'), (d) => {
+        const n = sceneNode(d, i.node_id);
+        const el = layerOf(n.data, i.element_id);
+        if (el.type === BONE_LAYER || el.type === 'core.group' || session.engine.layerTypes.get(el.type)?.visual === false) fail('Bones go on a visible element (not a group, bone or audio).');
+        const named = new Map<string, string>(bonesOf(n.data.layers, el.id).map((b) => [b.name.toLowerCase(), b.id]));
+        let at = n.data.layers.indexOf(el);
+        for (const b of bonesOf(n.data.layers, el.id)) at = Math.max(at, n.data.layers.indexOf(b));
+        (i.bones || []).forEach((b: any) => {
+          const parent = b.parent ? named.get(String(b.parent).toLowerCase()) || fail(`No bone "${b.parent}" (parents must come first).`) : el.id;
+          const name = String(b.name || `${session.i18n.t('layer.bone')} ${named.size + 1}`);
+          const bone = createLayer(session.engine, d, BONE_LAYER, name, { x: Number(b.x) || 0, y: Number(b.y) || 0, rotation: Number(b.rotation) || 0, length: Math.max(1, Number(b.length) || 100) });
+          bone.parentId = parent;
+          n.data.layers.splice(++at, 0, bone);
+          named.set(name.toLowerCase(), bone.id);
+          ids.push(bone.id);
+        });
+        if (i.bind !== false) {
+          const bind: Record<string, number[]> = {};
+          for (const [bid, m] of boneMatrices(n.data.layers, el.id, (l) => l.props)) bind[bid] = m.map((v) => Math.round(v * 1e5) / 1e5);
+          el.deform = { grid: 16, falloff: 3, pad: 64, ...(el.deform || {}), bind };
+        }
+      });
+      return { bone_ids: ids, bound: i.bind !== false };
+    },
+  },
+  {
+    name: 'set_geometry_nodes',
+    description: `Give an element geometry nodes (math that moves, copies and bends it every frame). Either a starting point preset (${GEO_PRESETS.map((p) => p.id).join(', ')}: float = bob and sway, ring = pulsing circle of copies, gridWave = grid of copies with a wave, jelly = squash and wobble, flag = waving bend, swirl = twisting) or a full graph { nodes: [{ id, type, x, y, values }], edges: [{ from: { node, port }, to: { node, port } }] } using geo.* node types (outputs: geo.output takes geometry / deform; geo.move, geo.bone, geo.drive drive properties). remove: true deletes them.`,
+    inputSchema: S.obj({ node_id: S.str('Scene'), element_id: S.str('Element'), preset: { type: 'string', enum: GEO_PRESETS.map((p) => p.id) }, graph: S.any('A geometry graph'), remove: S.bool('Remove the geometry nodes') }, ['node_id', 'element_id']),
+    run: (session, i, label) => {
+      let graph: any = null;
+      if (!i.remove) {
+        if (i.preset) graph = (GEO_PRESETS.find((p) => p.id === i.preset) || fail(`No preset ${i.preset}`)).make();
+        else if (i.graph && Array.isArray(i.graph.nodes)) {
+          const nodes = i.graph.nodes.map((x: any, k: number) => {
+            const def = session.engine.geoNodes.get(x?.type) || fail(`Unknown geometry node "${x?.type}". Types: ${session.engine.geoNodes.list().map((d) => d.id).join(', ')}`);
+            return { id: String(x.id || `gn${k + 1}`), type: def.id, x: Number(x.x) || k * 260, y: Number(x.y) || 0, values: x.values || {} };
+          });
+          const has = new Set(nodes.map((x: any) => x.id));
+          const edges = (i.graph.edges || []).map((e: any, k: number) => {
+            if (!has.has(e?.from?.node) || !has.has(e?.to?.node)) fail('An edge points at a node that is not in the graph.');
+            return { id: String(e.id || `ge${k + 1}`), from: { node: e.from.node, port: String(e.from.port) }, to: { node: e.to.node, port: String(e.to.port) } };
+          });
+          graph = { nodes, edges };
+        } else fail('Give a preset, a graph, or remove: true.');
+      }
+      session.update(label(i.remove ? 'remove geometry nodes' : 'geometry nodes'), (d) => {
+        const l = layerOf(sceneNode(d, i.node_id).data, i.element_id);
+        if (graph) l.geometry = graph; else delete l.geometry;
+      });
       return 'ok';
     },
   },
