@@ -20,6 +20,7 @@
 | [模块开发入门](modding/getting-started.zh-CN.md) | 创建第一个扩展模块 |
 | [模块开发指南（英文）](modding/README.md) | 运行时与编辑器扩展、清单、测试和兼容性 |
 | [API 参考（英文）](api/README.md) | SDK 类型定义与扩展接口 |
+| [协作协议（英文）](collab/PROTOCOL.md) | 房间如何通过 HTTP 工作：供内网穿透、虚拟局域网和代理工具参考 |
 
 ## 给 AI 阅读的文档
 
@@ -32,6 +33,6 @@
 
 - [架构说明（英文）](architecture/README.md)：各软件包的职责、数据流与设计决策。
 - [构建与发布（英文）](architecture/build-and-release.md)：开发环境、打包与分发。
-- [1.2.0 更新说明](release-notes/v1.2.0.md#简体中文)（[1.1.1](release-notes/v1.1.1.md#简体中文)、[1.1.0](release-notes/v1.1.0.md#简体中文)、[1.0.0](release-notes/v1.0.0.md#简体中文)、[0.3.1](release-notes/v0.3.1.md#简体中文)）：版本变化、下载与安装。
+- [1.3.0 更新说明](release-notes/v1.3.0.md#简体中文)（[1.2.0](release-notes/v1.2.0.md#简体中文)、[1.1.1](release-notes/v1.1.1.md#简体中文)、[1.1.0](release-notes/v1.1.0.md#简体中文)、[1.0.0](release-notes/v1.0.0.md#简体中文)、[0.3.1](release-notes/v0.3.1.md#简体中文)）：版本变化、下载与安装。
 
 `main` 分支上的文档以当前源码为准。使用已发布的安装包时，请同时参考对应版本的更新说明与附件。

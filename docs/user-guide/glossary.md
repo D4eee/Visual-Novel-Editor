@@ -23,6 +23,7 @@
 | Motion | 动作 | A character animation: keyframes of the skeleton, or an image sequence; one motion is the idle motion |
 | Expression | 表情 | Changes to a character's parts (images, opacity, small pose changes), or a portrait for characters without a skeleton |
 | Scene preset | 场景（预设） | Elements saved to your library with their keys and interactions, added or switched as one group |
+| Room / Share / Join | 房间 / 共享 / 加入 | Working together: the person sharing runs a room with a code; others join from an editor or a browser |
 | Timeline | 时间轴 | Where animations are edited |
 | Keyframe | 关键帧 | A value at a point in time |
 | Interpolation / easing | 插值 / 缓动 | How a value moves between keyframes |

@@ -1,7 +1,10 @@
 import type { Project, Issue, Engine, Recipe, UpdateOptions, ModuleManifest, Asset } from '@vne/core';
-import { History, loadProject, validateProject, serializeProject, I18n, newId, hasSceneData } from '@vne/core';
+import { History, SyncedHistory, loadProject, validateProject, serializeProject, I18n, newId, hasSceneData } from '@vne/core';
 import { createEngine, ModuleHost, ModuleRecord, AssetLoader } from '@vne/runtime';
-import { call } from '../host';
+import { call, routeRemoteProject, guestFile, fileToBase64 } from '../host';
+import { CollabClient } from '../collab/client';
+import { HostTransport } from '../collab/transport';
+import type { CollabTransport, JoinResult } from '../collab/transport';
 import { EditorExtensions, activateEditorModule } from '../modules/editorApi';
 import { getPrefs } from './prefs';
 
@@ -102,6 +105,10 @@ export class ProjectSession {
   private autosaveTimer: any = null;
   private autosavedState: Project | null = null;
 
+  /** The room this project is shared in (as host) or was joined from (as guest). */
+  collab: CollabClient | null = null;
+  private unsubHistory: () => void = () => {};
+
   constructor(readonly path: string, project: Project, readonly fileBase: string, readonly i18n: I18n) {
     this.history = new History(project);
     this.history.limit = Math.max(20, Math.min(2000, getPrefs().undoLimit || 300));
@@ -114,7 +121,7 @@ export class ProjectSession {
       scene: {}, logicTab: {}, inspectorOpen: true, problemsOpen: false, preview: null, graphFocus: null,
       views: { ...(project.editor?.views || {}) },
     };
-    this.history.subscribe(() => { this.bump(); this.scheduleValidate(); this.assets.loadFonts(); });
+    this.attachHistory(this.history);
     // Imported fonts are used by the canvas and previews too.
     this.assets.loadFonts();
     this.autosaveTimer = setInterval(() => this.autosave(), 15000);
@@ -133,6 +140,85 @@ export class ProjectSession {
     return this.history.state;
   }
 
+  private attachHistory(h: History<Project>): void {
+    this.unsubHistory();
+    this.history = h;
+    h.limit = Math.max(20, Math.min(2000, getPrefs().undoLimit || 300));
+    this.unsubHistory = h.subscribe(() => { this.bump(); this.scheduleValidate(); this.assets.loadFonts(); });
+  }
+
+  /** A guest's project lives in someone else's room (no folder on this computer). */
+  get isGuest(): boolean { return this.collab?.role === 'guest'; }
+
+  /* --------------------------------------------------------------- */
+  /* Collaboration                                                    */
+  /* --------------------------------------------------------------- */
+
+  /** Share this project in a room on this computer (saves it first). */
+  async startSharing(opts: { hostName: string; port?: number; bind?: string; publicUrl?: string | null }): Promise<void> {
+    if (this.collab) return;
+    if (this.dirty && !(await this.save())) throw new Error(this.saveError || 'save failed');
+    const r = await call('collab.start', { path: this.path, json: serializeProject(this.project), name: this.project.name, ...opts });
+    const h = new SyncedHistory<Project>(r.project as Project);
+    this.attachHistory(h);
+    this.collab = new CollabClient(new HostTransport('local', this.path, this.fileBase), r.token, r.member, 'host', r.name, { project: r.project, seq: r.seq, members: r.members, presenceVersion: r.presenceVersion, savedSeq: r.savedSeq }, h);
+    this.collab.onChange = () => this.bump();
+    this.collab.start();
+    this.bump();
+  }
+
+  async stopSharing(): Promise<void> {
+    const c = this.collab;
+    if (!c || c.role !== 'host') return;
+    await c.leave();
+    await call('collab.stop').catch(() => {});
+    this.collab = null;
+    const h = new History<Project>(this.project);
+    this.attachHistory(h);
+    this.lastSaved = new Date().toISOString();
+    this.bump();
+  }
+
+  /** Open a project from someone else's room. */
+  static async join(transport: CollabTransport, joined: JoinResult, i18n: I18n, opts: { loadModules: boolean }): Promise<ProjectSession> {
+    const path = `collab:${joined.room.id}:${joined.member.id}`;
+    const resolve = (u: string) => transport.resolve(u);
+    routeRemoteProject(path, async (name, args) => {
+      const a = { ...(args || {}) };
+      delete a.path;
+      if (name === 'assets.import') {
+        // Files are sent as data (the room cannot read this computer's disk).
+        a.files = await Promise.all((a.files || []).map(async (f: any) => {
+          if (f.dataBase64 || !f.sourcePath) return f;
+          const picked = guestFile(f.sourcePath);
+          return { name: f.name || picked?.name, dataBase64: picked ? await fileToBase64(picked) : await call('fs.readBase64', { path: f.sourcePath }) };
+        }));
+        a.existing = undefined;
+      }
+      const r = await transport.api(joined.token, name, a);
+      if (name === 'modules.list') return (r || []).map((m: any) => ({ ...m, baseUrl: resolve(m.baseUrl) }));
+      return r;
+    });
+    const project = joined.project as Project;
+    const s = new ProjectSession(path, project, transport.fileBase(joined.token), i18n);
+    const h = new SyncedHistory<Project>(project);
+    s.attachHistory(h);
+    s.collab = new CollabClient(transport, joined.token, joined.member, 'guest', joined.room.name, { project, seq: joined.seq, members: joined.members, presenceVersion: joined.presenceVersion, savedSeq: joined.savedSeq }, h);
+    s.collab.onChange = () => s.bump();
+    s.collab.start();
+    try { s.missingAssets = new Set(await call('assets.missing', { path, assets: project.assets })); } catch { /* ignore */ }
+    if (opts.loadModules) await s.loadModules();
+    else { s.installed = []; s.validate(); }
+    return s;
+  }
+
+  /** Where this editor is and what it has selected, for the others in the room. */
+  private presenceFromUI(): { nodeId: string | null; selection: string[] } {
+    const t = this.activeTab;
+    if (t.kind === 'node') return { nodeId: t.nodeId, selection: this.sceneUI(t.nodeId).selectedLayers };
+    return { nodeId: null, selection: this.ui.selection.nodes };
+  }
+
   get dirty(): boolean {
     return this.history.dirty;
   }
@@ -147,6 +233,7 @@ export class ProjectSession {
   }
 
   bump(): void {
+    if (this.collab && this.collab.status === 'online') this.collab.setPresence(this.presenceFromUI());
     this.version++;
     for (const fn of [...this.listeners]) fn();
   }
@@ -235,6 +322,10 @@ export class ProjectSession {
     this.saveError = null;
     this.bump();
     const state = this.history.state;
+    if (this.collab) {
+      // The room keeps the shared project: it writes the files on the host's computer.
+      try { await this.collab.save(); this.lastSaved = new Date().toISOString(); return true; } catch (err: any) { this.saveError = err?.message || String(err); return false; } finally { this.saving = false; this.bump(); }
+    }
     try {
       const withView = { ...state, editor: { ...(state.editor || {}), views: { ...(state.editor?.views || {}), ...this.ui.views }, lastChapterId: this.ui.chapterId } };
       await call('project.save', { path: this.path, json: serializeProject(withView) });
@@ -252,6 +343,7 @@ export class ProjectSession {
   }
 
   async autosave(): Promise<void> {
+    if (this.collab) return; // the room autosaves the shared project
     const state = this.history.state;
     if (!this.dirty || state === this.autosavedState) return;
     try {
@@ -344,6 +436,13 @@ export class ProjectSession {
   }
 
   dispose(): void {
+    if (this.collab) {
+      const c = this.collab;
+      this.collab = null;
+      void c.leave().then(() => (c.role === 'host' ? call('collab.stop') : null)).catch(() => {});
+      routeRemoteProject(this.path, null);
+    }
+    this.unsubHistory();
     clearInterval(this.autosaveTimer);
     clearInterval(this.autoSaveTimer);
     clearTimeout(this.validateTimer);
