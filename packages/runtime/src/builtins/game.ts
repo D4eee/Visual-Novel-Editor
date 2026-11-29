@@ -213,6 +213,37 @@ export function registerGameBlocks(engine: Engine): void {
     } });
   B({ id: 'core.whenDialogueTyped', category: 'events', shape: 'hat', layerTypes: ['core.freeDialogue'], label: 'block.whenDialogueTyped', args: [FD], event: 'dialogue.typed', context: 'scene', matches: (e, a) => e.layerId === a.layer });
 
+  /* Text box steps ----------------------------------------------------------------- */
+  const TB = { id: 'layer', type: 'layer' as const };
+  const TBL = ['core.textbox'];
+  B({ id: 'core.whenTextboxStep', category: 'events', shape: 'hat', layerTypes: TBL, label: 'block.whenTextboxStep', args: [TB, { id: 'step', type: 'number', default: 1 }], event: 'textbox.step', context: 'scene',
+    matches: (e, a) => e.layerId === a.layer && (Number(a.step) <= 0 || Number(e.step) === Number(a.step)) });
+  B({ id: 'core.whenTextboxDone', category: 'events', shape: 'hat', layerTypes: TBL, label: 'block.whenTextboxDone', args: [TB], event: 'textbox.done', context: 'scene', matches: (e, a) => e.layerId === a.layer });
+  B({ id: 'core.textboxGoTo', category: 'story', shape: 'statement', layerTypes: TBL, label: 'block.textboxGoTo', args: [TB, { id: 'step', type: 'number', default: 1 }],
+    run: (ctx: ScriptContext, a) => {
+      const s = scene(ctx);
+      s.setVisible(a.layer, true);
+      s.setProp(a.layer, '_hide', false);
+      s.setProp(a.layer, '_ended', false);
+      s.setProp(a.layer, '_shown', -1);
+      s.setProp(a.layer, 'step', Math.max(0, Math.round(n(a.step)) - 1));
+    } });
+  B({ id: 'core.textboxNext', category: 'story', shape: 'statement', layerTypes: TBL, label: 'block.textboxNext', args: [TB],
+    run: (ctx: ScriptContext, a) => {
+      const s = scene(ctx);
+      const steps = s.getProp(a.layer, 'steps');
+      const len = Array.isArray(steps) ? steps.length : 0;
+      const cur = Math.round(n(s.getProp(a.layer, 'step')));
+      if (cur < len - 1) s.setProp(a.layer, 'step', cur + 1);
+    } });
+  B({ id: 'core.textboxWait', category: 'story', shape: 'statement', layerTypes: TBL, label: 'block.textboxWait', args: [TB],
+    async run(ctx: ScriptContext, a) {
+      const s = scene(ctx);
+      const steps = s.getProp(a.layer, 'steps');
+      if (!Array.isArray(steps) || !steps.length) return;
+      await ctx.waitUntil(() => !!s.getProp(a.layer, '_ended'));
+    } });
+
   /* Collectibles ----------------------------------------------------------------- */
   const items = (ctx: ScriptContext) => {
     const it = ctx.runtime?.items;

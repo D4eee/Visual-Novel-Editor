@@ -157,6 +157,7 @@ export class ModuleHost {
       interpolators: registrar(e.interpolators, 'interpolator'),
       blocks: registrar(e.blocks, 'block', ['run']),
       effects: registrar(e.effectNodes, 'effect'),
+      geometry: registrar(e.geoNodes, 'geometry'),
       transitions: registrar(e.transitions, 'transition'),
       components: registrar(e.components, 'component'),
       systems: registrar(e.systems, 'system', ['create']),

@@ -4,6 +4,7 @@ import { sceneChoices } from '@vne/core';
 import { ExprInput } from '../script/ExprInput';
 import { NumberInput, TextInput, ColorInput, Select, Toggle, Field, Section, IconButton, cx } from '../ui/controls';
 import { AssetPicker } from './AssetPicker';
+import { StepsEditor } from './StepsEditor';
 import { store } from '../state/store';
 import { importFiles } from '../sidebar/AssetLibrary';
 import { resolveFontFamily } from '@vne/runtime';
@@ -20,6 +21,8 @@ export interface PropContext {
   onToggleKey?: (key: string) => void;
   /** Props that are animated: inspector shows the value at the playhead. */
   layerId?: string;
+  /** Change another property of the same element (step lists show a step this way). */
+  onSet?: (key: string, value: any) => void;
 }
 
 const FONT_PRESETS = [
@@ -137,6 +140,18 @@ export function PropField({ def, value, onChange, ctx, label }: { def: PropDef; 
     case 'json':
       control = <code className="json-view">{JSON.stringify(value)}</code>;
       break;
+    case 'textSteps':
+      // A list of its own: shown full width below its title.
+      return (
+        <div className="field steps-field">
+          <div className="field-label">{l}</div>
+          {def.description && <p className="muted small">{t(def.description)}</p>}
+          <StepsEditor project={ctx.project} value={value} t={t} assetUrl={ctx.assetUrl} current={Math.round(Number(ctx.values.step) || 0)}
+            onChange={(v) => onChange(v)} onShow={(i) => ctx.onSet?.('step', i)} />
+        </div>
+      );
+    case 'bones':
+      return null;
     default:
       control = <TextInput value={String(value ?? '')} onChange={(v) => onChange(v)} />;
   }

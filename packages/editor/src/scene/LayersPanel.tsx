@@ -1,3 +1,5 @@
+import { BONE_LAYER } from '@vne/runtime';
+import { rigMenuItems } from '../geometry/geoOps';
 import { useState } from 'react';
 import type { SceneData, Layer, Track } from '@vne/core';
 import { newId, createLayer, remapIds, createAnimation } from '@vne/core';
@@ -69,7 +71,18 @@ export function LayersPanel({ session, nodeId }: { session: ProjectSession; node
       const moved = s.layers.filter((l) => moving.includes(l.id));
       s.layers = s.layers.filter((l) => !moving.includes(l.id));
       let idx = s.layers.findIndex((l) => l.id === targetId);
-      for (const m of moved) m.parentId = pos === 'into' ? target.id : target.parentId;
+      for (const m of moved) {
+        let parent = pos === 'into' ? target.id : target.parentId;
+        // Only bones live inside an element; other elements land next to it.
+        if (m.type !== BONE_LAYER) {
+          for (let guard = 0; parent && guard < 64; guard++) {
+            const p = s.layers.find((l) => l.id === parent);
+            if (!p || p.type === 'core.group') break;
+            parent = p.parentId;
+          }
+        }
+        m.parentId = parent || null;
+      }
       // list is drawn top-first, array is bottom-first: "above" in the panel = after in the array
       if (pos === 'above' || pos === 'into') idx += 1;
       s.layers.splice(idx, 0, ...moved);
@@ -77,6 +90,7 @@ export function LayersPanel({ session, nodeId }: { session: ProjectSession; node
   };
 
   const icon = (l: Layer) => session.engine.layerTypes.get(l.type)?.icon || 'layers';
+  const dragIsBone = !!drag && scene.layers.find((x) => x.id === drag)?.type === BONE_LAYER;
 
   // Elements and Interactions are bound: each element shows how many scripts use it.
   const usage = elementUsage(session.engine, scene.scripts, new Set(scene.layers.map((l) => l.id)));
@@ -112,10 +126,12 @@ export function LayersPanel({ session, nodeId }: { session: ProjectSession; node
                 e.preventDefault();
                 const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
                 const y = (e.clientY - r.top) / r.height;
-                setDrop({ id: l.id, pos: l.type === 'core.group' && y > 0.3 && y < 0.7 ? 'into' : y < 0.5 ? 'above' : 'below' });
+                const into = l.type === 'core.group' || (dragIsBone && l.type !== 'core.group' && session.engine.layerTypes.get(l.type)?.visual !== false) || (dragIsBone && l.type === BONE_LAYER);
+                setDrop({ id: l.id, pos: into && y > 0.3 && y < 0.7 ? 'into' : y < 0.5 ? 'above' : 'below' });
               }}
               onDrop={(e) => { e.preventDefault(); if (drop) applyDrop(drop.id, drop.pos); setDrag(null); setDrop(null); }}
               onContextMenu={(e) => { e.preventDefault(); if (!sel.has(l.id)) session.setSceneUI(nodeId, { selectedLayers: [l.id] }); const ids = sel.has(l.id) ? ui.selectedLayers : [l.id]; openMenu(e, [
+                ...rigMenuItems(session, nodeId, l),
                 { label: t('common.rename'), icon: 'text', onClick: () => setRenaming(l.id) },
                 { label: t('common.duplicate'), icon: 'duplicate', shortcut: 'Mod+D', onClick: () => duplicateLayers(session, nodeId, ids) },
                 { label: t('layer.groupSelection'), icon: 'folder', onClick: group },
@@ -151,6 +167,8 @@ export function LayersPanel({ session, nodeId }: { session: ProjectSession; node
                 </button>
               )}
               {l.effect && <Icon name="sparkles" size={11} className="layer-flag" />}
+              {l.geometry && <Icon name="geoNodes" size={11} className="layer-flag" title={t('geo.title')} />}
+              {l.deform?.bind && <Icon name="bone" size={11} className="layer-flag" title={t('bones.bound')} />}
               <span className="layer-tools">
                 <IconButton icon={l.locked ? 'lock' : 'unlock'} size={13} title={t('layer.toggleLock')} active={l.locked} onClick={(e) => { e.stopPropagation(); toggle(l.id, 'locked'); }} />
                 <IconButton icon={l.visible ? 'eye' : 'eyeOff'} size={13} title={t('layer.toggleVisible')} onClick={(e) => { e.stopPropagation(); toggle(l.id, 'visible'); }} />

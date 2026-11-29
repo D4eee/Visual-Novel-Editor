@@ -1,0 +1,118 @@
+{
+  "format": "vne.effect-preset",
+  "version": 1,
+  "id": "fxp_community_digital_dissolve",
+  "name": "Digital dissolve",
+  "description": "Keyframe \"Dissolve\" from 0 to 1: glitchy blocky exit.",
+  "savedAt": "2026-11-29T00:00:00.000Z",
+  "graph": {
+    "id": "fxg_c003a",
+    "name": "Digital dissolve",
+    "params": [
+      {
+        "id": "dissolve",
+        "name": "Dissolve",
+        "type": "number",
+        "default": 0,
+        "min": 0,
+        "max": 1
+      }
+    ],
+    "nodes": [
+      {
+        "id": "fxn_c0035",
+        "type": "fx.input",
+        "x": 40,
+        "y": 80,
+        "values": {}
+      },
+      {
+        "id": "fxn_c0036",
+        "type": "fx.dissolve",
+        "x": 300,
+        "y": 80,
+        "values": {
+          "progress": 0,
+          "edge": 0.04,
+          "edgeColor": "#5af0ff",
+          "size": 8
+        }
+      },
+      {
+        "id": "fxn_c0037",
+        "type": "fx.glitch",
+        "x": 560,
+        "y": 80,
+        "values": {
+          "amount": 0.3,
+          "block": 10,
+          "speed": 1,
+          "split": 4
+        }
+      },
+      {
+        "id": "fxn_c0038",
+        "type": "fx.output",
+        "x": 820,
+        "y": 80,
+        "values": {}
+      },
+      {
+        "id": "fxn_c0039",
+        "type": "fx.param",
+        "x": 40,
+        "y": 260,
+        "values": {
+          "param": "dissolve"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "fxe_c003b",
+        "from": {
+          "node": "fxn_c0035",
+          "port": "image"
+        },
+        "to": {
+          "node": "fxn_c0036",
+          "port": "image"
+        }
+      },
+      {
+        "id": "fxe_c003c",
+        "from": {
+          "node": "fxn_c0036",
+          "port": "image"
+        },
+        "to": {
+          "node": "fxn_c0037",
+          "port": "image"
+        }
+      },
+      {
+        "id": "fxe_c003d",
+        "from": {
+          "node": "fxn_c0037",
+          "port": "image"
+        },
+        "to": {
+          "node": "fxn_c0038",
+          "port": "image"
+        }
+      },
+      {
+        "id": "fxe_c003e",
+        "from": {
+          "node": "fxn_c0039",
+          "port": "value"
+        },
+        "to": {
+          "node": "fxn_c0036",
+          "port": "progress"
+        }
+      }
+    ]
+  },
+  "requires": []
+}

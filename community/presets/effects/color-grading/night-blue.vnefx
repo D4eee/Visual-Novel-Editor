@@ -1,0 +1,113 @@
+{
+  "format": "vne.effect-preset",
+  "version": 1,
+  "id": "fxp_community_night_blue",
+  "name": "Moonlit night",
+  "description": "Darker, blue night version of a day scene.",
+  "savedAt": "2026-11-29T00:00:00.000Z",
+  "graph": {
+    "id": "fxg_c000q",
+    "name": "Moonlit night",
+    "params": [
+      {
+        "id": "night",
+        "name": "Night",
+        "type": "number",
+        "default": 0.85,
+        "min": 0,
+        "max": 1
+      }
+    ],
+    "nodes": [
+      {
+        "id": "fxn_c000l",
+        "type": "fx.input",
+        "x": 40,
+        "y": 80,
+        "values": {}
+      },
+      {
+        "id": "fxn_c000m",
+        "type": "fx.gradientMap",
+        "x": 300,
+        "y": 80,
+        "values": {
+          "dark": "#05070f",
+          "mid": "#2b3f73",
+          "light": "#c9dcff",
+          "amount": 0.85
+        }
+      },
+      {
+        "id": "fxn_c000n",
+        "type": "fx.vignette",
+        "x": 560,
+        "y": 80,
+        "values": {}
+      },
+      {
+        "id": "fxn_c000o",
+        "type": "fx.output",
+        "x": 820,
+        "y": 80,
+        "values": {}
+      },
+      {
+        "id": "fxn_c000p",
+        "type": "fx.param",
+        "x": 40,
+        "y": 260,
+        "values": {
+          "param": "night"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "fxe_c000r",
+        "from": {
+          "node": "fxn_c000l",
+          "port": "image"
+        },
+        "to": {
+          "node": "fxn_c000m",
+          "port": "image"
+        }
+      },
+      {
+        "id": "fxe_c000s",
+        "from": {
+          "node": "fxn_c000m",
+          "port": "image"
+        },
+        "to": {
+          "node": "fxn_c000n",
+          "port": "image"
+        }
+      },
+      {
+        "id": "fxe_c000t",
+        "from": {
+          "node": "fxn_c000n",
+          "port": "image"
+        },
+        "to": {
+          "node": "fxn_c000o",
+          "port": "image"
+        }
+      },
+      {
+        "id": "fxe_c000u",
+        "from": {
+          "node": "fxn_c000p",
+          "port": "value"
+        },
+        "to": {
+          "node": "fxn_c000m",
+          "port": "amount"
+        }
+      }
+    ]
+  },
+  "requires": []
+}

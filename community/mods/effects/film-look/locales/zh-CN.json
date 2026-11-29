@@ -1,0 +1,3 @@
+{ "film.grain": "胶片颗粒", "film.lightLeak": "漏光", "film.letterbox": "遮幅黑边", "film.gateWeave": "画面抖动",
+  "film.image": "图像", "film.result": "结果", "film.amount": "强度", "film.grainSize": "颗粒大小", "film.mono": "黑白颗粒",
+  "film.color": "颜色", "film.speed": "速度", "film.ratio": "画幅比例" }

@@ -16,7 +16,7 @@ An empty scene shows **first steps** on the canvas: add a background (from your 
 | Image | Any picture |
 | Character | A character with switchable portraits (expressions); follows the portrait chosen on each dialogue line |
 | Text | Rich text with a typing reveal (animatable) |
-| Text box | A box (size, padding, color, border, rounded corners) whose text wraps to fit it; aligned left, center or right and top, middle or bottom. When the text does not fit it can be cut off, shrink to fit, or run past the box. Dragging its handles resizes the box and the text re-wraps (hold **Alt** to scale instead) |
+| Text box | A box whose text wraps to fit it (size, padding, colors, border, rounded corners, alignment, and what happens when the text does not fit). Shapes include speech and thought bubbles, shout bursts, caption bars, note paper, chat messages and ribbons. A text box can play **steps**, one click at a time (see [Text box steps](#text-box-steps)). Dragging its handles resizes the box and the text re-wraps (hold **Alt** to scale instead) |
 | Shape | Rectangles, ellipses, lines; fills, gradients, strokes, rounded corners |
 | Button | A clickable button with text and styles |
 | Hotspot | An invisible clickable area |
@@ -30,11 +30,32 @@ An empty scene shows **first steps** on the canvas: add a background (from your 
 | Detection area | An invisible rectangle, ellipse or polygon that reacts to the mouse (see [Interactions](scripting.md#detection-areas)) |
 | Module layers | Added by modules, e.g. *Speech bubble* from the example modules |
 
-**Add layer** groups the elements: *Media* (image, video, audio — pick a file from the library or import a new one), *Shapes* (rectangle, ellipse, triangle, line), *Text* (text, dialogue), *Interactive* (choice, button, detection area), then effects, structure and module elements. Elements can also be created from **Interactions** (*New element*). Copy, cut and paste elements with **Ctrl/⌘+C / X / V** — across scenes and projects too.
+**Add layer** groups the elements: *Media* (image, video, audio — pick a file from the library or import a new one), *Shapes* (rectangle, ellipse, triangle, line), *Text* (text, dialogue), *Text boxes* (plain, ADV dialogue box, full-screen NVL text, speech bubble, thought bubble, shout, caption, chat message, note, title ribbon, pop-up notice), *Interactive* (choice, button, detection area), then effects, structure and module elements. Elements can also be created from **Interactions** (*New element*). Copy, cut and paste elements with **Ctrl/⌘+C / X / V** — across scenes and projects too.
 
 **Double-click** a text or text box on the canvas to type in it directly; click outside or press **Ctrl/⌘+Enter** to finish, **Esc** to cancel.
 
 On the canvas: the mouse wheel zooms, dragging empty space pans, dragging a layer moves it, corner handles to scale, the round handle to rotate. **Shift** keeps proportions while scaling, locks movement to one axis and rotates in 15° steps; **Alt** temporarily disables snapping; arrow keys nudge (Shift ×10). Snapping to edges and centers can be switched off below the canvas. **Ctrl/⌘+G** groups layers. Lock and hide layers in the Layers list; drag to reorder or re-parent.
+
+### Text box steps
+
+A text box's **Steps** list (in the Options tab) turns it into a small dialogue player: each click shows the next step. **Add step** adds one; click a step to open it and to show it on the canvas.
+
+| In a step | What it does |
+| --- | --- |
+| Text | The words of this step; rich-text tags such as `[b]` and `[color=…]` work |
+| Speaker, color | The name above the text (empty: the same speaker as before) and the text color |
+| Text effect, typing speed | Typewriter, fade, slide, pop, wave or shake, or the box's own effect |
+| Picture | Keep the previous picture, show none, or show an image (a character portrait) on the left or right |
+| Event | A message sent when the step shows: *When I receive …* blocks run |
+| Sound | A sound played when the step shows |
+
+The box's own settings choose how the steps play: **Next step on** (a click, automatically after a pause, or only from blocks), **New text** (replaces the old, or is added below like a log), **After the last step** (stay, hide the box, or start again), and **Picture** (inside the box, or standing beside it). **Current step** can be keyframed to show steps at set times. The first click on a step that is still typing shows all of it; the next click goes on.
+
+In **Interactions**, the blocks *When … shows step …*, *When … finishes*, *Show step … of …*, *Next step of …* and *Wait until … finishes* control text boxes from scripts.
+
+### Bones and geometry nodes
+
+Right-click any element for **Add bone** and **Geometry nodes…**: bones bend the element like a puppet, and geometry nodes move, copy and bend it with math. See [Bones and geometry nodes](geometry.md).
 
 ## The inspector: Options, Effects, Presets
 

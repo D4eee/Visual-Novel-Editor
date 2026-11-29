@@ -1,0 +1,109 @@
+{
+  "format": "vne.effect-preset",
+  "version": 1,
+  "id": "fxp_community_faded_memory",
+  "name": "Faded memory",
+  "description": "Soft, washed-out flashback colors.",
+  "savedAt": "2026-11-29T00:00:00.000Z",
+  "graph": {
+    "id": "fxg_c000g",
+    "name": "Faded memory",
+    "params": [],
+    "nodes": [
+      {
+        "id": "fxn_c000b",
+        "type": "fx.input",
+        "x": 40,
+        "y": 80,
+        "values": {}
+      },
+      {
+        "id": "fxn_c000c",
+        "type": "fx.levels",
+        "x": 300,
+        "y": 80,
+        "values": {
+          "outBlack": 0.12,
+          "outWhite": 0.92,
+          "gamma": 1.1
+        }
+      },
+      {
+        "id": "fxn_c000d",
+        "type": "fx.colorAdjust",
+        "x": 560,
+        "y": 80,
+        "values": {
+          "brightness": 1.05,
+          "contrast": 0.9,
+          "saturation": 0.55,
+          "hue": 0
+        }
+      },
+      {
+        "id": "fxn_c000e",
+        "type": "fx.tint",
+        "x": 820,
+        "y": 80,
+        "values": {
+          "color": "#f2d3a6",
+          "amount": 0.18
+        }
+      },
+      {
+        "id": "fxn_c000f",
+        "type": "fx.output",
+        "x": 1080,
+        "y": 80,
+        "values": {}
+      }
+    ],
+    "edges": [
+      {
+        "id": "fxe_c000h",
+        "from": {
+          "node": "fxn_c000b",
+          "port": "image"
+        },
+        "to": {
+          "node": "fxn_c000c",
+          "port": "image"
+        }
+      },
+      {
+        "id": "fxe_c000i",
+        "from": {
+          "node": "fxn_c000c",
+          "port": "image"
+        },
+        "to": {
+          "node": "fxn_c000d",
+          "port": "image"
+        }
+      },
+      {
+        "id": "fxe_c000j",
+        "from": {
+          "node": "fxn_c000d",
+          "port": "image"
+        },
+        "to": {
+          "node": "fxn_c000e",
+          "port": "image"
+        }
+      },
+      {
+        "id": "fxe_c000k",
+        "from": {
+          "node": "fxn_c000e",
+          "port": "image"
+        },
+        "to": {
+          "node": "fxn_c000f",
+          "port": "image"
+        }
+      }
+    ]
+  },
+  "requires": []
+}

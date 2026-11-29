@@ -1,0 +1,87 @@
+{
+  "format": "vne.effect-preset",
+  "version": 1,
+  "id": "fxp_community_neon_sign",
+  "name": "Neon sign",
+  "description": "Glowing colored edges on dark.",
+  "savedAt": "2026-11-29T00:00:00.000Z",
+  "graph": {
+    "id": "fxg_c001f",
+    "name": "Neon sign",
+    "params": [],
+    "nodes": [
+      {
+        "id": "fxn_c001b",
+        "type": "fx.input",
+        "x": 40,
+        "y": 80,
+        "values": {}
+      },
+      {
+        "id": "fxn_c001c",
+        "type": "fx.findEdges",
+        "x": 300,
+        "y": 80,
+        "values": {
+          "strength": 3,
+          "color": "#ff4fd8",
+          "keep": 0
+        }
+      },
+      {
+        "id": "fxn_c001d",
+        "type": "fx.glow",
+        "x": 560,
+        "y": 80,
+        "values": {
+          "color": "#ff4fd8",
+          "radius": 16,
+          "strength": 1.5
+        }
+      },
+      {
+        "id": "fxn_c001e",
+        "type": "fx.output",
+        "x": 820,
+        "y": 80,
+        "values": {}
+      }
+    ],
+    "edges": [
+      {
+        "id": "fxe_c001g",
+        "from": {
+          "node": "fxn_c001b",
+          "port": "image"
+        },
+        "to": {
+          "node": "fxn_c001c",
+          "port": "image"
+        }
+      },
+      {
+        "id": "fxe_c001h",
+        "from": {
+          "node": "fxn_c001c",
+          "port": "image"
+        },
+        "to": {
+          "node": "fxn_c001d",
+          "port": "image"
+        }
+      },
+      {
+        "id": "fxe_c001i",
+        "from": {
+          "node": "fxn_c001d",
+          "port": "image"
+        },
+        "to": {
+          "node": "fxn_c001e",
+          "port": "image"
+        }
+      }
+    ]
+  },
+  "requires": []
+}

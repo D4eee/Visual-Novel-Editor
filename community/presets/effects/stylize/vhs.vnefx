@@ -1,0 +1,138 @@
+{
+  "format": "vne.effect-preset",
+  "version": 1,
+  "id": "fxp_community_vhs",
+  "name": "VHS tape",
+  "description": "Color bleeding, scan lines and tape glitches.",
+  "savedAt": "2026-11-29T00:00:00.000Z",
+  "graph": {
+    "id": "fxg_c001p",
+    "name": "VHS tape",
+    "params": [
+      {
+        "id": "glitch",
+        "name": "Glitch",
+        "type": "number",
+        "default": 0.25,
+        "min": 0,
+        "max": 1
+      }
+    ],
+    "nodes": [
+      {
+        "id": "fxn_c001j",
+        "type": "fx.input",
+        "x": 40,
+        "y": 80,
+        "values": {}
+      },
+      {
+        "id": "fxn_c001k",
+        "type": "fx.chromatic",
+        "x": 300,
+        "y": 80,
+        "values": {
+          "amount": 3
+        }
+      },
+      {
+        "id": "fxn_c001l",
+        "type": "fx.glitch",
+        "x": 560,
+        "y": 80,
+        "values": {
+          "amount": 0.25,
+          "block": 6,
+          "speed": 0.6,
+          "split": 3
+        }
+      },
+      {
+        "id": "fxn_c001m",
+        "type": "fx.crt",
+        "x": 820,
+        "y": 80,
+        "values": {
+          "lines": 280,
+          "curve": 0.1,
+          "flicker": 0.4,
+          "vignette": 0.4
+        }
+      },
+      {
+        "id": "fxn_c001n",
+        "type": "fx.output",
+        "x": 1080,
+        "y": 80,
+        "values": {}
+      },
+      {
+        "id": "fxn_c001o",
+        "type": "fx.param",
+        "x": 40,
+        "y": 260,
+        "values": {
+          "param": "glitch"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "fxe_c001q",
+        "from": {
+          "node": "fxn_c001j",
+          "port": "image"
+        },
+        "to": {
+          "node": "fxn_c001k",
+          "port": "image"
+        }
+      },
+      {
+        "id": "fxe_c001r",
+        "from": {
+          "node": "fxn_c001k",
+          "port": "image"
+        },
+        "to": {
+          "node": "fxn_c001l",
+          "port": "image"
+        }
+      },
+      {
+        "id": "fxe_c001s",
+        "from": {
+          "node": "fxn_c001l",
+          "port": "image"
+        },
+        "to": {
+          "node": "fxn_c001m",
+          "port": "image"
+        }
+      },
+      {
+        "id": "fxe_c001t",
+        "from": {
+          "node": "fxn_c001m",
+          "port": "image"
+        },
+        "to": {
+          "node": "fxn_c001n",
+          "port": "image"
+        }
+      },
+      {
+        "id": "fxe_c001u",
+        "from": {
+          "node": "fxn_c001o",
+          "port": "value"
+        },
+        "to": {
+          "node": "fxn_c001l",
+          "port": "amount"
+        }
+      }
+    ]
+  },
+  "requires": []
+}

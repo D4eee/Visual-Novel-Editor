@@ -24,6 +24,8 @@ export interface ModuleManifest {
     layers?: string[];
     blocks?: string[];
     effects?: string[];
+    /** Geometry nodes (API 1.8). */
+    geometry?: string[];
     components?: string[];
     properties?: string[];
     interpolators?: string[];

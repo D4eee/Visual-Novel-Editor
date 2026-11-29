@@ -1,0 +1,13 @@
+{
+  "id": "community.motion-paths",
+  "name": { "en": "Motion paths", "zh-CN": "运动路径" },
+  "version": "1.0.0",
+  "description": { "en": "Geometry nodes that move an element (or each of its copies) along orbits, Lissajous figures, bouncing paths and swarms.", "zh-CN": "让元素（或它的每个副本）沿轨道、利萨如曲线、弹跳路径或蜂群移动的几何节点。" },
+  "author": { "name": "Visual Novel Editor community" },
+  "license": "MIT",
+  "engine": ">=1.3.1 <2.0.0",
+  "api": "^1.8.0",
+  "provides": { "geometry": ["orbit", "lissajous", "bounce", "swarm"] },
+  "runtime": "runtime.js",
+  "locales": "locales"
+}

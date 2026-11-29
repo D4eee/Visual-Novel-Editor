@@ -1,0 +1,5 @@
+{ "mp.orbit": "Orbit", "mp.lissajous": "Lissajous path", "mp.bounce": "Bounce", "mp.swarm": "Swarm",
+  "mp.offset": "Offset", "mp.angle": "Heading", "mp.stretch": "Squash", "mp.radiusX": "Radius X", "mp.radiusY": "Radius Y",
+  "mp.turnsPerSecond": "Turns per second", "mp.tilt": "Tilt", "mp.spread": "Spread copies", "mp.width": "Width", "mp.height": "Height",
+  "mp.freqX": "Loops across", "mp.freqY": "Loops down", "mp.speed": "Speed", "mp.jumpHeight": "Jump height", "mp.period": "Seconds per jump",
+  "mp.travel": "Travel per jump", "mp.squash": "Squash on landing", "mp.range": "Range", "mp.seed": "Seed" }
