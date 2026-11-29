@@ -178,8 +178,8 @@ test('timeline: clock props report the time since their key; character element s
   assert.deepEqual(size, { width: 400, height: 600 }, 'rig box scaled to the height');
   assert.ok(engine.blocks.get('core.playMotion'));
   assert.ok(engine.blocks.get('core.setExpression'));
-  assert.equal(V.PROJECT_FORMAT_VERSION, 6);
-  assert.equal(V.ENGINE_VERSION, '1.2.0');
+  assert.ok(V.PROJECT_FORMAT_VERSION >= 6);
+  assert.ok(V.ENGINE_VERSION >= '1.2.0');
 });
 
 test('library: save copies asset files, load imports them into another project and maps ids', async () => {

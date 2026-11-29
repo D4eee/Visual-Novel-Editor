@@ -24,6 +24,7 @@ Chinese translations are available for [Getting started](user-guide/getting-star
 | [Module development](modding/README.md) | Runtime and editor extensions, manifests, testing, and compatibility |
 | [Module quick start](modding/getting-started.md) | Create your first module |
 | [API reference](api/README.md) | SDK types and extension interfaces |
+| [Collaboration protocol](collab/PROTOCOL.md) | How rooms work over HTTP: for tunnel, virtual-LAN and proxy tools |
 
 ## For AI agents
 
@@ -36,6 +37,6 @@ Chinese translations are available for [Getting started](user-guide/getting-star
 
 - [Architecture](architecture/README.md): package boundaries, data flow, and design decisions.
 - [Build and release](architecture/build-and-release.md): development setup, packaging, and distribution.
-- [Version 1.2.0 release notes](release-notes/v1.2.0.md): changes, downloads, and installation ([1.1.1](release-notes/v1.1.1.md), [1.1.0](release-notes/v1.1.0.md), [1.0.0](release-notes/v1.0.0.md), [0.3.1](release-notes/v0.3.1.md)).
+- [Version 1.3.0 release notes](release-notes/v1.3.0.md): changes, downloads, and installation ([1.2.0](release-notes/v1.2.0.md), [1.1.1](release-notes/v1.1.1.md), [1.1.0](release-notes/v1.1.0.md), [1.0.0](release-notes/v1.0.0.md), [0.3.1](release-notes/v0.3.1.md)).
 
 Documentation on `main` follows the current source. For a published build, consult its release notes and assets.

@@ -116,6 +116,9 @@ export function Home() {
           <button type="button" className="big-action" onClick={open}>
             <Icon name="folderOpen" size={22} /><b>{t('home.open')}</b><span>{t('home.openHint')}</span>
           </button>
+          <button type="button" className="big-action" onClick={() => st.open({ kind: 'join' })}>
+            <Icon name="users" size={22} /><b>{t('collab.joinTitle')}</b><span>{t('collab.joinHint')}</span>
+          </button>
         </div>
         <div className="home-cols">
           <section>

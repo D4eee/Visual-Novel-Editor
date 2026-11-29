@@ -192,6 +192,8 @@ function paletteCommands(s: NonNullable<ReturnType<typeof useStore>['session']>,
     { label: t('imggen.title'), icon: 'imagePlus', keywords: 'image ai background', run: () => store.open({ kind: 'generateImage' }) },
     { label: t('ai.title'), icon: 'sparkles', shortcut: 'Mod+J', keywords: 'assistant chat', run: () => setChatOpen(true) },
     { label: t('history.panel'), icon: 'clock', keywords: 'undo redo history', run: () => store.open({ kind: 'history' }) },
+    ...(s.isGuest ? [] : [{ label: s.collab ? t('collab.manage') : t('collab.share'), icon: 'users', keywords: 'share collaborate team room together lan', run: () => store.open({ kind: 'share' }) }]),
+    { label: t('collab.joinTitle'), icon: 'login', keywords: 'join room collaborate team', run: () => store.open({ kind: 'join' }) },
     { label: t('modules.manage'), icon: 'module', keywords: 'extensions plugins', run: () => store.open({ kind: 'modules' }) },
     { label: t('prefs.title'), icon: 'settings', shortcut: 'Mod+,', keywords: 'settings preferences', run: () => store.open({ kind: 'settings' }) },
     { label: `${t('prefs.title')}: ${t('prefs.tab.ai')}`, icon: 'bot', keywords: 'api key model', run: () => store.open({ kind: 'settings', tab: 'ai' }) },
@@ -252,6 +254,22 @@ function HistoryDialog() {
         ))}
         {!past.length && !future.length && <div className="muted small pad">{t('history.empty')}</div>}
       </div>
+      {s.collab && (
+        <>
+          <div className="row-label history-team">{t('collab.activity')}</div>
+          <p className="muted small">{t('collab.activityHint')}</p>
+          <div className="history-list team">
+            {s.collab.activity.map((a, k) => (
+              <div key={k} className="history-row team">
+                <span className="avatar" style={{ background: a.color, width: 16, height: 16, fontSize: 8 }}>{a.name.slice(0, 1).toUpperCase()}</span>
+                <span className="history-label"><b>{a.name}</b> · {a.label || t('collab.aChange')}</span>
+                <span className="muted small">{time(a.time)}</span>
+              </div>
+            ))}
+            {!s.collab.activity.length && <div className="muted small pad">{t('collab.noActivity')}</div>}
+          </div>
+        </>
+      )}
     </Modal>
   );
 }

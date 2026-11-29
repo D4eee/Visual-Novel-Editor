@@ -62,6 +62,11 @@ export const migrations: { from: number; describe: string; run(p: any): void }[]
     describe: 'Format 6: character rigs, motions and expressions, and scene preset groups. Nothing to convert.',
     run() { /* new optional fields only */ },
   },
+  {
+    from: 6,
+    describe: 'Format 7: the project is saved as several files (one per story node). Nothing to convert.',
+    run() { /* the layout on disk changes when the project is saved */ },
+  },
 ];
 
 export class ProjectFormatError extends Error {

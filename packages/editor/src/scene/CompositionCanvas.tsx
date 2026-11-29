@@ -1,3 +1,4 @@
+import { RemotePresence } from '../collab/CollabUI';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Layer, LayerInstance, SceneData, Engine, Project } from '@vne/core';
 import { sceneLines, GLOBAL_NODE_ID, ensureGlobalNode, ensureInventoryVar, newId } from '@vne/core';
@@ -236,6 +237,10 @@ export function CompositionCanvas({ session, nodeId }: { session: ProjectSession
     };
     const layers = picked.filter((l) => !followsPicked(l));
     if (!layers.length) return;
+    // Someone else in the room is moving one of these right now.
+    const busy = session.collab && layers.map((l) => session.collab!.lockedBy('layer', l.id)).find(Boolean);
+    if (busy) { store.toast(t('collab.lockedLayer', { name: busy.name }), 'info'); return; }
+    session.collab?.setPresence({ editing: { kind: 'layer', id: layers[0].id } });
     const starts = layers.map((l) => ({ l, props: { ...view.props(l) } }));
     const primary = starts[0];
     const pm = worldMatrix(view, primary.l.id);
@@ -311,6 +316,7 @@ export function CompositionCanvas({ session, nodeId }: { session: ProjectSession
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
       setGuides([]);
+      session.collab?.setPresence({ editing: null });
     };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
@@ -509,7 +515,9 @@ export function CompositionCanvas({ session, nodeId }: { session: ProjectSession
 
   return (
     <div className="comp-wrap">
-      <div ref={hostRef} className={cx('comp-canvas', spaceDown && 'pan-ready')} tabIndex={0} onPointerDown={onPointerDown} onKeyDown={onKeyDown} onCopy={(e) => onCopy(e)} onCut={(e) => onCopy(e, true)} onPaste={onPaste}
+      <div ref={hostRef} className={cx('comp-canvas', spaceDown && 'pan-ready')} tabIndex={0} onPointerDown={onPointerDown}
+        onPointerMove={session.collab ? (e) => { const stg = stageRef.current; if (stg) { const q = stg.toStage(e.clientX, e.clientY); session.collab!.setPresence({ cursor: { x: Math.round(q.x), y: Math.round(q.y) } }); } } : undefined}
+        onPointerLeave={session.collab ? () => session.collab!.setPresence({ cursor: null }) : undefined} onKeyDown={onKeyDown} onCopy={(e) => onCopy(e)} onCut={(e) => onCopy(e, true)} onPaste={onPaste}
         onDoubleClick={(e) => {
           // Double-click a text or text box to type in it on the canvas.
           const stg = stageRef.current;
@@ -557,6 +565,8 @@ export function CompositionCanvas({ session, nodeId }: { session: ProjectSession
                 transform={`rotate(45 ${k.p.x} ${k.p.y})`} onPointerDown={(e) => dragMotionKey(e, k.time)}><title>{`${k.time.toFixed(2)} s`}</title></rect>)}
             </g>
           )}
+          {view && session.collab && <RemotePresence session={session} nodeId={nodeId} toScreen={toScreen}
+            corners={(id) => { const l = scene.layers.find((x) => x.id === id); return l && session.engine.layerTypes.get(l.type)?.visual !== false ? layerCorners(view, l).map(toScreen) : null; }} />}
           {gizmos.map((g: any) => (
             <g key={g.l.id} className="gizmo">
               <polygon points={g.c.map((p: any) => `${p.x},${p.y}`).join(' ')} className="gizmo-box" />

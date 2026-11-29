@@ -58,7 +58,7 @@ async function writeHtml() {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' vne-fs: vne-app: http://127.0.0.1:* data: blob:; script-src 'self' vne-fs: vne-app: http://127.0.0.1:*; style-src 'self' 'unsafe-inline'; img-src 'self' vne-fs: http://127.0.0.1:* data: blob:; media-src 'self' vne-fs: http://127.0.0.1:* data: blob:; font-src 'self' vne-fs: http://127.0.0.1:* data:; connect-src 'self' vne-fs: vne-app: http://127.0.0.1:* data: blob:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' vne-fs: vne-app: http://127.0.0.1:* data: blob:; script-src 'self' vne-fs: vne-app: http: https:; style-src 'self' 'unsafe-inline'; img-src 'self' vne-fs: http: https: data: blob:; media-src 'self' vne-fs: http: https: data: blob:; font-src 'self' vne-fs: http: https: data:; connect-src 'self' vne-fs: vne-app: http: https: data: blob:">
 <title>Visual Novel Editor</title>
 <link rel="icon" href="./icon.png">
 <link rel="stylesheet" href="./editor.css">

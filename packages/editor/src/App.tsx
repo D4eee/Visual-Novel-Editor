@@ -18,6 +18,8 @@ import { ExportDialog } from './export/ExportDialog';
 import { SettingsWindow } from './settings/SettingsWindow';
 import { TourHost } from './ui/Tour';
 import { CharacterStudioHost } from './character/CharacterStudio';
+import { CollabButton, GuestStart, JoinDialog, ShareDialog, useCollabNotices } from './collab/CollabUI';
+import { guestPage } from './host';
 import { TranslationsDialog } from './l10n/TranslationsDialog';
 import { ImportScriptDialog } from './story/ImportScript';
 import { GenerateImageDialog } from './assets/ImageGen';
@@ -38,6 +40,7 @@ export function App() {
   const st = useStore();
   const t = useT();
   const s = st.session;
+  useCollabNotices(s);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -47,7 +50,7 @@ export function App() {
       if (mod && k === 's') { e.preventDefault(); store.session?.save().then((ok) => ok && store.toast(t('save.saved'), 'success')); return; }
       if (mod && k === 'k') { e.preventDefault(); if (store.session) store.open({ kind: 'quickOpen' }); return; }
       if (mod && k === 'p') { e.preventDefault(); const ss = store.session; if (ss) ss.setUI({ preview: ss.ui.preview ? null : { scope: 'scene', nodeId: ss.currentNodeId, key: Date.now() } }); return; }
-      if (mod && k === 'e') { e.preventDefault(); if (store.session) store.open({ kind: 'export' }); return; }
+      if (mod && k === 'e') { e.preventDefault(); if (store.session && !store.session.isGuest) store.open({ kind: 'export' }); return; }
       if (mod && e.shiftKey && k === 'h') { e.preventDefault(); if (store.session) store.open({ kind: 'history' }); return; }
       if (mod && k === 'j') { e.preventDefault(); setChatOpen(!document.querySelector('.ai-panel')); return; }
       if (mod && k === ',') { e.preventDefault(); store.open({ kind: 'settings' }); return; }
@@ -99,8 +102,8 @@ export function App() {
     <div className="app">
       <TopBar />
       <div className="app-main">
-        {s ? <SessionView key={s.id} session={s} /> : <Home />}
-        <ChatPanel />
+        {guestPage && (!s || s.collab?.status === 'closed' || s.collab?.status === 'removed') ? <GuestStart /> : s ? <SessionView key={s.id} session={s} /> : <Home />}
+        {!guestPage && <ChatPanel />}
       </div>
       <PresetManagerHost session={s || null} />
       <CharacterStudioHost />
@@ -112,6 +115,15 @@ export function App() {
       {st.dialog?.kind === 'generateImage' && s && <GenerateImageDialog session={s} kind={st.dialog.imageKind} onClose={() => st.open(null)} />}
       {st.dialog?.kind === 'settings' && <SettingsWindow session={s || null} tab={st.dialog.tab} onClose={() => st.open(null)} />}
       {st.dialog?.kind === 'modules' && s && <ModuleManager session={s} onClose={() => st.open(null)} />}
+      {st.dialog?.kind === 'share' && s && <ShareDialog session={s} onClose={() => st.open(null)} />}
+      {st.dialog?.kind === 'join' && <JoinDialog initial={st.dialog} onClose={() => st.open(null)} />}
+      {s?.collab && s.collab.role === 'guest' && !guestPage && (s.collab.status === 'closed' || s.collab.status === 'removed') && (
+        <div className="collab-ended" role="alert">
+          <Icon name="info" size={15} />
+          <span>{t(s.collab.status === 'removed' ? 'collab.removed' : 'collab.roomClosed')} {t('collab.endedText')}</span>
+          <Button small onClick={() => st.closeSession(st.active)}>{t('common.close')}</Button>
+        </div>
+      )}
       <MenuHost />
       <div className="toasts" aria-live="polite">
         {st.toasts.map((x) => (
@@ -132,7 +144,7 @@ function TopBar() {
   const s = st.session;
   return (
     <header className="topbar">
-      <button type="button" className={cx('brand', !s && 'active')} onClick={() => st.activate(-1)} title={t('home.title')}><img className="brand-icon" src="./icon.png" alt="" draggable={false} /></button>
+      <button type="button" className={cx('brand', !s && 'active')} onClick={() => { if (!guestPage) st.activate(-1); }} title={t('home.title')}><img className="brand-icon" src="./icon.png" alt="" draggable={false} /></button>
       <div className="project-tabs" role="tablist">
         {st.sessions.map((x, i) => (
           <div key={x.id} className={cx('ptab', i === st.active && 'active')} role="tab" aria-selected={i === st.active} onClick={() => st.activate(i)} title={x.path}>
@@ -141,13 +153,15 @@ function TopBar() {
             <button type="button" className="ptab-close" onClick={(e) => { e.stopPropagation(); st.closeSession(i); }} aria-label={t('common.close')}><Icon name="close" size={12} /></button>
           </div>
         ))}
-        <IconButton icon="plus" size={14} title={t('home.newOrOpen')} onClick={(e) => openMenu(e, [
+        {!guestPage && <IconButton icon="plus" size={14} title={t('home.newOrOpen')} onClick={(e) => openMenu(e, [
           { label: t('home.new'), icon: 'plus', shortcut: shortcut('Mod+N'), onClick: () => st.open({ kind: 'newProject' }) },
           { label: t('home.open'), icon: 'folderOpen', shortcut: shortcut('Mod+O'), onClick: async () => { const p = await st.pickProject(t('home.openTitle')); if (p) await st.openProject(p); } },
           ...(window.vneHost ? [{ label: t('home.newWindow'), icon: 'external', onClick: () => window.vneHost!.newWindow() }] : []),
+          { separator: true },
+          { label: t('collab.joinMenu'), icon: 'users', onClick: () => st.open({ kind: 'join' }) },
           { label: t('home.title'), icon: 'home', onClick: () => st.activate(-1) },
-        ])} />
-        <ChatToggle />
+        ])} />}
+        {!guestPage && <ChatToggle />}
       </div>
       <div className="grow" />
       {s && <SessionActions session={s} />}
@@ -176,9 +190,10 @@ function SessionActions({ session }: { session: ProjectSession }) {
   ]);
   return (
     <div className="session-actions">
+      <CollabButton session={session} />
       <IconButton icon="undo" title={h.undoLabel ? `${t('history.undo')}: ${h.undoLabel} (${shortcut('Mod+Z')})` : t('history.nothingUndo')} disabled={!h.canUndo} onClick={() => h.undo()} />
       <IconButton icon="redo" title={h.redoLabel ? `${t('history.redo')}: ${h.redoLabel} (${shortcut('Mod+Shift+Z')})` : t('history.nothingRedo')} disabled={!h.canRedo} onClick={() => h.redo()} />
-      <IconButton icon="clock" title={`${t('history.panel')} (${shortcut('Mod+Shift+H')})`} disabled={!h.canUndo && !h.canRedo} onClick={() => store.open({ kind: 'history' })} />
+      <IconButton icon="clock" title={`${t('history.panel')} (${shortcut('Mod+Shift+H')})`} disabled={!h.canUndo && !h.canRedo && !session.collab} onClick={() => store.open({ kind: 'history' })} />
       <span className="sep" />
       {session.ext.toolbar.map((tb) => <Button key={tb.id} small kind="ghost" icon={tb.icon || 'module'} onClick={() => { try { tb.run(makeMountContext(session, tb.moduleId)); } catch (err) { session.moduleError(tb.moduleId, err, 'toolbar'); } }}>{t(tb.label)}</Button>)}
       {session.ui.preview ? (
@@ -191,8 +206,8 @@ function SessionActions({ session }: { session: ProjectSession }) {
         </div>
       )}
       <IconButton icon="languages" title={t('l10n.title')} active={!!session.project.localization} onClick={() => store.open({ kind: 'translations' })} />
-      <Button icon="export" className="export-btn" onClick={() => store.open({ kind: 'export' })} title={shortcut('Mod+E')}>{t('export.button')}</Button>
-      <IconButton icon="module" title={t('modules.manage')} onClick={() => store.open({ kind: 'modules' })} />
+      {!session.isGuest && <Button icon="export" className="export-btn" onClick={() => store.open({ kind: 'export' })} title={shortcut('Mod+E')}>{t('export.button')}</Button>}
+      {!session.isGuest && <IconButton icon="module" title={t('modules.manage')} onClick={() => store.open({ kind: 'modules' })} />}
       <IconButton icon="settings" title={`${t('prefs.title')} (${shortcut('Mod+,')})`} onClick={() => store.open({ kind: 'settings' })} />
     </div>
   );
@@ -353,7 +368,9 @@ function StatusBar({ session }: { session: ProjectSession }) {
       </button>
       {modErr > 0 && <button type="button" className="status-btn err" onClick={() => store.open({ kind: 'modules' })}><Icon name="module" size={12} /> {t('modules.problems', { n: modErr })}</button>}
       <span className="grow" />
-      <span className="muted" title={session.path}>{session.path}</span>
+      {session.isGuest
+        ? <span className="muted">{t('collab.inRoom', { room: session.collab!.roomName, host: session.collab!.members.find((m) => m.kind === 'host')?.name || '' })}</span>
+        : <span className="muted" title={session.path}>{session.collab ? `${t('collab.sharedNow')} · ` : ''}{session.path}</span>}
       {window.vneHost && <button type="button" className="link" onClick={() => call('shell.reveal', { path: session.path })}>{t('common.reveal')}</button>}
     </footer>
   );
