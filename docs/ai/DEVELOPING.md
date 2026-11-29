@@ -199,7 +199,7 @@ Adding a method: implement it in `api.ts` (and its service file). The desktop pr
 
 ### Add a built-in layer (element) type
 
-Example: `core.textbox` in `runtime/src/builtins/layers.ts`.
+Example: `core.shape` in `runtime/src/builtins/layers.ts` (a bigger one: `core.textbox` in `runtime/src/builtins/textbox.ts`, registered from `layers.ts`).
 
 1. Call `reg({ id: 'core.x', label: 'layer.x', icon, category, visual: true, props: visual([...]), size(l, p, rc), draw(rc, l, p) })`.
    - Optional hooks: `defaults`, `hitTest`, `createInstance` (media, DOM or interactive state), `step`.
@@ -222,12 +222,20 @@ Add the type to `PropType` in `core/src/registry.ts` **and** `sdk/types/index.d.
 
 `runtime/src/builtins/blocks.ts`: `{ id: 'core.x', category, shape: 'hat' | 'statement' | 'c' | 'c-else' | 'cap' | 'reporter' | 'boolean', label: 'block.x' /* template with {argId} */, args: [...], run?(ctx, args, block), report?(ctx, args, block), context?, endsScript? }`. The block editor renders it from the definition; blocks with a `layer` argument are offered under each element. Add `block.x` strings to both languages.
 
+### Add a geometry node
+
+`runtime/src/builtins/geonodes.ts`: `R({ id: 'geo.x', label: 'geo.x', category, inputs, outputs, evaluate(ctx, inputs, node), sink? })`.
+- Number / vector / color / boolean inputs are evaluated per copy (`ctx.instance`); to change a list of copies, read each copy's value with `ctx.field(port, instance)` (see `geo.transform`).
+- Outputs and drivers set `sink: true` and write to `ctx.result` (`instances`, `deformers`, `drives` with `mode: 'set' | 'add' | 'mul'`). A new bend kind also needs a `case` in `deformPoint` (`runtime/src/geometry.ts`).
+- Add `geo.x`, its `geo.port.*` and `geo.opt.*` strings to both languages; the editor lists it under `geocat.<category>`.
+
 ### Add an AI assistant tool
 
 `editor/src/ai/tools.ts`: append `{ name, description, readOnly?, inputSchema: S.obj({...}, [required]), run: (session, input, label) => result }`.
 - `run` may be async and may return `new WithImages(value, images)` to send pictures to vision models.
 - Mutations must use `session.update(label('…'), …)`.
 - Add `ai.tool.<name>` strings for the chat log.
+- In the browser, `__vneRunTool(name, input)` runs a tool on the open project (for Playwright tests).
 
 ### Add a UI string
 

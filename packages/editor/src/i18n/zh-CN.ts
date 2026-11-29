@@ -1905,4 +1905,7 @@ export const zhCN: Record<string, string> = {
   'preset.cinematic': "电影调色",
   'preset.speed': "速度线",
   'preset.kaleido': "万花筒",
+  'ai.tool.add_text_box': "添加文本框",
+  'ai.tool.add_bones': "添加骨骼",
+  'ai.tool.set_geometry_nodes': "几何节点",
 };
