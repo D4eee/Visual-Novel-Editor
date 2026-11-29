@@ -10,7 +10,7 @@
 export type Id = string;
 
 export const PROJECT_FORMAT = 'vne.project';
-export const PROJECT_FORMAT_VERSION = 6;
+export const PROJECT_FORMAT_VERSION = 7;
 
 export interface Project {
   format: typeof PROJECT_FORMAT;

@@ -5,6 +5,9 @@ export { AiService, toOpenAiMessages, fromOpenAiMessage, originOf } from '../pac
 export { ImageService, aspectRatio, openaiSize } from '../packages/host/src/images';
 export { ElementPresetStore } from '../packages/host/src/elementPresets';
 export { LibraryStore } from '../packages/host/src/library';
+export { Room } from '../packages/host/src/collab/room';
+export { CollabServer } from '../packages/host/src/collab/server';
+export { saveProjectFile, openProjectFolder, readProjectJson } from '../packages/host/src/projects';
 export * as zip from '../packages/host/src/zip';
 export * as projects from '../packages/host/src/projects';
 export * as exporter from '../packages/host/src/exporter';

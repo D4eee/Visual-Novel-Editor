@@ -1,6 +1,6 @@
 # API reference
 
-Module API version **1.6.0** · engine 1.2.0. Generated from [`sdk/types/index.d.ts`](../../sdk/types/index.d.ts) by `npm run docs:api` — the typings are the source of truth; use them for autocompletion with `// @ts-check`.
+Module API version **1.7.0** · engine 1.3.0. Generated from [`sdk/types/index.d.ts`](../../sdk/types/index.d.ts) by `npm run docs:api` — the typings are the source of truth; use them for autocompletion with `// @ts-check`.
 
 Guides: [runtime extensions](../modding/runtime.md) · [editor extensions](../modding/editor.md) · [manifest](../modding/manifest.md).
 
@@ -13,7 +13,7 @@ Guides: [runtime extensions](../modding/runtime.md) · [editor extensions](../mo
 - [Runtime API — `export function activate(api)` in runtime.js](#runtime-api-export-function-activate-api-in-runtime-js) — `RuntimeApi`
 - [Editor API — `export function activateEditor(api)` in editor.js](#editor-api-export-function-activateeditor-api-in-editor-js) — `MountContext`, `Mount`, `EditorApi`
 - [Manifest](#manifest) — `ModuleManifest`
-- [Helpers in @vne/sdk (sdk/dist/index.js)](#helpers-in-vne-sdk-sdk-dist-index-js) — `SDK_VERSION`, `defineRuntime`, `defineEditor`, `h`, `ui`
+- [Helpers in @vne/sdk (sdk/dist/index.js)](#helpers-in-vne-sdk-sdk-dist-index-js) — `SDK_VERSION`, `defineRuntime`, `defineEditor`, `h`, `ui`, `CollabSeg`, `CollabOp`, `CollabTransportFactory`
 
 ## Overview
 
@@ -607,4 +607,38 @@ export declare const ui: {
   checkbox(value: boolean, onChange: (v: boolean) => void, label?: string): HTMLLabelElement;
   color(value: string, onChange: (v: string) => void): HTMLInputElement;
 };
+
+/* ------------------------------------------------------------------ collaboration (API 1.7) */
+
+/** One operation of a shared change (see docs/collab/PROTOCOL.md). */
+export type CollabSeg = string | { id: string };
+export type CollabOp =
+  | { k: 'set'; p: CollabSeg[]; v: unknown }
+  | { k: 'del'; p: CollabSeg[] }
+  | { k: 'ins'; p: CollabSeg[]; v: unknown; after: string | null }
+  | { k: 'rm'; p: CollabSeg[]; id: string }
+  | { k: 'ord'; p: CollabSeg[]; ids: string[] };
+
+/**
+ * A way to reach rooms, for addresses the editor does not know (a tunnel or virtual-LAN tool).
+ * Register it with `globalThis.vneCollab.registerCollabTransport(factory)` from a module's
+ * editor code; it returns a function that removes it again.
+ */
+export interface CollabTransportFactory {
+  id: string;
+  accepts(address: string): boolean;
+  create(address: string): {
+    kind: string;
+    address: string;
+    join(req: { code: string; name: string; kind: 'host' | 'desktop' | 'browser' }): Promise<any>;
+    push(token: string, change: { cid: string; ops: CollabOp[]; label: string }): Promise<{ seq: number; duplicate?: boolean }>;
+    poll(token: string, since: number, pv: number, wait: number, signal?: AbortSignal): Promise<any>;
+    presence(token: string, presence: unknown): Promise<void>;
+    save(token: string): Promise<{ time: string; seq: number }>;
+    leave(token: string): Promise<void>;
+    api(token: string, method: string, args: unknown): Promise<any>;
+    fileBase(token: string): string;
+    resolve(url: string): string;
+  };
+}
 ```

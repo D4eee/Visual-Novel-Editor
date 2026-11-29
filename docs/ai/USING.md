@@ -2,7 +2,7 @@
 
 > **中文说明：**本文写给要用这个软件制作作品的 AI（也适合人快速上手）。读完后应能独立完成：搭建剧情流程图、编排场景画面、写对白和选项、做动画、加音乐/音效/配音、做交互、翻译和导出。要修改程序本身，请看 [DEVELOPING.md](DEVELOPING.md)。
 
-This document describes Visual Novel Editor **1.2.0**. It tells an AI agent (or a new user) how to make a visual novel with the editor: the story graph, scenes and visuals, dialogue and choices, animation, sound, interactions, translations, testing and export. Each section gives the quickest way first, then the details.
+This document describes Visual Novel Editor **1.3.0**. It tells an AI agent (or a new user) how to make a visual novel with the editor: the story graph, scenes and visuals, dialogue and choices, animation, sound, interactions, translations, testing and export. Each section gives the quickest way first, then the details.
 
 How you can operate the editor:
 
@@ -281,6 +281,20 @@ When [Mika] is clicked
 
 ---
 
+## 10a. Working together (collaboration)
+
+- **Share.** Click the people icon in the top bar, enter a name and click **Start sharing**. The project is saved and a room opens on port 5280 (the next free port if it is taken). The dialog shows the room code, the addresses, **Copy invitation**, the members (remove), *Let new people join*, *New code* and the **Public address** (for tunnels or proxies).
+- **Join.**
+  - In an editor: **Join a room**, then the address (`192.168.1.20:5280` or the invitation link), the code and a name.
+  - In a browser: open `http://<address>:5280/#code=<code>`, enter a name and click Join.
+- **While joined.**
+  - Edits sync live. Undo is per person.
+  - Elements being dragged and lines being typed by others are locked.
+  - Avatars on graph nodes and pointers and selections on the canvas show where people are.
+  - Ctrl/⌘+S saves on the host's computer.
+  - Export, modules and the preset library are host-only; the AI assistant is not available in browsers.
+- **Across networks.** Use a virtual LAN or a tunnel and set its address as the public address. The protocol is in `docs/collab/PROTOCOL.md`.
+
 ## 11. Translations, testing, export
 
 - **Translations** (文A in the top bar):
@@ -330,7 +344,8 @@ Tips for agents:
 
 Prefer the editor, scripts or the assistant. If you must write JSON:
 
-- **Format:** `format: "vne.project"`, `formatVersion: 6`. Close the project in the editor first, and keep a backup. The editor also keeps backups in `.vne/`.
+- **Layout (format 7):** `project.vne.json` has everything except the story nodes and has `"nodeFiles": "nodes"`. Each node is `nodes/<id>.json`, the file name being the node id, and personal view state is in `.vne/editor.json`. A one-file project (with `nodes` inline) also opens; saving converts it.
+- **Format:** `format: "vne.project"`, `formatVersion: 7`. Close the project in the editor first, and keep a backup. The editor also keeps backups in `.vne/`.
 - **Ids:** unique strings, conventionally prefixed (`nod_`, `lyr_`, `chr_`, `ast_`, `cmp_`, `trk_`…). Never reuse an id. Translations, connections and scripts point at ids.
 - **Edges:** `{ id, from: { node, port }, to: { node, port } }`. A scene's outputs are `next`, or `c:<choiceLayerId>` per choice. Most inputs are `in`.
 - **Scenes:**

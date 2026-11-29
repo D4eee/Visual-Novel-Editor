@@ -66,6 +66,8 @@ export function DialogueLines({ session, nodeId, layerId }: { session: ProjectSe
                   {ch && ch.portraits.length > 1 && <Select value={l.portraitId || ''} options={[{ value: '', label: t('prop.portrait.default') }, ...ch.portraits.map((p) => ({ value: p.id, label: p.name }))]} onChange={(v) => upd(t('dialogue.portrait'), (s) => { s.dialogue.find((y) => y.id === l.id)!.portraitId = v || null; })} title={t('dialogue.portrait')} />}
                 </div>
                 <LineText value={l.text} focus={focusId === l.id} onFocused={() => { setFocusId(null); session.setSceneUI(nodeId, { selectedLine: l.id }); }}
+                  lockedBy={session.collab?.lockedBy('line', l.id) || null}
+                  onEditing={(on) => session.collab?.setPresence({ editing: on ? { kind: 'line', id: l.id } : null })}
                   placeholder={i === 0 ? t('dialogue.firstPlaceholder') : t('dialogue.placeholder')}
                   onChange={(v) => upd(t('dialogue.edit'), (s) => { const x = s.dialogue.find((y) => y.id === l.id); if (x) x.text = v; }, `line-${l.id}`)}
                   onEnter={() => insertAfter(i, l.speakerId)}
@@ -110,10 +112,13 @@ export function DialogueLines({ session, nodeId, layerId }: { session: ProjectSe
   );
 }
 
-function LineText({ value, onChange, onEnter, onTab, onBackspaceEmpty, onArrow, focus, onFocused, placeholder }: {
+function LineText({ value, onChange, onEnter, onTab, onBackspaceEmpty, onArrow, focus, onFocused, placeholder, lockedBy, onEditing }: {
   value: string; onChange: (v: string) => void; onEnter: () => void; onTab: (dir: 1 | -1) => void; onBackspaceEmpty: () => void; onArrow: (dir: 1 | -1) => void;
   focus: boolean; onFocused: () => void; placeholder: string;
+  /** Someone else in the room is typing this line. */
+  lockedBy?: { name: string; color: string } | null; onEditing?: (on: boolean) => void;
 }) {
+  const t = useT();
   const ref = useRef<HTMLTextAreaElement>(null);
   const [draft, setDraft] = useState(value);
   const focused = useRef(false);
@@ -121,9 +126,11 @@ function LineText({ value, onChange, onEnter, onTab, onBackspaceEmpty, onArrow, 
   useEffect(() => { if (focus) { ref.current?.focus(); onFocused(); } }, [focus]);
   useEffect(() => { const el = ref.current; if (el) { el.style.height = 'auto'; el.style.height = `${el.scrollHeight}px`; } }, [draft]);
   return (
-    <textarea ref={ref} className="line-text" rows={1} value={draft} placeholder={placeholder} spellCheck aria-label={placeholder}
-      onFocus={() => { focused.current = true; onFocused(); }}
-      onBlur={() => { focused.current = false; if (draft !== value) onChange(draft); }}
+    <div className={cx('line-text-wrap', lockedBy && 'locked')} style={lockedBy ? { ['--who' as any]: lockedBy.color } : undefined}>
+    {lockedBy && <span className="line-lock">{t('collab.typing', { name: lockedBy.name })}</span>}
+    <textarea ref={ref} className="line-text" rows={1} value={draft} placeholder={placeholder} spellCheck aria-label={placeholder} readOnly={!!lockedBy}
+      onFocus={() => { focused.current = true; onFocused(); if (!lockedBy) onEditing?.(true); }}
+      onBlur={() => { focused.current = false; onEditing?.(false); if (draft !== value) onChange(draft); }}
       onChange={(e) => { setDraft(e.target.value); onChange(e.target.value); }}
       onKeyDown={(e) => {
         e.stopPropagation();
@@ -133,5 +140,6 @@ function LineText({ value, onChange, onEnter, onTab, onBackspaceEmpty, onArrow, 
         else if (e.key === 'ArrowUp' && (e.target as HTMLTextAreaElement).selectionStart === 0) { e.preventDefault(); onArrow(-1); }
         else if (e.key === 'ArrowDown' && (e.target as HTMLTextAreaElement).selectionEnd === draft.length) { e.preventDefault(); onArrow(1); }
       }} />
+    </div>
   );
 }

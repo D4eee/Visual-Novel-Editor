@@ -4,9 +4,9 @@ import * as path from 'node:path';
 import * as os from 'node:os';
 import { createHash } from 'node:crypto';
 import type { Project } from '@vne/core';
-import { loadProject } from '@vne/core';
+import { loadProject, ENGINE_VERSION } from '@vne/core';
 import { exists, isDir, readJson, within } from './fsutil';
-import { createProjectFolder, copyProjectFolder, openProjectFolder, saveProjectFile, writeAutosave, clearAutosave, RecentList, PROJECT_FILE } from './projects';
+import { createProjectFolder, copyProjectFolder, openProjectFolder, saveProjectFile, writeAutosave, clearAutosave, RecentList, PROJECT_FILE, readProjectJson } from './projects';
 import { importAssets, missingAssets, relinkAsset, IncomingFile } from './assets';
 import { ModuleStore, ModuleScope } from './modules';
 import { TemplateStore, ELECTRON_VERSION } from './templates';
@@ -14,6 +14,8 @@ import { exportGame, ExportOptions } from './exporter';
 import { EffectPresetStore } from './effectPresets';
 import { ElementPresetStore } from './elementPresets';
 import { LibraryStore } from './library';
+import { Room } from './collab/room';
+import { CollabServer } from './collab/server';
 import { AiService, AiSecrets } from './ai';
 
 export interface HostConfig {
@@ -60,6 +62,13 @@ export function createHost(cfg: HostConfig) {
   const templates = new TemplateStore(path.join(cfg.userDataDir, 'runtime-templates'), cfg.templateDirs || []);
   const fileUrl = (root: string, rel = '') => `${cfg.urlBase}${allowRoot(root)}/${rel.split('/').map(encodeURIComponent).join('/')}`;
   allowRoot(path.join(cfg.examplesDir));
+
+  /* The shared room (one at a time): see collab/room.ts and collab/server.ts. */
+  let collab: { room: Room; server: CollabServer; hostToken: string } | null = null;
+  const collabStatus = () => collab && {
+    roomId: collab.room.id, code: collab.room.code, name: collab.room.name, path: collab.room.projectDir, port: collab.server.port, bind: collab.server.bind,
+    publicUrl: collab.server.publicUrl, addresses: collab.server.addresses(), allowJoin: collab.room.allowJoin, members: collab.room.publicMembers(), seq: collab.room.seq, savedSeq: collab.room.savedSeq,
+  };
 
   const listModules = async (projectPath?: string | null) => {
     const mods = await store.list(projectPath);
@@ -158,7 +167,7 @@ export function createHost(cfg: HostConfig) {
     async 'project.create'({ dir, json, template }) {
       if (template) await copyProjectFolder(template, dir);
       else await createProjectFolder(dir, json);
-      const { project } = loadProject(await fsp.readFile(path.join(dir, PROJECT_FILE), 'utf8'));
+      const { project } = loadProject((await readProjectJson(dir)).json);
       if (template && json) {
         // rename the copy to the name given by the creator
         const given = JSON.parse(json);
@@ -223,6 +232,53 @@ export function createHost(cfg: HostConfig) {
       const r = await store.install(m.dir, 'project', p);
       return { manifest: r.manifest };
     },
+
+    // Collaboration: share the open project in a room, as its host.
+    async 'collab.start'({ path: p, json, name, hostName, port, bind, publicUrl, strictPort }) {
+      if (collab) throw new Error('A project is already being shared. Stop sharing it first.');
+      const { project } = loadProject(json);
+      const dir = path.resolve(String(p));
+      const room = new Room(dir, project, String(name || project.name || 'Project'), {
+        save: async (j) => { await saveProjectFile(dir, j); try { await recent.add(dir, JSON.parse(j).name); } catch { /* ignore */ } },
+        autosave: (j) => writeAutosave(dir, j),
+      });
+      const server = new CollabServer(room, { editorDir: path.join(cfg.distDir, 'editor'), version: ENGINE_VERSION, listModules: (d) => listModules(d) });
+      await server.start({ port, bind, publicUrl, strictPort });
+      const joined = room.join({ host: true, name: hostName });
+      collab = { room, server, hostToken: joined.token };
+      return { ...collabStatus(), token: joined.token, member: joined.member, presenceVersion: joined.presenceVersion, project: room.state };
+    },
+    async 'collab.stop'() {
+      if (!collab) return false;
+      const c = collab;
+      collab = null;
+      await c.room.save().catch(() => {});
+      await c.server.stop();
+      return true;
+    },
+    async 'collab.status'() { return collabStatus(); },
+    async 'collab.settings'({ allowJoin, newCode, publicUrl }) {
+      if (!collab) throw new Error('Not sharing.');
+      if (typeof allowJoin === 'boolean') collab.room.allowJoin = allowJoin;
+      if (newCode) collab.room.newCode();
+      if (publicUrl !== undefined) collab.server.publicUrl = publicUrl ? (/^[a-z][\w+.-]*:\/\//i.test(publicUrl) ? publicUrl : `http://${publicUrl}`).replace(/\/?$/, '/') : null;
+      return collabStatus();
+    },
+    async 'collab.remove'({ memberId }) { if (!collab) return false; return collab.room.remove(String(memberId)); },
+    /** The host's own editor talks to the room through here (same messages as members over HTTP). */
+    async 'collab.client'({ action, token, ...body }) {
+      if (!collab) throw new Error('This room has closed.');
+      const r = collab.room;
+      switch (action) {
+        case 'push': return r.push(token, body as any);
+        case 'poll': return r.poll(token, Number(body.since) || 0, Number(body.pv) || 0, Math.min(Number(body.wait ?? 25_000), 30_000));
+        case 'presence': r.presence(token, body.presence || {}); return true;
+        case 'save': r.member(token); return r.save();
+        default: throw new Error(`Unknown action ${action}`);
+      }
+    },
+    /** Read a local file as base64 (members joined to someone else's room send files as data). */
+    async 'fs.readBase64'({ path: p }) { return (await fsp.readFile(String(p))).toString('base64'); },
 
     async 'export.templates'() { return templates.status(); },
     async 'export.run'({ path: p, json, options }) {

@@ -21,11 +21,11 @@ export interface UpdateOptions {
  * neighbours, so keeping hundreds of steps costs little memory.
  */
 export class History<T> {
-  private past: HistoryEntry<T>[] = [];
-  private future: HistoryEntry<T>[] = [];
-  private present: T;
-  private listeners = new Set<() => void>();
-  private savedState: T;
+  protected past: HistoryEntry<T>[] = [];
+  protected future: HistoryEntry<T>[] = [];
+  protected present: T;
+  protected listeners = new Set<() => void>();
+  protected savedState: T;
   limit = 300;
 
   constructor(initial: T) {
@@ -133,7 +133,7 @@ export class History<T> {
     return () => this.listeners.delete(fn);
   }
 
-  private notify(): void {
+  protected notify(): void {
     for (const fn of [...this.listeners]) fn();
   }
 }

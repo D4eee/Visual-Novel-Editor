@@ -1,7 +1,9 @@
 import { useSyncExternalStore, useCallback, useRef } from 'react';
 import { I18n, createProject, serializeProject, newId } from '@vne/core';
+import type { Project } from '@vne/core';
 import { ProjectSession } from './session';
-import { call, hostInfo, HostInfo } from '../host';
+import { call, hostInfo, HostInfo, guestPage, setGuestToken, pickLocalFiles } from '../host';
+import type { CollabTransport } from '../collab/transport';
 import { en } from '../i18n/en';
 import { zhCN } from '../i18n/zh-CN';
 
@@ -19,6 +21,8 @@ export type Dialog =
   | { kind: 'quickOpen' }
   | { kind: 'shortcuts' }
   | { kind: 'history' }
+  | { kind: 'share' }
+  | { kind: 'join'; address?: string; code?: string }
   | { kind: 'confirm'; title: string; message: string; confirm: string; cancel?: string; danger?: boolean; resolve: (ok: boolean) => void }
   | { kind: 'prompt'; title: string; label: string; value: string; resolve: (v: string | null) => void }
   | { kind: 'pickPath'; title: string; mode: 'folder' | 'files' | 'project'; start?: string; resolve: (p: string[] | null) => void };
@@ -118,6 +122,7 @@ export class EditorStore {
   }
 
   async pickFiles(title: string, filters?: { name: string; extensions: string[] }[]): Promise<string[]> {
+    if (guestPage) return pickLocalFiles(filters?.flatMap((f) => f.extensions));
     const info = this.info || (await hostInfo());
     if (info.nativeDialogs) return (await call('dialog.pickFiles', { title, filters })) || [];
     return new Promise((resolve) => this.open({ kind: 'pickPath', title, mode: 'files', resolve: (p) => { this.open(null); resolve(p || []); } }));
@@ -184,9 +189,38 @@ export class EditorStore {
     }
   }
 
+  /** Join someone's room: the shared project opens like a project of one's own. */
+  async joinRoom(transport: CollabTransport, code: string, name: string, kind: 'desktop' | 'browser' = guestPage ? 'browser' : 'desktop'): Promise<boolean> {
+    const joined = await transport.join({ code, name, kind });
+    if (guestPage) setGuestToken(joined.token);
+    const project = joined.project as Project;
+    const mods = (project.modules || []).filter((m) => m.enabled);
+    // Modules are code from the host's computer: desktop editors ask before running it.
+    const loadModules = guestPage || !mods.length ? true
+      : await this.confirm(this.t('collab.modulesTitle'), this.t('collab.modulesText', { n: mods.length, names: mods.map((m) => m.id).join(', ') }), this.t('collab.loadModules'), false, this.t('collab.skipModules'));
+    const session = await ProjectSession.join(transport, joined, this.i18n, { loadModules });
+    session.subscribe(() => this.bump());
+    this.sessions = [...this.sessions, session];
+    this.active = this.sessions.length - 1;
+    this.bump();
+    this.toast(this.t('collab.joined', { room: joined.room.name, n: joined.members.filter((m) => m.online).length }), 'success');
+    return true;
+  }
+
   async closeSession(i: number): Promise<void> {
     const s = this.sessions[i];
     if (!s) return;
+    if (s.collab?.role === 'host' && s.collab.status !== 'closed') {
+      const ok = await this.confirm(this.t('collab.stopTitle'), this.t('collab.closeWhileSharing'), this.t('collab.stop'), true);
+      if (!ok) return;
+      await s.stopSharing();
+    } else if (s.collab?.role === 'guest') {
+      s.dispose();
+      this.sessions = this.sessions.filter((_, j) => j !== i);
+      this.active = Math.min(this.active, this.sessions.length - 1);
+      this.bump();
+      return;
+    }
     if (s.dirty) {
       const ok = await this.confirm(this.t('close.unsavedTitle'), this.t('close.unsavedMessage', { name: s.project.name }), this.t('close.discard'), true);
       if (!ok) return;

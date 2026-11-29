@@ -2,7 +2,7 @@
 
 > **中文说明：**本文写给要修改或扩展本程序的 AI（以及开发者）。读完后应能知道代码在哪里、数据怎么流动、加一个新功能要改哪些文件，以及提交前必须跑哪些检查。使用软件制作作品，请看 [USING.md](USING.md)。
 
-This document describes Visual Novel Editor **1.2.0** (project format 6, module API 1.6). It is written so that an AI coding agent can start changing the program safely within one read: where things live, how data flows, the recipes for common changes, and the checks to run before committing.
+This document describes Visual Novel Editor **1.3.0** (project format 7, module API 1.7). It is written so that an AI coding agent can start changing the program safely within one read: where things live, how data flows, the recipes for common changes, and the checks to run before committing.
 
 For how to *use* the editor to make a game, read [USING.md](USING.md). Longer background: [architecture](../architecture/README.md), [build and release](../architecture/build-and-release.md), [modding guide](../modding/README.md), [API reference](../api/README.md).
 
@@ -66,7 +66,9 @@ Path aliases: `@vne/core`, `@vne/runtime` (see `tsconfig.json`). Build output go
 | Graph rules | `core/src/graph.ts` | `nodePorts`, `connect`, `choicePort` (`c:<choiceId>`), `SCENE_DEFAULT_PORT` (`next`), `syncSceneChoiceEdges`, `startNode` |
 | Elements helpers | `core/src/elements.ts` | `sceneLines`, `sceneChoices`, `choiceLayers`, `DIALOGUE_LAYER`, `CHOICE_LAYER` |
 | Validation | `core/src/validate.ts` | Problems shown in the status bar / problems panel |
-| Undo | `core/src/history.ts` | Snapshot `History<T>`: `update(label, recipe, {mergeKey})`, `undo`, `redo`, `steps()`, `go(n)` |
+| Undo | `core/src/history.ts`, `core/src/syncedHistory.ts` | Snapshot `History<T>`: `update(label, recipe, {mergeKey})`, `undo`, `redo`, `steps()`, `go(n)`. `SyncedHistory` (shared projects) keeps operations instead and undoes only one's own changes |
+| Collaboration ops | `core/src/collab.ts` | `diff`, `applyOps`, `undoOps`, `isIdArray`, `touchedPaths`: changes as path operations (`set/del/ins/rm/ord`, id arrays addressed by element id) |
+| Project files | `core/src/split.ts`, `host/src/projects.ts` | Format 7 layout: `project.vne.json` + `nodes/<id>.json` + `.vne/editor.json`; `readProjectJson`, `writeProjectFiles` (only changed files are written) |
 | Immutable updates | `core/src/produce.ts` | `produce(state, draft => …)` (Immer-like, structural sharing) |
 | Translations | `core/src/localize.ts` | `collectTexts`, `localizeProject`, keys like `line:<id>`, `choice:<id>`, `prop:<layer>:<key>` |
 | Script format | `core/src/scriptImport.ts` | `parseScript`, `sceneToScript` |
@@ -87,6 +89,7 @@ Path aliases: `@vne/core`, `@vne/runtime` (see `tsconfig.json`). Build output go
 | Story graph | `editor/src/story/*`, `editor/src/graph/GraphCanvas.tsx` | Graph view, inspector, script import |
 | Inspector fields | `editor/src/inspect/PropEditor.tsx` | Renders a `PropDef` by its `type` |
 | Character studio | `editor/src/character/CharacterStudio.tsx` | Skeleton, motions, expressions, import (Spine, image sequences, layered images); opened with `store.openStudio({ characterId, tab })` |
+| Collaboration | `host/src/collab/room.ts`, `host/src/collab/server.ts`, `editor/src/collab/*` | `Room` (shared state, change log, members, presence, long polling), `CollabServer` (HTTP, serves the editor to browsers), `CollabClient` (confirmed state + pending changes, rebase, reconnect), transports, `CollabUI.tsx` (share / join dialogs, members bar, presence on graph and canvas). Protocol: `docs/collab/PROTOCOL.md` |
 | Preset library | `host/src/library.ts`, `editor/src/library/*` | User-folder library of scene and character presets (`library.ts` save/load/merge, `LibraryPanels.tsx` UI) |
 | AI assistant | `editor/src/ai/*` | `tools.ts` (MCP-style tools), `agent.ts` (loop), `ChatPanel.tsx`, `snapshot.ts` (scene picture) |
 | i18n | `editor/src/i18n/en.ts`, `zh-CN.ts` | Every UI string, both languages |
@@ -141,6 +144,15 @@ Path aliases: `@vne/core`, `@vne/runtime` (see `tsconfig.json`). Build output go
 
 ---
 
+**Collaboration.**
+- The person sharing runs a `Room` in their host process: `collab.start` creates it and starts a `CollabServer` (default port 5280, all interfaces).
+- Everyone talks to the room, the host's own editor too, through `HostTransport` → `collab.client` over IPC/API. Members use `HttpTransport` → `/collab/*`.
+- **Session.** In a shared session, `session.history` is a `SyncedHistory`, and `session.collab` is the `CollabClient`.
+- **Local edits.** Every `session.update` becomes operations (`diff(before, after)`) that are pushed. Remote changes are applied to the confirmed state, then pending local changes are replayed (`history.applyRemote`).
+- **Guest calls.** A guest's project path is `collab:<room>:<member>`. `call()` routes project-scoped methods (those with a `path` argument) for that path to the room (`routeRemoteProject` in `editor/src/host.ts`).
+- **Browser guests.** The page is served by the room and has `window.__VNE_COLLAB__` set (`guestPage`); all its host calls go to `/collab/api/*`.
+- **Rules for features.** Mutate through `session.update` and nothing else is needed. Do not replace the whole project state: `history.commit(label, wholeOldState)` would undo other people's work in a shared session (see `AiChat.undoTurn` for the safe way). Host-only features check `session.isGuest`.
+
 ## 4. How editing works (the one rule)
 
 **All project changes go through `session.update(label, recipe, opts?)`**: it runs `produce` on the project, records one undo step (or merges into the previous one with the same `mergeKey` within 1.2 s), revalidates, and schedules autosave.
@@ -168,6 +180,7 @@ The editor calls `call('method', args)` (`editor/src/host.ts`). In Electron this
 | Projects | `project.create`, `project.open`, `project.save`, `project.autosave`, `project.clearAutosave`, `project.trash`, `recent.list`, `recent.remove`, `examples.list`, `examples.workingCopy` |
 | Files | `fs.listDir`, `fs.mkdir`, `dialog.pickFolder`, `dialog.pickFiles`, `shell.reveal` |
 | Assets | `assets.import` (paths or `dataBase64`), `assets.missing`, `assets.relink` |
+| Collaboration | `collab.start` (`{ path, json, hostName, port?, bind?, publicUrl? }`), `collab.stop`, `collab.status`, `collab.settings` (`allowJoin`, `newCode`, `publicUrl`), `collab.remove`, `collab.client` (the host's own editor: `push/poll/presence/save`), `fs.readBase64` (members send local files as data) |
 | Presets | `elementPresets.list/save/delete`, `effectPresets.list/save/delete/import/export`, `library.list/save/load/rename/delete` (`kind: 'scene' \| 'character'`; `save` copies the given project assets into `<userData>/library/<kind>/<id>/files`, `load` imports them into a project and returns `{ entry, assets, map }`, where `map` maps old asset ids to new ones) |
 | AI | `ai.config`, `ai.configure`, `ai.chat`, `ai.cancel` (keys stored per service origin, encrypted with safeStorage on desktop) |
 | Images | `images.config`, `images.configure`, `images.generate` (OpenAI format, Stability, Replicate) |
@@ -221,7 +234,7 @@ Add the key to both `editor/src/i18n/en.ts` and `zh-CN.ts` (`'key': 'text'`, sam
 Only when old editors would lose data:
 1. Bump `PROJECT_FORMAT_VERSION`.
 2. Add a migration step in `core/src/migrate.ts`.
-3. Update `examples/games/like-human/project.vne.json` (`formatVersion`, `engineVersion`).
+3. Update `examples/games/like-human/project.vne.json` (`formatVersion`, `engineVersion`). The example stays one file; the loader accepts both layouts.
 4. Add a row to `docs/modding/compatibility.md` and a note in the release notes.
 
 ### Add an editor dialog
@@ -250,7 +263,7 @@ Add the kind to the `dialog` union in `editor/src/state/store.ts`, render it in 
 ```bash
 npm install                 # once
 node scripts/build.mjs      # or npm run build → dist/
-node --test tests/*.test.mjs          # all tests (64 in 1.2.0)
+node --test tests/*.test.mjs          # all tests (69 in 1.3.0)
 npx tsc -p tsconfig.offline.json      # type check (no network type packages needed)
 node scripts/check-i18n.mjs           # en/zh string parity
 node scripts/gen-api-docs.mjs         # regenerate docs/api/README.md after SDK changes
@@ -289,4 +302,6 @@ node dist/server.js --port 5199       # browser editor at http://127.0.0.1:5199
 | Script text ↔ scene | `core/src/scriptImport.ts`, `editor/src/scene/ScriptView.tsx`, `editor/src/story/ImportScript.tsx` |
 | Character skeletons, motions | `runtime/src/rig.ts` (pose and drawing), `core.character` in `builtins/layers.ts`, `editor/src/character/CharacterStudio.tsx` |
 | Spine import | `core/src/spine.ts` (pure; tested in `tests/v1_2.test.mjs`), `ImportPanel` in `CharacterStudio.tsx` |
+| Collaboration (sync, presence, locks) | `editor/src/collab/client.ts` (`receive`, `lockedBy`), `host/src/collab/room.ts`; two-browser test: share in one page (`session.startSharing`), open `http://127.0.0.1:5280/#code=…` in another |
+| Saving / project files | `host/src/projects.ts` (`readProjectJson`, `writeProjectFiles`, `saveProjectFile`), `core/src/split.ts` |
 | Scene / character presets | `editor/src/library/library.ts` (id remapping, character merge by name, group insertion, switching), `host/src/library.ts` |

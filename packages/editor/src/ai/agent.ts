@@ -5,7 +5,7 @@
  */
 import { useSyncExternalStore } from 'react';
 import type { Project } from '@vne/core';
-import { newId, hasSceneData } from '@vne/core';
+import { newId, hasSceneData, undoOps, diff, applyOps } from '@vne/core';
 import { call } from '../host';
 import type { ProjectSession } from '../state/session';
 import { store } from '../state/store';
@@ -165,7 +165,11 @@ export class AiChat {
       const ok = await store.confirm(store.t('ai.undoTitle'), store.t('ai.undoChangedSince'), store.t('ai.undoAnyway'), true);
       if (!ok) return;
     }
-    s.history.commit(store.t('ai.undoReply'), turn.before);
+    if (s.collab) {
+      // Shared project: undo only what the reply changed, not other people's edits since.
+      const { ops } = undoOps(s.project, diff(turn.before, turn.after), diff(turn.after, turn.before));
+      s.history.commit(store.t('ai.undoReply'), applyOps(s.project, ops));
+    } else s.history.commit(store.t('ai.undoReply'), turn.before);
     item.turn = { ...turn, undone: true };
     this.items = [...this.items];
     this.bump();

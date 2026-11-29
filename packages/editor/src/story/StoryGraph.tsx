@@ -1,3 +1,4 @@
+import { NodePresence } from '../collab/CollabUI';
 import { useEffect, useMemo, useRef, useCallback } from 'react';
 import type { StoryNode, SceneData, JumpData, Project } from '@vne/core';
 import { createNode, connect, canConnect, deleteNodes, copyNodes, pasteNodes, nodePorts, isFlowPort, typesCompatible, jumpOutsFor, nodesInChapter, createSceneData, nextSceneNumber } from '@vne/core';
@@ -68,8 +69,10 @@ export function StoryGraph({ session }: { session: ProjectSession }) {
       }
       return p;
     });
+    // Who else has this node open (collaboration).
+    if (session.collab) g.headerExtra = <NodePresence session={session} nodeId={n.id} />;
     return g;
-  }), [shownNodes, project, engine, t, session.issues, offsets, shownIds]);
+  }), [shownNodes, project, engine, t, session.issues, offsets, shownIds, session.collab, session.collab?.members]);
   const gedges = useMemo(() => toGEdges(engine, project, shownIds), [engine, project, shownIds]);
 
   const setView = useCallback((v: View) => {

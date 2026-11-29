@@ -35,6 +35,8 @@ export class AssetLoader {
     if (!e) {
       const img = new Image();
       img.decoding = 'async';
+      // Images from another computer (a shared room) are drawn into canvases and effects too.
+      if (crossOriginUrl(url)) img.crossOrigin = 'anonymous';
       const entry = { img, ready: false, failed: false, url };
       img.onload = () => { entry.ready = true; this.onLoad?.(); };
       img.onerror = () => { entry.failed = true; this.missing.add(id); this.onLoad?.(); };
@@ -200,4 +202,10 @@ export class AudioManager {
     for (const r of this.registry) r.el.pause();
     this.registry.clear();
   }
+}
+
+/** An http(s) URL on another origin than the page (files of a room shared by someone else). */
+export function crossOriginUrl(url: string): boolean {
+  if (!/^https?:/i.test(url)) return false;
+  try { return new URL(url).origin !== globalThis.location?.origin; } catch { return false; }
 }
