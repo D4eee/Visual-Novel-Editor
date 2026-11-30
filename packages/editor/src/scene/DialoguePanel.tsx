@@ -7,6 +7,7 @@ import { sceneOf, updateScene } from './sceneOps';
 import { IconButton, Select, NumberInput, cx } from '../ui/controls';
 import { Icon } from '../ui/Icon';
 import { openMenu } from '../ui/Menu';
+import { openComments } from '../team/teamOps';
 import { AssetPicker } from '../inspect/AssetPicker';
 
 /**
@@ -84,6 +85,7 @@ export function DialogueLines({ session, nodeId, layerId }: { session: ProjectSe
                   { label: t('dialogue.insertBelow'), icon: 'arrowDown', onClick: () => insertAfter(i, l.speakerId) },
                   { label: t('dialogue.autoAdvance'), icon: 'clock', submenu: [0, 1, 2, 3, 5].map((s) => ({ label: s ? `${s}s` : t('dialogue.waitClick'), checked: (l.auto || 0) === s, onClick: () => upd(t('dialogue.edit'), (sc) => { sc.dialogue.find((y) => y.id === l.id)!.auto = s; }) })) },
                   { label: t('dialogue.playFromHere'), icon: 'play', onClick: () => session.setUI({ preview: { scope: 'scene', nodeId, key: Date.now() } }) },
+                  { label: t('team.addComment'), icon: 'comment', onClick: () => openComments(session, { kind: 'line', nodeId, id: l.id }) },
                   { separator: true },
                   { label: t('common.delete'), icon: 'trash', danger: true, onClick: () => upd(t('dialogue.delete'), (s) => { s.dialogue.splice(i, 1); }) },
                 ])} />

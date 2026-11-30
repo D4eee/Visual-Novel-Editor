@@ -7,7 +7,7 @@
  * `registerCollabTransport`, for addresses they recognise (for example `mylan://studio`).
  * Every transport speaks the same messages; see docs/collab/PROTOCOL.md.
  */
-import type { Op } from '@vne/core';
+import type { Op, Perm, RoleId, Denial } from '@vne/core';
 import { call } from '../host';
 
 export type MemberKind = 'host' | 'desktop' | 'browser';
@@ -17,13 +17,26 @@ export interface Presence {
   cursor?: { x: number; y: number } | null;
   editing?: { kind: 'layer' | 'line' | 'text' | 'node'; id: string } | null;
 }
-export interface Member { id: string; name: string; color: string; kind: MemberKind; joined: number; online: boolean; presence: Presence | null }
+export interface Member {
+  id: string; name: string; color: string; kind: MemberKind; joined: number; online: boolean; presence: Presence | null;
+  /** 1.4 rooms: role, effective permissions and the team person. Older rooms: absent (everyone edits). */
+  role?: RoleId | 'host';
+  custom?: Perm[];
+  perms?: Perm[];
+  personId?: string | null;
+}
+export interface AccessRequest { id: string; member: string; name: string; time: number; kind: 'node' | 'chapter' | 'role'; target?: string | null; role?: RoleId | null; message?: string; status: 'pending' | 'approved' | 'denied' }
+export interface Invite { code: string; role: RoleId; personId?: string | null; name?: string }
+export interface RoomHistory { events: { seq: number; member: string; name: string; color: string; label: string; time: number; nodes: string[] }[]; people: { id: string; name: string; color: string; online: boolean }[] }
 export interface ChangeEvent { seq: number; member: string; cid: string; label: string; ops: Op[]; time: number }
-export interface PollResult { seq: number; changes?: ChangeEvent[]; project?: unknown; members?: Member[]; presenceVersion: number; savedSeq: number; closed?: boolean }
+export interface PollResult { seq: number; changes?: ChangeEvent[]; project?: unknown; members?: Member[]; requests?: AccessRequest[]; presenceVersion: number; savedSeq: number; closed?: boolean }
 export interface JoinResult { token: string; member: Member; seq: number; project: unknown; members: Member[]; presenceVersion: number; savedSeq: number; room: { id: string; name: string } }
 
+/** The room protocol this editor speaks (2: roles and assignments, 1.4). */
+export const PROTOCOL = 2;
+
 export class CollabError extends Error {
-  constructor(message: string, readonly status = 0, readonly code = 'network') { super(message); }
+  constructor(message: string, readonly status = 0, readonly code = 'network', readonly detail?: Denial) { super(message); }
 }
 
 export interface CollabTransport {
@@ -36,6 +49,8 @@ export interface CollabTransport {
   presence(token: string, presence: Presence): Promise<void>;
   save(token: string): Promise<{ time: string; seq: number }>;
   leave(token: string): Promise<void>;
+  /** Other room methods (1.4): request, answer, setRole, bindPerson, invites, history. */
+  call<T = any>(token: string, action: string, body?: unknown): Promise<T>;
   /** Host API methods a member may use in the room (assets.import, modules.list…). */
   api(token: string, method: string, args: unknown): Promise<any>;
   /** URL prefix of the project's files (assets). */
@@ -78,7 +93,7 @@ export class HttpTransport implements CollabTransport {
     }
     let data: any = null;
     try { data = await res.json(); } catch { /* not JSON */ }
-    if (!res.ok || data?.error) throw new CollabError(data?.error || `HTTP ${res.status}`, res.status, data?.code || 'error');
+    if (!res.ok || data?.error) throw new CollabError(data?.error || `HTTP ${res.status}`, res.status, data?.code || 'error', data?.detail);
     return data.result as T;
   }
 
@@ -89,12 +104,13 @@ export class HttpTransport implements CollabTransport {
     return res.json();
   }
 
-  join(req: { code: string; name: string; kind: MemberKind }) { return this.post<JoinResult>('join', req); }
+  join(req: { code: string; name: string; kind: MemberKind }) { return this.post<JoinResult>('join', { ...req, protocol: PROTOCOL }); }
   push(token: string, change: { cid: string; ops: Op[]; label: string }) { return this.post<{ seq: number; duplicate?: boolean }>('push', change, token); }
   poll(token: string, since: number, pv: number, wait: number, signal?: AbortSignal) { return this.post<PollResult>('poll', { since, pv, wait }, token, signal); }
   async presence(token: string, presence: Presence) { await this.post('presence', { presence }, token); }
   save(token: string) { return this.post<{ time: string; seq: number }>('save', {}, token); }
   async leave(token: string) { await this.post('leave', {}, token).catch(() => {}); }
+  call<T = any>(token: string, action: string, body?: unknown) { return this.post<T>(action, body ?? {}, token); }
   api(token: string, method: string, args: unknown) { return this.post<any>(`api/${method}`, args, token); }
   fileBase(token: string) { return new URL(`collab/f/${token}/0/`, this.address).href; }
   resolve(url: string) { return new URL(url, this.address).href; }
@@ -111,6 +127,7 @@ export class HostTransport implements CollabTransport {
   async presence(token: string, presence: Presence) { await call('collab.client', { action: 'presence', token, presence }); }
   save(token: string) { return call('collab.client', { action: 'save', token }); }
   async leave() { /* stopping the room ends it */ }
+  call<T = any>(token: string, action: string, body?: unknown): Promise<T> { return call<T>('collab.client', { ...(body as any || {}), action, token }); }
   api(_token: string, method: string, args: any) { return call(method, { ...(args || {}), path: this.projectDir }); }
   fileBase() { return this.localFileBase; }
   resolve(url: string) { return url; }

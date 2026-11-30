@@ -10,7 +10,7 @@
 export type Id = string;
 
 export const PROJECT_FORMAT = 'vne.project';
-export const PROJECT_FORMAT_VERSION = 8;
+export const PROJECT_FORMAT_VERSION = 9;
 
 export interface Project {
   format: typeof PROJECT_FORMAT;
@@ -40,6 +40,8 @@ export interface Project {
   inventoryVarId: Id | null;
   /** Languages the game is offered in and their translations (see localize.ts). */
   localization?: import('./localize').Localization;
+  /** The team: people and roles, assignments and task status, comments (editor only; stripped from exported games). */
+  team?: import('./team').TeamData;
   /** Editor-only view state (stripped from exported games). */
   editor?: EditorState;
   [key: string]: unknown;

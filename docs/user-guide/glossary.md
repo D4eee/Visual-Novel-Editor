@@ -33,6 +33,13 @@
 | Geometry nodes | 几何节点 | A node graph on an element that moves, copies and bends it with math |
 | Copies (instances) | 副本 | Repeats of one element made by geometry nodes (grid, circle, line, curve) |
 | Bend (deformer) | 弯曲 | A geometry node that bends the element's mesh: wave, twist, bend, bulge, wobble, squash, taper |
+| Role | 角色 | What a member of a shared project may change: owner, editor, writer, viewer or custom |
+| Personal code | 个人邀请码 | A team person's invitation code: joining with it gives their name and role |
+| Assignment / Assignee | 分工 / 负责人 | Scenes or chapters given to people; only they (and the owner) may change them |
+| Request edit access | 申请编辑权限 | Ask the owner for an assigned scene or another role |
+| Task board / Status | 任务看板 / 状态 | Scenes as cards by status: to do, in progress, in review, done |
+| Comment / Resolve | 评论 / 标记已解决 | Notes on the project, nodes, elements or lines; resolved ones are hidden by default |
+| Change log | 改动记录 | Who changed what in a shared room |
 | Community | 社区 | The repository folder of shared mods (`.vnemod`) and effect presets (`.vnefx`) |
 | Driver | 驱动 | An effect node that sets a layer property each frame |
 | Interaction / script | 交互 / 脚本 | A stack of visual-scripting blocks |

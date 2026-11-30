@@ -136,13 +136,13 @@ test('collab room over HTTP: join with code, push, long poll, presence, files, a
   try {
     assert.equal(server.addresses()[0].url, 'http://tunnel.example.com/room/', 'the public address comes first');
     const info = await (await fetch(base + 'collab/info')).json();
-    assert.equal(info.protocol, 1);
+    assert.ok(info.protocol >= 1);
     assert.equal(info.room.name, 'Room');
     const page = await (await fetch(base)).text();
     assert.ok(page.includes('collab/boot.js'), 'the editor page knows it is a room');
     assert.equal((await post('join', { code: 'WRONG1', name: 'X' })).status, 403);
     const host = room.join({ host: true, name: 'Ana' });
-    const j = await post('join', { code: room.code.toLowerCase(), name: 'Ben', kind: 'browser' });
+    const j = await post('join', { code: room.code.toLowerCase(), name: 'Ben', kind: 'browser', protocol: 2 });
     assert.equal(j.status, 200);
     const ben = j.body.result;
     assert.equal(ben.member.kind, 'browser');
@@ -179,7 +179,7 @@ test('collab room over HTTP: join with code, push, long poll, presence, files, a
     assert.equal((await post('poll', { since: 0, pv: 0, wait: 0 }, ben.token)).status, 401);
     // Too many wrong codes are slowed down.
     for (let i = 0; i < 10; i++) await post('join', { code: 'BAD', name: 'X' });
-    assert.equal((await post('join', { code: room.code, name: 'X' })).status, 429);
+    assert.equal((await post('join', { code: room.code, name: 'X', protocol: 2 })).status, 429);
   } finally {
     await server.stop();
   }

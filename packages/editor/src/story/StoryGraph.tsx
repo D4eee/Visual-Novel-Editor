@@ -1,4 +1,6 @@
 import { NodePresence } from '../collab/CollabUI';
+import { NodeTeamBadges } from '../team/TeamWindow';
+import { nodeTeamItems } from '../team/teamOps';
 import { useEffect, useMemo, useRef, useCallback } from 'react';
 import type { StoryNode, SceneData, JumpData, Project } from '@vne/core';
 import { createNode, connect, canConnect, deleteNodes, copyNodes, pasteNodes, nodePorts, isFlowPort, typesCompatible, jumpOutsFor, nodesInChapter, createSceneData, nextSceneNumber } from '@vne/core';
@@ -70,9 +72,9 @@ export function StoryGraph({ session }: { session: ProjectSession }) {
       return p;
     });
     // Who else has this node open (collaboration).
-    if (session.collab) g.headerExtra = <NodePresence session={session} nodeId={n.id} />;
+    g.headerExtra = <>{session.collab && <NodePresence session={session} nodeId={n.id} />}<NodeTeamBadges session={session} nodeId={n.id} /></>;
     return g;
-  }), [shownNodes, project, engine, t, session.issues, offsets, shownIds, session.collab, session.collab?.members]);
+  }), [shownNodes, project, engine, t, session.issues, offsets, shownIds, session.collab, session.collab?.members, session.collab?.status]);
   const gedges = useMemo(() => toGEdges(engine, project, shownIds), [engine, project, shownIds]);
 
   const setView = useCallback((v: View) => {
@@ -215,6 +217,7 @@ export function StoryGraph({ session }: { session: ProjectSession }) {
       items.push({ label: t('modules.addToNode'), icon: 'module', onClick: () => session.openNode(id, 'modules') });
     }
     items.push({ separator: true });
+    if (!many) items.push(...nodeTeamItems(session, id));
     items.push({ label: t('common.duplicate'), icon: 'duplicate', shortcut: shortcut('Mod+D'), onClick: duplicate });
     items.push({ label: t('common.copy'), icon: 'copy', shortcut: shortcut('Mod+C'), onClick: () => { copy(); } });
     items.push({ label: t('graph.moveToChapter'), icon: 'book', submenu: project.chapters.filter((c) => c.id !== n.chapterId).map((c) => ({ label: c.name, onClick: () => {

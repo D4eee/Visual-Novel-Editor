@@ -72,6 +72,11 @@ export const migrations: { from: number; describe: string; run(p: any): void }[]
     describe: 'Format 8: text box steps, bones (core.bone elements, Layer.deform) and geometry nodes (Layer.geometry). Nothing to convert.',
     run() { /* new optional fields only */ },
   },
+  {
+    from: 8,
+    describe: 'Format 9: team data (Project.team: people and roles, assignments and task status, comments).',
+    run() { /* fillDefaults adds an empty team */ },
+  },
 ];
 
 export class ProjectFormatError extends Error {
@@ -126,6 +131,10 @@ export function fillDefaults(p: any): void {
   if (p.chapters.length === 0) p.chapters.push({ id: 'chp_default', name: 'Chapter 1' });
   if (!Array.isArray(p.items)) p.items = [];
   if (p.inventoryVarId === undefined) p.inventoryVarId = null;
+  if (!p.team || typeof p.team !== 'object') p.team = { people: [], tasks: [], comments: [] };
+  for (const k of ['people', 'tasks', 'comments']) if (!Array.isArray(p.team[k])) p.team[k] = [];
+  for (const c of p.team.comments) if (!Array.isArray(c.replies)) c.replies = [];
+  for (const t of p.team.tasks) if (!Array.isArray(t.assignees)) t.assignees = [];
   ensureGlobalNode(p);
   for (const n of Object.values<any>(p.nodes)) {
     if (!Array.isArray(n.modules)) n.modules = [];

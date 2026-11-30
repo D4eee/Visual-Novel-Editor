@@ -15,7 +15,7 @@
 <p align="center">
   <a href="https://github.com/D4eee/Visual-Novel-Editor/releases/latest">Download</a> ·
   <a href="docs/user-guide/README.md">User guide</a> ·
-  <a href="docs/release-notes/v1.3.1.md">Release notes</a> ·
+  <a href="docs/release-notes/v1.4.0.md">Release notes</a> ·
   <a href="community/README.md">Mods & presets</a> ·
   <a href="docs/modding/README.md">Module development</a>
 </p>
@@ -34,7 +34,7 @@ The editor is available for **macOS, Windows, and Linux**, with **English and Si
 | --- | --- |
 | **Story graph** | Organize chapters, connect scenes and choices, and build conditions, events, weighted random branches, waits, jumps, and endings. View one chapter or the whole story. Import a plain-text script to create scenes, dialogue, and choices at once. |
 | **Scene composition** | Arrange backgrounds, character portraits, images, text, text boxes that wrap to their size, dialogue, shapes, buttons, hotspots, audio, and video. Write a scene's lines and choices as text in its Script view. Use groups and reusable compositions to organize scenes. |
-| **Working together** | Share a project and edit it with others in real time, from their editor or a web browser: see who is where, locks on what others are changing, and undo that only takes back your own changes. Projects are saved as small files that merge well in Git. |
+| **Working together** | Share a project and edit it with others in real time, from their editor or a web browser: see who is where, locks on what others are changing, and undo that only takes back your own changes. Projects are saved as small files that merge well in Git. Roles (editor, writer, viewer or custom), scenes and chapters assigned to people, a task board, comments and a log of who changed what. |
 | **Characters** | Give characters a skeleton of image parts with motions and expressions in the Character studio, or import one from Spine. Play motions from the timeline or from interactions; image sequences work too. |
 | **Dialogue design** | Place dialogue boxes freely and pick from 11 kinds of text box (ADV, NVL, speech and thought bubbles, shout, caption, chat, note, ribbon…). Play a box step by step: each click shows the next text, with its own speaker, color, text effect, portrait on the left or right, sound, and event. Customize typography, import fonts, and add typewriter reveals. |
 | **Timeline animation** | Animate in an After Effects-style timeline: layer bars with in and out points, grouped properties with stopwatches, a graph editor with bezier handles, markers, a work area, parent links, motion paths, expressions (follow, wiggle, loop), and precompositions you can reuse. Line motion up with audio waveforms, video, and effects. |
@@ -86,17 +86,18 @@ Release assets include `SHA256SUMS.txt` for verifying downloads. From **v1.0.0**
 
 Follow the [getting-started tutorial](docs/user-guide/getting-started.md) for a small story with two routes. For the Chinese tutorial, switch to the [Chinese README](README.zh-CN.md).
 
-## What's new in 1.3.1
+## What's new in 1.4.0
 
-- **Text box steps:** each click shows the next step, with its own text, speaker, color, text effect, portrait (left or right), sound and event. Five new blocks control boxes from scripts.
-- **11 kinds of text box** in the *Add element* menu: ADV, NVL, speech bubble, thought bubble, shout, caption, chat, note, ribbon, pop-up notice and a plain box.
-- **Bones for every visible element:** add bones (and child bones), pose them on the canvas, bind, and keyframe them; the element bends around them.
-- **Geometry nodes:** right-click an element → *Geometry nodes…* to move, copy and bend it with math, and to drive its bones or any property.
-- **17 After Effects-style effects** and 10 new effect presets.
-- **[Community mods and presets](community/README.md):** downloadable `.vnemod` mods and `.vnefx` presets by category, open to pull requests.
-- Project format 8 / module API 1.8 (`api.geometry`).
+- **Roles and permissions** in shared projects: owner, editor, writer, viewer, or custom (tick exactly what someone may change). The room enforces them.
+- **Team and invitations:** personal codes that join with a name and role, plus editor, writer and viewer codes.
+- **Assignments:** give scenes or whole chapters to people; others see them locked and can request edit access, which the owner approves.
+- **Task board:** scenes by status (to do, in progress, in review, done), with assignees and comments on the cards and on story graph nodes.
+- **Comments** on the project, story nodes, elements and dialogue lines, with replies and resolve.
+- **Change log:** who changed what in the room, by person.
+- **AI assistant:** team overview, comments and tasks from chat.
+- Project format 9 / collaboration protocol 2 / module API 1.9.
 
-Read the [complete release notes](docs/release-notes/v1.3.1.md). The README describes the current source; release notes describe changes in that published version. Earlier: [1.3.0](docs/release-notes/v1.3.0.md), [1.2.0](docs/release-notes/v1.2.0.md), [1.1.1](docs/release-notes/v1.1.1.md), [1.1.0](docs/release-notes/v1.1.0.md), [1.0.0](docs/release-notes/v1.0.0.md), [0.3.1](docs/release-notes/v0.3.1.md).
+Read the [complete release notes](docs/release-notes/v1.4.0.md). The README describes the current source; release notes describe changes in that published version. Earlier: [1.3.1](docs/release-notes/v1.3.1.md), [1.3.0](docs/release-notes/v1.3.0.md), [1.2.0](docs/release-notes/v1.2.0.md), [1.1.1](docs/release-notes/v1.1.1.md), [1.1.0](docs/release-notes/v1.1.0.md), [1.0.0](docs/release-notes/v1.0.0.md), [0.3.1](docs/release-notes/v0.3.1.md).
 
 ## Documentation
 

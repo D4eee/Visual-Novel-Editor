@@ -36,6 +36,7 @@ The assistant works through the editor's tools, described in the Model Context P
 | Story | create / edit / delete scenes and other nodes, connect nodes, chapters, [import a whole script](script-import.md) |
 | Characters & variables | add characters, create or change variables |
 | Scene content | dialogue lines (add, edit, delete), choices (and where they lead), elements (add, change, delete), parent links, ready-made text boxes with steps (portraits, effects, events per step) |
+| Team | the team, assignments and task status (`team_overview`), comments (`add_comment`), status, notes and assignments (`set_task`); in a shared project it follows your role and assignments |
 | Bones and geometry | add bones to an element and bind them (then animate the bones like any element), geometry nodes from a starting point or a full graph |
 | Animation | keyframes on any animatable property, animation presets |
 | Looks | built-in looks for text, shapes, buttons and free dialogue; picture effects (including the After Effects-style presets) |

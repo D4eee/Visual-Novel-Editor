@@ -268,14 +268,8 @@ export function createHost(cfg: HostConfig) {
     /** The host's own editor talks to the room through here (same messages as members over HTTP). */
     async 'collab.client'({ action, token, ...body }) {
       if (!collab) throw new Error('This room has closed.');
-      const r = collab.room;
-      switch (action) {
-        case 'push': return r.push(token, body as any);
-        case 'poll': return r.poll(token, Number(body.since) || 0, Number(body.pv) || 0, Math.min(Number(body.wait ?? 25_000), 30_000));
-        case 'presence': r.presence(token, body.presence || {}); return true;
-        case 'save': r.member(token); return r.save();
-        default: throw new Error(`Unknown action ${action}`);
-      }
+      // The host is never refused (it may change everything), so plain errors are enough here.
+      return collab.room.call(String(action), token, body);
     },
     /** Read a local file as base64 (members joined to someone else's room send files as data). */
     async 'fs.readBase64'({ path: p }) { return (await fsp.readFile(String(p))).toString('base64'); },
