@@ -8,6 +8,7 @@ import { BONE_LAYER, bonesOf, boneMatrices, layerSize, GEO_PRESETS } from '@vne/
 import type { ProjectSession } from '../state/session';
 import { sceneOf, updateScene } from '../scene/sceneOps';
 import type { MenuItem } from '../ui/Menu';
+import { openComments } from '../team/teamOps';
 
 export const isBone = (l: Layer | undefined | null): boolean => !!l && l.type === BONE_LAYER;
 
@@ -129,9 +130,11 @@ export function rigMenuItems(session: ProjectSession, nodeId: string, l: Layer):
       { separator: true },
     ];
   }
-  if (!canRig(session, l)) return [];
+  const comment: MenuItem = { label: session.i18n.t('team.addComment'), icon: 'comment', onClick: () => openComments(session, { kind: 'layer', nodeId, id: l.id }) };
+  if (!canRig(session, l)) return [comment, { separator: true }];
   const bones = bonesOf(scene.layers, l.id);
   return [
+    comment,
     { label: t('geo.open'), icon: 'geoNodes', hint: t('geo.openHint'), onClick: () => openGeometry(session, nodeId, l.id) },
     { label: t('bones.add'), icon: 'bone', hint: t('bones.addHint'), onClick: () => addBone(session, nodeId, l.id) },
     ...(bones.length ? [{ label: l.deform?.bind ? t('bones.rebind') : t('bones.bind'), icon: 'link', hint: t('bones.bindHint'), onClick: () => bindBones(session, nodeId, l.id) }] : []),

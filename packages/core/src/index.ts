@@ -4,6 +4,7 @@ export * from './produce';
 export * from './history';
 export * from './collab';
 export * from './syncedHistory';
+export * from './team';
 export * from './split';
 export * from './expr';
 export * from './registry';

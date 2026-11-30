@@ -83,6 +83,19 @@ Three short exercises on the scene you just made. Each takes a couple of minutes
 
 More: [Bones and geometry nodes](geometry.md), [Text box steps](scenes.md#text-box-steps), and the effect presets and mods in the [community folder](../../community/README.md).
 
+## 8. Work as a team (1.4)
+
+Do this with a friend on the same network (or try it alone with a second browser window).
+
+1. Click the **board icon** in the top bar to open **Team**. On **People**, add your friend with the role **Writer**.
+2. Right-click a scene in the story graph → **Assign to** → your friend. The scene shows their initial and, on the **Board** tab, sits under *To do*.
+3. Share the project (people icon → **Start sharing**). In **Team › People**, copy your friend's **personal code** link and send it. They open it in a browser or use **Join a room** in their editor: they join as themselves, as a writer.
+4. Your friend opens the scene and changes a dialogue line. Moving an element is refused: writers change dialogue only. In another scene, assigned to no one, they can also write; in a scene assigned to someone else they see a lock and can **Request edit access**, which you approve in **Team › People**.
+5. They right-click the dialogue line → **⋯ → Add comment** and ask a question. You see it on the scene's node and in **Team › Comments**; reply and **Resolve**.
+6. Drag the scene's card to **In review** on the **Board**, and look at **Changes** to see what each of you did.
+
+More: [Working together](collaboration.md#roles-assignments-and-comments-14).
+
 ## Next steps
 
 - Add animation on the [Timeline](animation.md)

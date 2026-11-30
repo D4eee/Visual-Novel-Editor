@@ -12,6 +12,7 @@
 | [快速上手](user-guide/getting-started.zh-CN.md) | 创建、预览并导出一个拥有两条路线的故事 |
 | [游戏模块指南](user-guide/game-module.zh-CN.md) | 跨页继承、全局元素、精灵、参数、列表与收集物 |
 | [骨骼与几何节点](user-guide/geometry.zh-CN.md) | 用骨骼弯曲任意元素；用节点数学来移动、复制和弯曲元素 |
+| [多人协作](user-guide/collaboration.zh-CN.md) | 共享项目、角色与分工、任务看板、评论、改动记录 |
 | [导出指南（英文）](user-guide/export.md) | 网页与桌面作品导出、运行时要求和签名 |
 
 ## 扩展编辑器
@@ -35,6 +36,6 @@
 
 - [架构说明（英文）](architecture/README.md)：各软件包的职责、数据流与设计决策。
 - [构建与发布（英文）](architecture/build-and-release.md)：开发环境、打包与分发。
-- [1.3.1 更新说明](release-notes/v1.3.1.md#简体中文)（[1.3.0](release-notes/v1.3.0.md#简体中文)、[1.2.0](release-notes/v1.2.0.md#简体中文)、[1.1.1](release-notes/v1.1.1.md#简体中文)、[1.1.0](release-notes/v1.1.0.md#简体中文)、[1.0.0](release-notes/v1.0.0.md#简体中文)、[0.3.1](release-notes/v0.3.1.md#简体中文)）：版本变化、下载与安装。
+- [1.4.0 更新说明](release-notes/v1.4.0.md#简体中文)（[1.3.1](release-notes/v1.3.1.md#简体中文)、[1.3.0](release-notes/v1.3.0.md#简体中文)、[1.2.0](release-notes/v1.2.0.md#简体中文)、[1.1.1](release-notes/v1.1.1.md#简体中文)、[1.1.0](release-notes/v1.1.0.md#简体中文)、[1.0.0](release-notes/v1.0.0.md#简体中文)、[0.3.1](release-notes/v0.3.1.md#简体中文)）：版本变化、下载与安装。
 
 `main` 分支上的文档以当前源码为准。使用已发布的安装包时，请同时参考对应版本的更新说明与附件。

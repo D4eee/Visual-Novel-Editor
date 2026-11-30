@@ -63,6 +63,8 @@ export interface Project {
   id: Id; name: string; settings: { title: string; resolution: { width: number; height: number }; [k: string]: any };
   chapters: { id: Id; name: string }[]; nodes: Record<Id, StoryNode>; edges: { id: Id; from: { node: Id; port: string }; to: { node: Id; port: string } }[];
   variables: VariableDef[]; characters: Character[]; assets: Asset[];
+  /** Team data (1.4; editor only, not in exported games): people and roles, assignments and task status, comments. */
+  team?: { people: { id: Id; name: string; role: 'editor' | 'writer' | 'viewer' | 'custom'; perms?: string[] }[]; tasks: { id: Id; kind: 'node' | 'chapter'; assignees: string[]; status?: 'todo' | 'doing' | 'review' | 'done'; note?: string }[]; comments: { id: Id; target: { kind: 'project' | 'node' | 'layer' | 'line'; nodeId?: Id; id?: Id }; author: { name: string; personId?: Id | null }; text: string; time: string; resolved?: boolean; replies: { id: Id; author: { name: string; personId?: Id | null }; text: string; time: string }[] }[] };
   /** Collectibles and the list variable holding the inventory (API 1.2). */
   items: ItemDef[]; inventoryVarId: Id | null;
   /** Project-level data owned by modules, keyed by module id. */
@@ -652,12 +654,15 @@ export interface CollabTransportFactory {
   create(address: string): {
     kind: string;
     address: string;
+    /** Send `protocol: 2` along (1.4 rooms refuse older clients). */
     join(req: { code: string; name: string; kind: 'host' | 'desktop' | 'browser' }): Promise<any>;
     push(token: string, change: { cid: string; ops: CollabOp[]; label: string }): Promise<{ seq: number; duplicate?: boolean }>;
     poll(token: string, since: number, pv: number, wait: number, signal?: AbortSignal): Promise<any>;
     presence(token: string, presence: unknown): Promise<void>;
     save(token: string): Promise<{ time: string; seq: number }>;
     leave(token: string): Promise<void>;
+    /** Protocol 2 methods: request, answer, setRole, bindPerson, invites, history (1.4). */
+    call(token: string, action: string, body?: unknown): Promise<any>;
     api(token: string, method: string, args: unknown): Promise<any>;
     fileBase(token: string): string;
     resolve(url: string): string;

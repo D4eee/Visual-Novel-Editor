@@ -9,6 +9,7 @@ import { LayersPanel } from './LayersPanel';
 import { Timeline } from './Timeline';
 import { EffectsPanel } from '../effects/EffectsPanel';
 import { GeoNodesPanel } from '../geometry/GeoNodesPanel';
+import { SceneLockBanner, SceneCommentsButton } from '../team/TeamWindow';
 import { BlockWorkspace, WStack, newBlock } from '../script/BlockEditor';
 import { ModuleWorkspace } from '../modules/ModuleWorkspace';
 import { Tabs, Button, useResizable } from '../ui/controls';
@@ -56,7 +57,8 @@ export function SceneEditor({ session, nodeId }: { session: ProjectSession; node
 
   return (
     <div className="scene-editor">
-      <div className="node-head">
+      
+      {!isGlobal && <SceneLockBanner session={session} nodeId={nodeId} />}<div className="node-head">
         {isGlobal ? (
           <div className="crumbs">
             <span className="crumb current"><Icon name="globe" size={13} />{t('global.title')}</span>
@@ -75,6 +77,7 @@ export function SceneEditor({ session, nodeId }: { session: ProjectSession; node
           { id: 'modules', label: t('workspace.modules'), icon: 'module', badge: node.modules.length || null },
         ]} />
         <div className="grow" />
+        <SceneCommentsButton session={session} nodeId={nodeId} />
         {ui.subTab === 'composition' && (
           <span className="panel-toggles">
             <IconButton icon="layers" size={15} active={!layersHidden} title={layersHidden ? t('scene.showLayers') : t('scene.hideLayers')} onClick={() => setLayersHidden(!layersHidden)} />

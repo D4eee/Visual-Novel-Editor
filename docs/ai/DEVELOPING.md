@@ -2,7 +2,7 @@
 
 > **中文说明：**本文写给要修改或扩展本程序的 AI（以及开发者）。读完后应能知道代码在哪里、数据怎么流动、加一个新功能要改哪些文件，以及提交前必须跑哪些检查。使用软件制作作品，请看 [USING.md](USING.md)。
 
-This document describes Visual Novel Editor **1.3.1** (project format 8, module API 1.8). It is written so that an AI coding agent can start changing the program safely within one read: where things live, how data flows, the recipes for common changes, and the checks to run before committing.
+This document describes Visual Novel Editor **1.4.0** (project format 9, module API 1.9, collaboration protocol 2). It is written so that an AI coding agent can start changing the program safely within one read: where things live, how data flows, the recipes for common changes, and the checks to run before committing.
 
 For how to *use* the editor to make a game, read [USING.md](USING.md). Longer background: [architecture](../architecture/README.md), [build and release](../architecture/build-and-release.md), [modding guide](../modding/README.md), [API reference](../api/README.md).
 
@@ -67,6 +67,7 @@ Path aliases: `@vne/core`, `@vne/runtime` (see `tsconfig.json`). Build output go
 | Elements helpers | `core/src/elements.ts` | `sceneLines`, `sceneChoices`, `choiceLayers`, `DIALOGUE_LAYER`, `CHOICE_LAYER` |
 | Validation | `core/src/validate.ts` | Problems shown in the status bar / problems panel |
 | Undo | `core/src/history.ts`, `core/src/syncedHistory.ts` | Snapshot `History<T>`: `update(label, recipe, {mergeKey})`, `undo`, `redo`, `steps()`, `go(n)`. `SyncedHistory` (shared projects) keeps operations instead and undoes only one's own changes |
+| Teams (roles, assignments, comments) | `core/src/team.ts`, `editor/src/team/*` | `Perm`, `ROLE_PERMS`, `permsOf`, `Actor`, `classifyOp` (which permission an operation needs), `checkOps` (returns a `Denial` or null), `assigneesOf`, `mayWorkOn`, `teamOf`; editor: `teamOps.ts` (comments, tasks, people, `nodeTeamItems` menu items, `denialMessage`, `requestAccess`), `TeamWindow.tsx` (board, comments, people and invitations, change log; `NodeTeamBadges`, `SceneLockBanner`, `SceneCommentsButton`, `TeamButton`) |
 | Collaboration ops | `core/src/collab.ts` | `diff`, `applyOps`, `undoOps`, `isIdArray`, `touchedPaths`: changes as path operations (`set/del/ins/rm/ord`, id arrays addressed by element id) |
 | Project files | `core/src/split.ts`, `host/src/projects.ts` | Format 7 layout: `project.vne.json` + `nodes/<id>.json` + `.vne/editor.json`; `readProjectJson`, `writeProjectFiles` (only changed files are written) |
 | Immutable updates | `core/src/produce.ts` | `produce(state, draft => …)` (Immer-like, structural sharing) |
@@ -155,6 +156,8 @@ Path aliases: `@vne/core`, `@vne/runtime` (see `tsconfig.json`). Build output go
 - **Local edits.** Every `session.update` becomes operations (`diff(before, after)`) that are pushed. Remote changes are applied to the confirmed state, then pending local changes are replayed (`history.applyRemote`).
 - **Guest calls.** A guest's project path is `collab:<room>:<member>`. `call()` routes project-scoped methods (those with a `path` argument) for that path to the room (`routeRemoteProject` in `editor/src/host.ts`).
 - **Browser guests.** The page is served by the room and has `window.__VNE_COLLAB__` set (`guestPage`); all its host calls go to `/collab/api/*`.
+- **Roles (1.4).** The room keeps a role and effective permissions per member (`Member.role/perms/personId`; team people follow `project.team.people`), invitation codes per role and per team person, access requests (delivered with presence in polls) and a change log (`Room.history`). `Room.push` runs `checkOps` and throws `RoomError(403, 'denied', detail)`. Other methods go through `Room.call(action, token, body)` (same names over HTTP and `collab.client`). In the editor, `SyncedHistory.check` runs `checkOps` for this member before a change is made (`onDenied` shows the reason); a change the room still refuses is dropped from the pending list (`CollabClient.flush`).
+- **New project areas need a permission.** `classifyOp` maps top-level keys to permissions (unknown keys need `data`). When you add a project field that writers or other roles should be able to change, extend `classifyOp` and its tests (`tests/v1_4.test.mjs`).
 - **Rules for features.** Mutate through `session.update` and nothing else is needed. Do not replace the whole project state: `history.commit(label, wholeOldState)` would undo other people's work in a shared session (see `AiChat.undoTurn` for the safe way). Host-only features check `session.isGuest`.
 
 ## 4. How editing works (the one rule)
@@ -275,7 +278,7 @@ Add the kind to the `dialog` union in `editor/src/state/store.ts`, render it in 
 ```bash
 npm install                 # once
 node scripts/build.mjs      # or npm run build → dist/
-node --test tests/*.test.mjs          # all tests (76 in 1.3.1)
+node --test tests/*.test.mjs          # all tests (81 in 1.4.0)
 npx tsc -p tsconfig.offline.json      # type check (no network type packages needed)
 node scripts/check-i18n.mjs           # en/zh string parity
 node scripts/gen-api-docs.mjs         # regenerate docs/api/README.md after SDK changes

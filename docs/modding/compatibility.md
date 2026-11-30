@@ -45,6 +45,7 @@ Only the runtime entry (`runtime`), locales and declared assets are copied into 
 
 | API | Engine | Added |
 | --- | --- | --- |
+| 1.9.0 | 1.4.0 | Teams: `Project.team` (people, tasks, comments). Collaboration protocol 2: `CollabTransportFactory.create()` returns `call(token, action, body)` too, and `join` sends `protocol: 2`. Project format 9 |
 | 1.8.0 | 1.3.1 | Geometry nodes: `api.geometry.register` (`GeoNodeDef`, `GeoPortDef`, `GeoContext`, `GeoInstance`), `provides.geometry`, `Engine.geoNodes`. `LayerTypeDef.interactiveWhen`, `state` in the `pointer` context, prop types `textSteps` and `bones`. `Layer.deform` (bones: child elements of type `core.bone`) and `Layer.geometry`. Text box events `textbox.step` / `textbox.done`. Project format 8 |
 | 1.7.0 | 1.3.0 | Collaboration: `globalThis.vneCollab.registerCollabTransport` (`CollabTransportFactory`, `CollabOp`); see [the protocol](../collab/PROTOCOL.md). Project format 7 (saved as `project.vne.json` + `nodes/<id>.json`; one-file projects still open) |
 | 1.6.0 | 1.2.0 | Property types `motion` and `expression`, `PropDef.clock` (sampling a key also reports `<key>Since`), character rigs (`Character.rig`, `motions`, `expressions`, `defaultMotion`), `Layer.presetGroup`, the blocks `core.playMotion` / `core.setExpression`. Project format 6 |
@@ -55,4 +56,4 @@ Only the runtime entry (`runtime`), locales and declared assets are copied into 
 | 1.1.0 | 0.2.2 | Reporter and condition blocks (`shape: 'reporter' | 'boolean'`, `report()`), per-element blocks (`BlockDef.layerTypes`, `BlockArgDef.layerTypes`), `LayerTypeDef.hitTest`, scene sensing (`contains`, `touching`, `isVisible`, `bounds`, `timer`), `runtime.input` |
 | 1.0.0 | 0.1.0 | First public API |
 
-Additions are backwards compatible: modules written for `^1.0.0` keep working. A module that uses 1.1–1.8 features should declare the matching `"api"` range (`"^1.1.0"` … `"^1.8.0"`) so older editors refuse it with a clear message instead of failing.
+Additions are backwards compatible: modules written for `^1.0.0` keep working. A module that uses 1.1–1.9 features should declare the matching `"api"` range (`"^1.1.0"` … `"^1.9.0"`) so older editors refuse it with a clear message instead of failing.

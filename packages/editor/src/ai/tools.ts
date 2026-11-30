@@ -20,6 +20,8 @@ import { setParent, unlinkDeleted } from '../scene/sceneOps';
 import { applyScript } from '../story/ImportScript';
 import { TEXTBOX_KINDS } from '../scene/textboxKinds';
 import { GEO_PRESETS, BONE_LAYER, bonesOf, boneMatrices } from '@vne/runtime';
+import { teamOf, assigneesOf, TASK_STATUSES, HOST_PERSON } from '@vne/core';
+import { addComment as teamAddComment, setStatus as teamSetStatus, setNote as teamSetNote, setAssignees as teamSetAssignees, personName } from '../team/teamOps';
 import { sceneImage } from './snapshot';
 import { addGeneratedImage, errorText, generateImages, useAsBackground } from '../assets/ImageGen';
 import { parseScript } from '@vne/core';
@@ -598,6 +600,56 @@ const TOOLS: (McpTool & { run: Run })[] = [
         const l = layerOf(sceneNode(d, i.node_id).data, i.element_id);
         if (graph) l.geometry = graph; else delete l.geometry;
       });
+      return 'ok';
+    },
+  },
+  {
+    name: 'team_overview',
+    description: 'The team (1.4): people and roles, who is assigned to each chapter and scene, task status (todo, doing, review, done) and open comments. In a shared project, changes outside your role or assignments are refused.',
+    inputSchema: S.obj({ include_resolved: S.bool('Also list resolved comments') }),
+    run: (session, i) => {
+      const p = session.project;
+      const team = teamOf(p);
+      const name = (id: string) => personName(session, id);
+      return {
+        people: [{ id: HOST_PERSON, name: name(HOST_PERSON), role: 'owner' }, ...team.people.map((x) => ({ id: x.id, name: x.name, role: x.role, ...(x.role === 'custom' ? { perms: x.perms || [] } : {}) }))],
+        chapters: p.chapters.map((c) => ({ id: c.id, name: c.name, assignees: (team.tasks.find((t) => t.kind === 'chapter' && t.id === c.id)?.assignees || []).map(name) })),
+        scenes: Object.values(p.nodes).filter((n) => hasSceneData(n)).map((n) => {
+          const task = team.tasks.find((t) => t.kind === 'node' && t.id === n.id);
+          return { node_id: n.id, name: n.name, status: task?.status || 'todo', assignees: assigneesOf(p, n.id).map(name), ...(task?.note ? { note: task.note } : {}) };
+        }),
+        comments: team.comments.filter((c) => i.include_resolved || !c.resolved).map((c) => ({ id: c.id, on: c.target, author: c.author.name, text: c.text, resolved: !!c.resolved, replies: c.replies.map((r) => `${r.author.name}: ${r.text}`) })),
+      };
+    },
+  },
+  {
+    name: 'add_comment',
+    description: 'Leave a comment for the team on the project, a story node, an element or a dialogue line (give node_id, plus element_id or line_id). Comments are notes for people, not part of the game.',
+    inputSchema: S.obj({ text: S.str('The comment'), node_id: S.str('Story node'), element_id: S.str('Element in that scene'), line_id: S.str('Dialogue line in that scene') }, ['text']),
+    run: (session, i) => {
+      if (i.node_id && !session.project.nodes[i.node_id]) fail(`No node ${i.node_id}`);
+      const target = !i.node_id ? { kind: 'project' as const } : i.element_id ? { kind: 'layer' as const, nodeId: i.node_id, id: i.element_id } : i.line_id ? { kind: 'line' as const, nodeId: i.node_id, id: i.line_id } : { kind: 'node' as const, nodeId: i.node_id, id: i.node_id };
+      const id = teamAddComment(session, target, String(i.text || ''));
+      if (!id || !teamOf(session.project).comments.some((c) => c.id === id)) fail('The comment was not added (empty, or your role cannot comment).');
+      return { comment_id: id };
+    },
+  },
+  {
+    name: 'set_task',
+    description: `Set a scene's task status (${TASK_STATUSES.join(', ')}) and note, or who is assigned to a scene or chapter (assignees: names of team people, or "owner"; only the project owner may change assignments).`,
+    inputSchema: S.obj({ node_id: S.str('Scene (story node)'), chapter_id: S.str('Chapter (assignees only)'), status: { type: 'string', enum: TASK_STATUSES }, note: S.str('Task note'), assignees: S.arr(S.str('Name'), 'People to assign (replaces the list)') }),
+    run: (session, i) => {
+      const id = i.node_id || i.chapter_id || fail('Give node_id or chapter_id.');
+      const kind = i.node_id ? 'node' : 'chapter';
+      if (kind === 'node' && !session.project.nodes[id]) fail(`No node ${id}`);
+      if (kind === 'chapter' && !session.project.chapters.some((c) => c.id === id)) fail(`No chapter ${id}`);
+      if (Array.isArray(i.assignees)) {
+        const people = teamOf(session.project).people;
+        const ids = i.assignees.map((n: string) => (/^(owner|host)$/i.test(n) ? HOST_PERSON : people.find((p) => p.name.toLowerCase() === String(n).toLowerCase())?.id || fail(`No team person "${n}". People: ${people.map((p) => p.name).join(', ') || '(none)'}`)));
+        teamSetAssignees(session, id, kind, ids);
+      }
+      if (i.status && kind === 'node') teamSetStatus(session, id, i.status);
+      if (typeof i.note === 'string') teamSetNote(session, id, kind, i.note);
       return 'ok';
     },
   },

@@ -1,6 +1,6 @@
-# Collaboration protocol (version 1)
+# Collaboration protocol (version 2)
 
-This document describes how editors talk to a shared room. It is written for people who connect rooms across networks: tunnel and virtual-LAN tools, reverse proxies, or other clients. Editor version 1.3.0 speaks protocol version 1.
+This document describes how editors talk to a shared room. It is written for people who connect rooms across networks: tunnel and virtual-LAN tools, reverse proxies, or other clients. Editor version 1.4.0 speaks protocol version 2: version 1 plus roles, assignments, access requests and a change log. A 1.4 room refuses version 1 clients (1.3 editors), because they do not know the rules and would keep sending changes the room refuses.
 
 ## Overview
 
@@ -39,6 +39,9 @@ A successful reply is `{ "result": … }`. A failure has an HTTP status and the 
 | `auth` | 401 | Unknown token: not joined, or removed by the host |
 | `closed` | 410 | The room has closed |
 | `host-only` | 403 | The method is only for the person sharing |
+| `name` | 409 | The name belongs to a team person: join with their personal code, or pick another name |
+| `update` | 426 | The client speaks an older protocol (join without `"protocol": 2`) |
+| `denied` | 403 | A pushed change is not allowed for this member (see [Roles and assignments](#roles-and-assignments)); the body also has `detail` |
 
 CORS is open: `Access-Control-Allow-Origin: *`, and `OPTIONS` requests get 204. Access is controlled by tokens, not by origins.
 
@@ -47,7 +50,7 @@ CORS is open: `Access-Control-Allow-Origin: *`, and `OPTIONS` requests get 204. 
 This endpoint needs no token. A tool can use it to find out whether an address is a room. Reply (not wrapped in `result`):
 
 ```json
-{ "app": "visual-novel-editor", "protocol": 1, "version": "1.3.0", "room": { "name": "Like Human", "open": true } }
+{ "app": "visual-novel-editor", "protocol": 2, "version": "1.4.0", "room": { "name": "Like Human", "open": true } }
 ```
 
 ### `POST /collab/join`
@@ -55,17 +58,19 @@ This endpoint needs no token. A tool can use it to find out whether an address i
 Request:
 
 ```json
-{ "code": "7K2QXR", "name": "Ben", "kind": "desktop" }
+{ "code": "7K2QXR", "name": "Ben", "kind": "desktop", "protocol": 2 }
 ```
 
 - `kind` is `desktop` (an editor) or `browser`.
-- Codes are six characters from `A–Z` and `2–9` (no `I`, `O`, `0`, `1`). Case does not matter.
+- Codes are six characters from `A–Z` and `2–9` (no `I`, `O`, `0`, `1`); personal codes have seven. Case does not matter.
+- The code decides the role: the editor, writer and viewer codes give that role; a team person's personal code gives their name and role (`name` is then ignored).
 
 Result:
 
 ```json
 {
-  "token": "…", "member": { "id": "mem_…", "name": "Ben", "color": "#4fc3f7", "kind": "desktop", "joined": 0, "online": true, "presence": null },
+  "token": "…", "member": { "id": "mem_…", "name": "Ben", "color": "#4fc3f7", "kind": "desktop", "joined": 0, "online": true, "presence": null,
+    "role": "writer", "perms": ["dialogue", "comment", "tasks"], "personId": "per_…" },
   "seq": 42, "project": { "…": "the whole project" }, "members": [ … ], "presenceVersion": 7, "savedSeq": 40,
   "room": { "id": "uuid", "name": "Like Human" }
 }
@@ -84,6 +89,7 @@ Send one change:
 - The result is `{ "seq": 43 }`.
 - The room ignores a `cid` it has already applied from you and returns `{ "seq": …, "duplicate": true }`. Retrying after a lost reply is therefore safe.
 - Send a member's changes one at a time, in order.
+- A change the member may not make is refused as a whole with status 403, code `denied` and `detail` (`{ "reason": "perm" | "assigned" | "manage" | "author", "perm"?, "nodeId"?, "chapterId"?, "assignees"? }`). Drop it from your pending changes and rebuild your copy from the confirmed project plus the remaining pending changes.
 
 ### `POST /collab/poll`
 
@@ -100,6 +106,7 @@ The reply comes as soon as there are changes after `since`, or presence newer th
   "seq": 44, "savedSeq": 40, "presenceVersion": 8,
   "changes": [ { "seq": 43, "member": "mem_…", "cid": "chg_…", "label": "Move Mika", "ops": [ … ], "time": 1764300000000 } ],
   "members": [ … ],
+  "requests": [ … ],
   "closed": true
 }
 ```
@@ -108,7 +115,8 @@ The reply comes as soon as there are changes after `since`, or presence newer th
 | --- | --- |
 | `changes` | There are changes after `since`. Your own changes are included: use `cid` to tell which of your pending changes the room has numbered. |
 | `project` | The log no longer reaches back to `since` (it keeps the last 5000 changes). It is the whole project instead of `changes`: replace your copy and send your pending changes again. |
-| `members` | Presence changed after `pv`. Store the new `presenceVersion`. |
+| `members` | Presence changed after `pv`. Store the new `presenceVersion`. Members carry `role`, `perms` and `personId`. |
+| `requests` | Sent with `members`: access requests, all of them for the host and the member's own for everyone else. |
 | `closed` | The room has closed. |
 
 A member who has not polled for 40 seconds is shown as offline.
@@ -131,6 +139,19 @@ Writes the room's project to disk on the host's computer. The result is `{ "time
 ### `POST /collab/leave`
 
 Leave the room. The token stops working.
+
+### `POST /collab/request`, `/answer`, `/setRole`, `/bindPerson`, `/invites`, `/history`
+
+Methods added in protocol 2:
+
+| Method | Body | Who | Result |
+| --- | --- | --- | --- |
+| `request` | `{ "kind": "node" \| "chapter" \| "role", "target"?, "role"?, "message"? }` | any member | the request (`{ id, member, name, time, kind, target, role, message, status: "pending" }`) |
+| `answer` | `{ "id", "approve": true }` | host | the request with `status` `approved` or `denied`. Approving changes nothing by itself: the host's editor then assigns the scene or changes the role through a normal change |
+| `setRole` | `{ "memberId", "role": "editor" \| "writer" \| "viewer" \| "custom", "perms"? }` | host | the member, with the role for this session (team people follow `project.team.people`) |
+| `bindPerson` | `{ "memberId", "personId" }` | host | the member, now that team person |
+| `invites` | `{}` | host | `[{ "code", "role", "personId"?, "name"? }]`: the three role codes and one personal code per team person |
+| `history` | `{ "member"?, "limit"? }` | any member | `{ "events": [{ seq, member, name, color, label, time, nodes }], "people": [{ id, name, color, online }] }`, newest first |
 
 ### `POST /collab/api/<method>`
 
@@ -202,9 +223,18 @@ const remove = globalThis.vneCollab.registerCollabTransport({
 
 - Registered transports are tried before the built-in HTTP one.
 - A module can do this from its editor code (`editor` entry of its manifest).
-- The interface is typed as `CollabTransportFactory` in `sdk/types/index.d.ts`.
+- The interface is typed as `CollabTransportFactory` in `sdk/types/index.d.ts`. Since 1.4 a transport also has `call(token, action, body)` for the protocol 2 methods, and `join` sends `protocol: 2`.
 
 For most tools this is not needed: an `http://` or `https://` address that reaches the room is enough.
+
+## Roles and assignments
+
+The room checks every pushed change against the member's role and the project's team data before applying it. The same rules (`checkOps` in `packages/core/src/team.ts`) run in each editor before a change is made.
+
+- **Permissions** by path: `nodes/<id>` outside `data`, `edges` and `chapters` need `story`; scene data needs `scenes`, except dialogue layers' `props.lines` and choice layers' `props.text`, which need `dialogue`; `localization` needs `dialogue`; `assets` needs `assets`; `compositions`, `effectGraphs` and `behaviors` need `scenes`; other top-level keys need `data`.
+- **Roles:** editor has all seven permissions (`story`, `scenes`, `dialogue`, `assets`, `data`, `comment`, `tasks`); writer has `dialogue`, `comment`, `tasks`; viewer has none; custom has the listed ones. The host may do everything.
+- **Assignments:** `project.team.tasks` entries `{ id, kind: "node" | "chapter", assignees: [personId…], status?, note? }`. A node's own assignees win over its chapter's; an empty list means open. Content of an assigned node may only be changed by its assignees (members whose `personId` is listed; `"host"` stands for the host).
+- **Team data:** `team.people` and task `assignees` only by the host. Task `status` and `note` with the `tasks` permission, on the member's own or unassigned tasks. Comments (`team.comments`) with `comment`: new comments and replies must carry the member as `author` (`personId`, or `name` for members who are not team people); editing and deleting only by the author; `resolved` by anyone with `comment`.
 
 ## Security notes
 
