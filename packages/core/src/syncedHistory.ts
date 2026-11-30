@@ -16,6 +16,10 @@ export class SyncedHistory<T> extends History<T> {
   unsaved = false;
   /** Called for every change made here (not for changes from others). */
   onLocal: (ops: Op[], label: string) => void = () => {};
+  /** Checks a change before it is made (roles and assignments): returns why not, or null. */
+  check: (ops: Op[], before: T) => unknown = () => null;
+  /** Called when `check` refused a change (nothing was changed). */
+  onDenied: (why: unknown, label: string) => void = () => {};
   /** Called when an undo or redo could not restore everything (someone changed it since). */
   onSkipped: (n: number) => void = () => {};
 
@@ -31,6 +35,8 @@ export class SyncedHistory<T> extends History<T> {
     if (next === this.present) return;
     const fwd = diff(this.present, next);
     if (!fwd.length) { this.present = next; this.notify(); return; }
+    const why = this.check(fwd, this.present);
+    if (why) { this.onDenied(why, label); this.notify(); return; }
     const inv = diff(next, this.present);
     if (!opts.transient) {
       const last = this.undos[this.undos.length - 1];
@@ -58,6 +64,8 @@ export class SyncedHistory<T> extends History<T> {
     if (!step) return null;
     const before = this.present;
     const { ops, skipped } = undoOps(before, step.fwd, step.inv);
+    const why = ops.length ? this.check(ops, before) : null;
+    if (why) { from.push(step); this.onDenied(why, step.label); this.notify(); return null; }
     if (skipped) this.onSkipped(skipped);
     const after = applyOps(before, ops);
     to.push({ label: step.label, fwd: ops, inv: ops.length ? diff(after, before) : [], time: Date.now() });

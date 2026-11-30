@@ -6,9 +6,9 @@
  * replayed on top, so everyone ends up with the same project in the room's order.
  * Changes made while offline wait and are sent on reconnection.
  */
-import type { Op, Project } from '@vne/core';
-import { SyncedHistory, applyOps, newId, touchedPaths } from '@vne/core';
-import type { CollabTransport, Member, PollResult, Presence } from './transport';
+import type { Op, Project, Actor, Denial, RoleId, Perm } from '@vne/core';
+import { SyncedHistory, applyOps, newId, touchedPaths, checkOps, PERMS } from '@vne/core';
+import type { AccessRequest, CollabTransport, Invite, Member, PollResult, Presence, RoomHistory } from './transport';
 import { CollabError } from './transport';
 
 export type CollabStatus = 'online' | 'reconnecting' | 'closed' | 'removed';
@@ -33,6 +33,12 @@ export class CollabClient {
   private recentMine = new Map<string, number>();
   private lastNotice = 0;
   activity: Activity[] = [];
+  /** Access requests (all of them for the host; your own otherwise). */
+  requests: AccessRequest[] = [];
+  /** A change the room refused (roles and assignments): it has been taken back. */
+  onDenied: (d: Denial | null, label: string) => void = () => {};
+  /** A request was answered or a new one arrived (host). */
+  onRequest: (r: AccessRequest, isNew: boolean) => void = () => {};
   /** Changed by others while you were editing the same thing (shown as a notice). */
   onConflict: (who: Member, label: string) => void = () => {};
   onStatus: (s: CollabStatus) => void = () => {};
@@ -53,6 +59,9 @@ export class CollabClient {
     this.pv = init.presenceVersion;
     this.savedSeq = init.savedSeq;
     history.onLocal = (ops, label) => this.local(ops, label);
+    // Refuse changes this member may not make before they are made (the room checks again).
+    history.check = (ops, before) => checkOps(before as Project, ops, this.actor());
+    history.onDenied = (d, label) => this.onDenied(d as Denial, label);
     this.updateUnsaved();
   }
 
@@ -85,6 +94,17 @@ export class CollabClient {
           delay = 500;
         } catch (err) {
           next.sent = false;
+          if (err instanceof CollabError && err.status === 403 && err.code === 'denied') {
+            // Refused by the room: take this change back.
+            this.pending.splice(this.pending.indexOf(next), 1);
+            let local = this.confirmed;
+            for (const p of this.pending) local = applyOps(local, p.ops);
+            this.history.applyRemote(local);
+            this.updateUnsaved();
+            this.onDenied(err.detail || null, next.label);
+            this.onChange();
+            continue;
+          }
           if (this.fatal(err)) break;
           this.setStatus('reconnecting');
           await sleep(delay);
@@ -164,6 +184,15 @@ export class CollabClient {
       this.history.applyRemote(local);
     }
     if (r.members) { this.members = r.members; this.pv = r.presenceVersion; }
+    if (r.requests) {
+      const before = new Map(this.requests.map((x) => [x.id, x.status]));
+      for (const q of r.requests) {
+        const was = before.get(q.id);
+        if (was === undefined && this.role === 'host' && q.status === 'pending') this.onRequest(q, true);
+        else if (was && was !== q.status) this.onRequest(q, false);
+      }
+      this.requests = r.requests;
+    }
     else if (r.presenceVersion) this.pv = Math.max(this.pv, r.presenceVersion);
     this.savedSeq = r.savedSeq ?? this.savedSeq;
     this.updateUnsaved();
@@ -215,6 +244,32 @@ export class CollabClient {
   }
 
   get presence(): Presence { return this.presenceState; }
+
+  /* ------------------------------------------------------------ roles (1.4) */
+
+  /** This member as the room sees them now (the role can change while in the room). */
+  get self(): Member { return this.members.find((m) => m.id === this.me.id) || this.me; }
+
+  /** Rooms from before 1.4 have no roles: everyone may edit everything. */
+  get hasRoles(): boolean { return this.role === 'host' || this.self.role !== undefined; }
+
+  actor(): Actor {
+    const m = this.self;
+    if (this.role === 'host' || m.role === 'host') return { host: true, perms: [...PERMS], personId: 'host', name: m.name };
+    if (m.role === undefined) return { host: false, perms: [...PERMS], personId: null, name: m.name };
+    return { host: false, perms: m.perms || [], personId: m.personId || null, name: m.name };
+  }
+
+  can(perm: Perm): boolean { return this.actor().perms.includes(perm); }
+
+  request(kind: 'node' | 'chapter' | 'role', target: string | null, message = '', role: RoleId | null = null): Promise<AccessRequest> {
+    return this.transport.call<AccessRequest>(this.token, 'request', { kind, target, message, role });
+  }
+  answer(id: string, approve: boolean): Promise<AccessRequest> { return this.transport.call(this.token, 'answer', { id, approve }); }
+  setRole(memberId: string, role: RoleId, perms?: Perm[]): Promise<Member> { return this.transport.call(this.token, 'setRole', { memberId, role, perms }); }
+  bindPerson(memberId: string, personId: string | null): Promise<Member> { return this.transport.call(this.token, 'bindPerson', { memberId, personId }); }
+  invites(): Promise<Invite[]> { return this.transport.call(this.token, 'invites', {}); }
+  roomHistory(opts: { member?: string | null; limit?: number } = {}): Promise<RoomHistory> { return this.transport.call(this.token, 'history', opts); }
 
   /** Other people in the room right now. */
   others(): Member[] { return this.members.filter((m) => m.id !== this.me.id && m.online); }

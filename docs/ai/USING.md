@@ -2,7 +2,7 @@
 
 > **中文说明：**本文写给要用这个软件制作作品的 AI（也适合人快速上手）。读完后应能独立完成：搭建剧情流程图、编排场景画面、写对白和选项、做动画、加音乐/音效/配音、做交互、翻译和导出。要修改程序本身，请看 [DEVELOPING.md](DEVELOPING.md)。
 
-This document describes Visual Novel Editor **1.3.1**. It tells an AI agent (or a new user) how to make a visual novel with the editor: the story graph, scenes and visuals, dialogue and choices, animation, sound, interactions, translations, testing and export. Each section gives the quickest way first, then the details.
+This document describes Visual Novel Editor **1.4.0**. It tells an AI agent (or a new user) how to make a visual novel with the editor: the story graph, scenes and visuals, dialogue and choices, animation, sound, interactions, translations, testing and export. Each section gives the quickest way first, then the details.
 
 How you can operate the editor:
 
@@ -298,6 +298,11 @@ When [Mika] is clicked
   - Ctrl/⌘+S saves on the host's computer.
   - Export, modules and the preset library are host-only; the AI assistant is not available in browsers.
 - **Across networks.** Use a virtual LAN or a tunnel and set its address as the public address. The protocol is in `docs/collab/PROTOCOL.md`.
+- **Team (1.4).** The board icon in the top bar opens **Team** (Board, Comments, People, Changes):
+  - **Roles:** owner (the person sharing: everything, and the only one managing the team), editor (everything else), writer (dialogue, choice texts, translations, comments, task status), viewer (nothing), custom (ticked permissions: story graph, scene content, dialogue, assets, characters & settings, comments, task status). Refused changes show a message; the room checks again.
+  - **Invitations:** team people (People tab) get personal codes (their name and role); editor / writer / viewer codes are for anyone else. The Share dialog's code is the editor code.
+  - **Assignments:** right-click a scene → *Assign to*; chapters on the Board tab. Assigned scenes are read-only for others (lock, banner, *Request edit access*, approved by the owner).
+  - **Board:** scenes by status (to do, in progress, in review, done); drag to change. **Comments:** right-click a node, an element or a line's ⋯ menu → *Add comment*; reply, resolve. **Changes:** who changed what, by person.
 
 ## 11. Translations, testing, export
 
@@ -329,6 +334,7 @@ The assistant (✦ AI, Ctrl/⌘+J; set a Claude or OpenAI-compatible key in *Set
 | `import_script` | Create many scenes from the script format (§4) |
 | `add_character`, `add_dialogue_lines`, `edit_dialogue_line`, `add_choice` | Characters, lines, choices |
 | `add_element`, `set_element_props`, `delete_elements`, `set_element_parent` | Elements |
+| `team_overview`, `add_comment`, `set_task` | The team (people, roles, assignments, status, comments); comments on the project, a node, an element or a line; a scene's status and note, or who is assigned to a scene or chapter (names, or `owner`) |
 | `add_text_box` | A ready-made text box (adv, nvl, bubble, thought, shout, caption, chat, note, ribbon, toast, basic) with optional steps: strings or `{ text, speaker, color, effect, speed, image: { asset, side }, event, sound }` |
 | `add_bones` | Bones on any visible element (`{ name, x, y, rotation, length, parent }`, parents first), bound by default; then animate the bones with `set_element_props` / `add_keyframes` |
 | `set_geometry_nodes` | Geometry nodes from a preset (`float`, `ring`, `gridWave`, `jelly`, `flag`, `swirl`) or a full `{ nodes, edges }` graph of `geo.*` nodes; `remove: true` deletes them |
@@ -352,7 +358,7 @@ Tips for agents:
 Prefer the editor, scripts or the assistant. If you must write JSON:
 
 - **Layout (format 7 and later):** `project.vne.json` has everything except the story nodes and has `"nodeFiles": "nodes"`. Each node is `nodes/<id>.json`, the file name being the node id, and personal view state is in `.vne/editor.json`. A one-file project (with `nodes` inline) also opens; saving converts it.
-- **Format:** `format: "vne.project"`, `formatVersion: 8`. Close the project in the editor first, and keep a backup. The editor also keeps backups in `.vne/`.
+- **Format:** `format: "vne.project"`, `formatVersion: 9`. Close the project in the editor first, and keep a backup. The editor also keeps backups in `.vne/`.
 - **Ids:** unique strings, conventionally prefixed (`nod_`, `lyr_`, `chr_`, `ast_`, `cmp_`, `trk_`…). Never reuse an id. Translations, connections and scripts point at ids.
 - **Edges:** `{ id, from: { node, port }, to: { node, port } }`. A scene's outputs are `next`, or `c:<choiceLayerId>` per choice. Most inputs are `in`.
 - **Scenes:**
@@ -365,6 +371,7 @@ Prefer the editor, scripts or the assistant. If you must write JSON:
 - **Text box steps** (`core.textbox`): `props.steps: [{ id, text, speaker?, color?, effect?, speed?, image?: { assetId | null, side?: 'left'|'right' }, event?, sound? }]`, `props.step` (0-based, animatable), `advance` (`click`|`auto`|`none`), `autoDelay`, `stepMode` (`replace`|`append`), `endAction` (`stay`|`hide`|`loop`), `stepEffect`, `typeSpeed`, `imageMode` (`inside`|`outside`), `imageHeight`, `showNext`.
 - **Bones:** layers `{ type: 'core.bone', parentId: <element or parent bone>, props: { x, y, rotation, scaleX, scaleY, length, boneColor } }`. A root bone's x/y are in the element's own box (0..width, 0..height, y down); a child's are in its parent bone's space (x = parent length is the tip). The element has `deform: { bind: { <boneId>: [a, b, c, d, e, f] }, grid, falloff, pad, showMesh }`: `bind` holds each bone's matrix in the element's box at bind time (the editor computes it; prefer the *Bind bones* command or the `add_bones` tool).
 - **Geometry nodes:** `layer.geometry: { nodes: [{ id, type: 'geo.…', x, y, values }], edges: [{ id, from: { node, port }, to: { node, port } }] }`. Sinks (`geo.output`, `geo.move`, `geo.bone`, `geo.drive`) run without being connected.
+- **Team** (`project.team`, editor only): `people: [{ id, name, role: editor|writer|viewer|custom, perms? }]`, `tasks: [{ id: nodeOrChapterId, kind: node|chapter, assignees: [personId | 'host'], status?: todo|doing|review|done, note? }]`, `comments: [{ id, target: { kind: project|node|layer|line, nodeId?, id? }, author: { name, personId? }, text, time, resolved?, replies: [] }]`.
 - **Assets** must exist under `assets/` and be listed in `project.assets` with `kind` and a relative `path`.
 - **Validate** by opening the project: the editor migrates older formats, and the problems list reports broken references.
 

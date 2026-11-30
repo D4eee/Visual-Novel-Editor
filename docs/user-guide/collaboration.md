@@ -23,7 +23,7 @@ From the same dialog you can:
 - **From the editor.** On the start screen, click **Join a room**. It is also in the **+** menu next to the project tabs and in the command palette. Enter the address (for example `192.168.1.20:5280`, or paste the whole invitation link), the room code and your name.
 - **From a web browser.** Open the address, or the link with `#code=…`. Enter your name and the code. Nothing needs to be installed.
 
-People who join can edit everything: the story graph, scenes, dialogue, animation, interactions, characters, translations. Images and sounds they import are copied to the sharing computer.
+What people who join can change depends on their **role** and on **assignments** (see [Roles, assignments and comments](#roles-assignments-and-comments-14)); with the editor code they can edit everything. Images and sounds they import are copied to the sharing computer. Joining a room needs version 1.4 or later of the editor.
 
 Only the person sharing can:
 - export games;
@@ -42,6 +42,45 @@ In a browser, the AI assistant is not available. Editors that join ask before ru
 - **Undo.** Ctrl/⌘+Z takes back **your own** changes only. If someone changed the same value after you, that part is left alone, and you are told.
 - **History.** The History panel (🕘) lists your steps and, below them, **Team activity**: what the others did.
 - **Connection.** If the connection drops, the dot in the top bar turns yellow. Keep working: your changes are sent when the connection is back.
+
+## Roles, assignments and comments (1.4)
+
+Open the **Team** window from the board icon in the top bar (or the command palette: *Team*). It has four tabs; the board and comments also work without sharing, as notes for yourself.
+
+### Roles
+
+| Role | Can change |
+| --- | --- |
+| **Owner** | Everything; the only one who manages the team and assignments (the person sharing) |
+| **Editor** | Story graph, scene content, dialogue, assets, characters & settings, comments, task status |
+| **Writer** | Dialogue lines, choice texts and translations; comments; task status |
+| **Viewer** | Nothing: looks, previews and follows along |
+| **Custom** | Exactly the parts you tick: story graph, scene content, dialogue, assets, characters & settings, comments, task status |
+
+Everyone keeps seeing the whole project. A change someone's role does not allow is refused with a short message, and the room checks every change again, so an edited copy of the editor cannot get around it.
+
+### Invitations
+
+- **People** tab → **Team**: add the people you work with and give each a role. While the project is shared, each of them has a **personal code**: whoever joins with it gets that name and role, and work can be assigned to them. Changing their role takes effect at once.
+- **Codes by role**: an editor code (the one in the Share dialog), a writer code and a viewer code, for people who are not on the team. **Guests in the room** shows who joined with them: change a guest's role for this session, or **Add to team**.
+- Names of team people are reserved: someone joining with a shared code cannot take them.
+- **New code** in the Share dialog replaces every code, personal ones included.
+
+### Assignments
+
+Right-click a scene in the story graph → **Assign to** to give it to one or more people, or assign a whole chapter in the **Board** tab under *Chapters* (scenes with their own assignment keep it). Only the assigned people and the owner can change an assigned scene; others see it with a lock and a banner, and can click **Request edit access**. The owner gets the request (a notice and the **People** tab) and approves or denies it: approving assigns the scene to the person (adding them to the team if needed). People can also **Ask for more access** for a different role. Unassigned scenes are open to everyone whose role allows the change.
+
+### Board
+
+The **Board** tab shows every scene by status: *To do*, *In progress*, *In review*, *Done*. Drag a card to change its status (your own or unassigned scenes; the owner can move all), filter by chapter or person, and double-click a card to open the scene. The status, assignees, open comments and a lock also show on story graph nodes.
+
+### Comments
+
+Right-click a story node, an element (on the canvas or in the layers list) or a dialogue line (its **⋯** menu) → **Add comment**, or use the comment button in a scene's header. Comments can be replied to and resolved; authors (and the owner) can delete their own. The **Comments** tab lists them by scene, open or resolved, and clicking one goes to what it is about. Comments, the team and assignments are saved with the project and are left out of exported games.
+
+### Changes
+
+The **Changes** tab lists every change made in the room, newest first, with who made it and which scenes it touched. Pick a person to see only their changes.
 
 ## Networks
 

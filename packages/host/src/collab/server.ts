@@ -110,7 +110,7 @@ export class CollabServer {
         send(res, 200, { result: await this.api(p.slice('/collab/'.length), body || {}, token, req) });
       } catch (err: any) {
         const status = err instanceof RoomError ? err.status : 400;
-        send(res, status, { error: String(err?.message || err), code: err instanceof RoomError ? err.code : 'error' });
+        send(res, status, { error: String(err?.message || err), code: err instanceof RoomError ? err.code : 'error', ...(err instanceof RoomError && err.detail ? { detail: err.detail } : {}) });
       }
       return;
     }
@@ -142,12 +142,10 @@ export class CollabServer {
   private async api(name: string, body: any, token: string, req: http.IncomingMessage): Promise<unknown> {
     const room = this.room;
     switch (name) {
-      case 'join': return room.join({ code: body.code, name: body.name, kind: body.kind === 'browser' ? 'browser' : 'desktop' }, req.socket.remoteAddress || 'unknown');
-      case 'push': return room.push(token, body);
-      case 'poll': return room.poll(token, Number(body.since) || 0, Number(body.pv) || 0, Math.min(Number(body.wait ?? 25_000), 30_000));
-      case 'presence': room.presence(token, body.presence || {}); return true;
-      case 'leave': room.leave(token); return true;
-      case 'save': room.member(token); return room.save();
+      case 'join': return room.join({ code: body.code, name: body.name, kind: body.kind === 'browser' ? 'browser' : 'desktop', protocol: Number(body.protocol) || 1 }, req.socket.remoteAddress || 'unknown');
+      case 'push': case 'poll': case 'presence': case 'leave': case 'save':
+      case 'request': case 'answer': case 'setRole': case 'bindPerson': case 'invites': case 'history':
+        return room.call(name, token, body);
     }
     if (!name.startsWith('api/')) throw new RoomError(`Unknown method ${name}`, 404);
     const method = name.slice(4);

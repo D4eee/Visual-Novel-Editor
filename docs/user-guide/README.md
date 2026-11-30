@@ -13,7 +13,7 @@ Start with the [getting-started tutorial](getting-started.md), then explore the 
 | Plan | [Importing a script](script-import.md) | Write scenes, dialogue and choices as plain text and import them |
 | Compose | [Scenes and layers](scenes.md) | Layout, dialogue, characters, choices, and scene presets |
 | Bring to life | [Characters](characters.md) | Skeletons, motions, expressions, Spine import, and the character library |
-| Work together | [Working together](collaboration.md) | Share a project, join from an editor or a browser, networks, Git-friendly files |
+| Work together | [Working together](collaboration.md) | Share a project, join from an editor or a browser, roles and assignments, task board, comments, networks, Git-friendly files |
 | Animate | [Animation](animation.md) | The After Effects-style timeline: layer bars, keyframes, graph editor, parent links, motion paths, markers, waveforms, expressions, and precomposing |
 | Style | [Effects](effects.md) | Procedural effect graphs, presets, and shaders |
 | Bend and copy | [Bones and geometry nodes](geometry.md) | Bend any element with bones; move, copy and bend it with node math |

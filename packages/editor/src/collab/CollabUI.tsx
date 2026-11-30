@@ -13,6 +13,8 @@ import { SyncedHistory } from '@vne/core';
 import { guestPage, hostInfo } from '../host';
 import type { Member } from './transport';
 import { CollabError, HttpTransport, transportFor } from './transport';
+import { denialMessage, requestAccess } from '../team/teamOps';
+import { requestSubject, requestText } from '../team/TeamWindow';
 
 const NAME_KEY = 'vne.collab.name';
 const ADDR_KEY = 'vne.collab.lastAddress';
@@ -93,6 +95,17 @@ export function useCollabNotices(session: ProjectSession | null): void {
       else if (s === 'removed') store.toast(t('collab.removed'), 'error');
     };
     if (session!.history instanceof SyncedHistory) session!.history.onSkipped = (n: number) => store.toast(t('collab.undoSkipped', { n }), 'info');
+    // Roles and assignments (1.4): a refused change, and access requests and their answers.
+    let lastDenied = 0;
+    c.onDenied = (d) => {
+      if (Date.now() - lastDenied < 1500) return;
+      lastDenied = Date.now();
+      store.toast(denialMessage(session!, d), 'error', d?.reason === 'assigned' && d.nodeId ? { label: t('team.requestAccess'), run: () => requestAccess(session!, 'node', d.nodeId!) } : undefined);
+    };
+    c.onRequest = (r, isNew) => {
+      if (isNew) store.toast(t('team.newRequest', { name: r.name, what: requestText(session!, r) }), 'info', { label: t('team.review'), run: () => store.open({ kind: 'team', tab: 'people' }) });
+      else if (r.member === c.me.id) store.toast(t(r.status === 'approved' ? 'team.requestApproved' : 'team.requestDenied', { what: requestSubject(session!, r) }), r.status === 'approved' ? 'success' : 'info');
+    };
   }, [session, session?.collab]);
 }
 
@@ -168,11 +181,16 @@ export function ShareDialog({ session, onClose }: { session: ProjectSession; onC
       footer={<><Button kind="danger" icon="stop" onClick={stop}>{t('collab.stop')}</Button><span className="grow" /><Button kind="primary" onClick={onClose}>{t('common.done')}</Button></>}>
       <div className="collab-code">
         <div>
-          <div className="row-label">{t('collab.code')}</div>
+          <div className="row-label">{t('collab.codeEditor')}</div>
           <div className="code-big mono">{code || '…'}</div>
         </div>
         <div className="grow" />
         <Button small icon="copy" onClick={() => copy(invite)} disabled={!invite}>{t('collab.copyInvite')}</Button>
+      </div>
+      <div className="collab-roles-note">
+        <Icon name="userCog" size={14} />
+        <span className="grow small">{t('collab.rolesNote')}</span>
+        <Button small icon="users" onClick={() => store.open({ kind: 'team', tab: 'people' })}>{t('collab.rolesButton')}</Button>
       </div>
       <div className="row-label">{t('collab.addresses')}</div>
       <p className="muted small">{t('collab.addressesHint')}</p>
@@ -192,7 +210,7 @@ export function ShareDialog({ session, onClose }: { session: ProjectSession; onC
           <div key={m.id} className={cx('collab-member', !m.online && 'offline')}>
             <Avatar m={m} />
             <span className="grow">{m.name}{m.id === c.me.id ? ` (${t('collab.you')})` : ''}</span>
-            <span className="muted small">{m.kind === 'host' ? t('collab.kind.host') : m.kind === 'browser' ? t('collab.kind.browser') : t('collab.kind.desktop')}{m.online ? '' : ` · ${t('collab.offline')}`}</span>
+            <span className="muted small">{m.kind === 'host' ? t('collab.kind.host') : `${t(`role.${m.role === 'host' ? 'editor' : m.role || 'editor'}`)} · ${m.kind === 'browser' ? t('collab.kind.browser') : t('collab.kind.desktop')}`}{m.online ? '' : ` · ${t('collab.offline')}`}</span>
             {m.kind !== 'host' && <IconButton icon="close" size={13} title={t('collab.removeMember')} onClick={async () => {
               if (!(await store.confirm(t('collab.removeTitle'), t('collab.removeText', { name: m.name }), t('collab.removeMember'), true))) return;
               const { call } = await import('../host'); await call('collab.remove', { memberId: m.id }); refresh();
@@ -264,6 +282,8 @@ function joinError(err: any, t: (k: string, p?: any) => string): string {
     if (err.code === 'locked') return t('collab.err.locked');
     if (err.code === 'closed') return t('collab.roomClosed');
     if (err.code === 'network') return t('collab.err.network');
+    if (err.code === 'name') return t('collab.err.name');
+    if (err.code === 'update') return t('collab.err.update');
   }
   return t('collab.err.other', { error: err?.message || String(err) });
 }

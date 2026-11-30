@@ -19,6 +19,7 @@ import { SettingsWindow } from './settings/SettingsWindow';
 import { TourHost } from './ui/Tour';
 import { CharacterStudioHost } from './character/CharacterStudio';
 import { CollabButton, GuestStart, JoinDialog, ShareDialog, useCollabNotices } from './collab/CollabUI';
+import { TeamWindow, TeamButton } from './team/TeamWindow';
 import { guestPage } from './host';
 import { TranslationsDialog } from './l10n/TranslationsDialog';
 import { ImportScriptDialog } from './story/ImportScript';
@@ -116,6 +117,7 @@ export function App() {
       {st.dialog?.kind === 'settings' && <SettingsWindow session={s || null} tab={st.dialog.tab} onClose={() => st.open(null)} />}
       {st.dialog?.kind === 'modules' && s && <ModuleManager session={s} onClose={() => st.open(null)} />}
       {st.dialog?.kind === 'share' && s && <ShareDialog session={s} onClose={() => st.open(null)} />}
+      {st.dialog?.kind === 'team' && s && <TeamWindow session={s} tab={st.dialog.tab} target={st.dialog.target} nodeId={st.dialog.nodeId} onClose={() => st.open(null)} />}
       {st.dialog?.kind === 'join' && <JoinDialog initial={st.dialog} onClose={() => st.open(null)} />}
       {s?.collab && s.collab.role === 'guest' && !guestPage && (s.collab.status === 'closed' || s.collab.status === 'removed') && (
         <div className="collab-ended" role="alert">
@@ -191,6 +193,7 @@ function SessionActions({ session }: { session: ProjectSession }) {
   return (
     <div className="session-actions">
       <CollabButton session={session} />
+      <TeamButton session={session} />
       <IconButton icon="undo" title={h.undoLabel ? `${t('history.undo')}: ${h.undoLabel} (${shortcut('Mod+Z')})` : t('history.nothingUndo')} disabled={!h.canUndo} onClick={() => h.undo()} />
       <IconButton icon="redo" title={h.redoLabel ? `${t('history.redo')}: ${h.redoLabel} (${shortcut('Mod+Shift+Z')})` : t('history.nothingRedo')} disabled={!h.canRedo} onClick={() => h.redo()} />
       <IconButton icon="clock" title={`${t('history.panel')} (${shortcut('Mod+Shift+H')})`} disabled={!h.canUndo && !h.canRedo && !session.collab} onClick={() => store.open({ kind: 'history' })} />
