@@ -1,9 +1,10 @@
 import { NodePresence } from '../collab/CollabUI';
 import { NodeTeamBadges } from '../team/TeamWindow';
+import { PassageCard, useHints } from '../manuscript/MsHints';
 import { nodeTeamItems } from '../team/teamOps';
 import { useEffect, useMemo, useRef, useCallback } from 'react';
 import type { StoryNode, SceneData, JumpData, Project } from '@vne/core';
-import { createNode, connect, canConnect, deleteNodes, copyNodes, pasteNodes, nodePorts, isFlowPort, typesCompatible, jumpOutsFor, nodesInChapter, createSceneData, nextSceneNumber } from '@vne/core';
+import { passageForNode, createNode, connect, canConnect, deleteNodes, copyNodes, pasteNodes, nodePorts, isFlowPort, typesCompatible, jumpOutsFor, nodesInChapter, createSceneData, nextSceneNumber } from '@vne/core';
 import { GraphCanvas, fitView, View, GPort } from '../graph/GraphCanvas';
 import { toGNode, toGEdges, NODE_WIDTH } from './nodeModel';
 import type { ProjectSession } from '../state/session';
@@ -32,6 +33,7 @@ export function nodeCreationItems(session: ProjectSession, t: (k: string, p?: an
 
 export function StoryGraph({ session }: { session: ProjectSession }) {
   useSession(session);
+  const hints = useHints(session);
   const t = useT();
   const project = session.project;
   const engine = session.engine;
@@ -73,8 +75,10 @@ export function StoryGraph({ session }: { session: ProjectSession }) {
     });
     // Who else has this node open (collaboration).
     g.headerExtra = <>{session.collab && <NodePresence session={session} nodeId={n.id} />}<NodeTeamBadges session={session} nodeId={n.id} /></>;
+    // Linked manuscript passage: shown when the pointer rests on the node.
+    if (hints && passageForNode(project, n.id).length) g.hover = () => <PassageCard session={session} nodeId={n.id} />;
     return g;
-  }), [shownNodes, project, engine, t, session.issues, offsets, shownIds, session.collab, session.collab?.members, session.collab?.status]);
+  }), [shownNodes, project, engine, t, session.issues, offsets, shownIds, session.collab, session.collab?.members, session.collab?.status, hints]);
   const gedges = useMemo(() => toGEdges(engine, project, shownIds), [engine, project, shownIds]);
 
   const setView = useCallback((v: View) => {

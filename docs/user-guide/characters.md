@@ -66,6 +66,16 @@ An expression changes how parts look:
 
 Expressions combine with motions: a character can wave while it is angry.
 
+### Face: lip sync and blinking (1.5)
+
+At the bottom of the **Expressions** tab, **Face: lip sync and blinking**:
+
+- **Lip sync while this character's voice plays:** the mouth follows the loudness of the line's recording. **Also move the mouth while text types** does it for lines without a voice.
+- **Blink:** the eyes close for a moment about every few seconds.
+- **With a skeleton**, choose the mouth (or eyes) part and the image it switches to. **Without one**, pair each portrait with its open-mouth (or closed-eyes) portrait.
+
+See [Voice acting and the Extras menu](voice-and-extras.md#lip-sync-and-blinking).
+
 ## Import
 
 - **Spine:** export JSON with a texture atlas from Spine 3.8 or 4.x. Then choose the `.json`, the `.atlas` and every page image together.

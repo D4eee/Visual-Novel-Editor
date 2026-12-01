@@ -8,7 +8,7 @@ import { useSession, useT } from '../state/store';
 import { Button, IconButton, Tabs, Select, cx, TextInput } from '../ui/controls';
 import { Icon } from '../ui/Icon';
 
-type Scope = 'scene' | 'chapter' | 'game';
+type Scope = 'scene' | 'chapter' | 'game' | 'title';
 
 interface LogEntry { id: string; time: number; text: string; kind: 'node' | 'event' | 'error' | 'warning' | 'log' | 'var' }
 
@@ -37,7 +37,7 @@ export function PreviewPanel({ session }: { session: ProjectSession }) {
 
   const project = session.project;
   const resolveStart = (): string | null => {
-    if (scope === 'game') return startNode(project)?.id || null;
+    if (scope === 'game' || scope === 'title') return startNode(project)?.id || null;
     if (scope === 'chapter') {
       const cid = (p.nodeId && project.nodes[p.nodeId]?.chapterId) || session.ui.chapterId;
       return chapterEntry(project, cid)?.id || null;
@@ -87,6 +87,9 @@ export function PreviewPanel({ session }: { session: ProjectSession }) {
         locale: session.ui.previewLocale ? undefined : session.i18n.locale,
         storyLocale: session.ui.previewLocale || snapshot.localization?.source || undefined,
         storageKey: `preview-${snapshot.id}`,
+        // "From the title screen": like the exported game, with the Extras menu fully unlocked.
+        titleScreen: scope === 'title',
+        unlockAll: scope === 'title',
         resolveAssetUrl: (a: Asset) => session.assetUrl(a),
       });
       rtRef.current = rt;
@@ -118,7 +121,7 @@ export function PreviewPanel({ session }: { session: ProjectSession }) {
       <div className="preview-bar">
         <Icon name="play" size={15} />
         <b>{t('preview.title')}</b>
-        <Select value={scope} onChange={(v) => setScope(v as Scope)} options={[{ value: 'scene', label: t('preview.scope.scene') }, { value: 'chapter', label: t('preview.scope.chapter') }, { value: 'game', label: t('preview.scope.game') }]} title={t('preview.scope')} />
+        <Select value={scope} onChange={(v) => setScope(v as Scope)} options={[{ value: 'scene', label: t('preview.scope.scene') }, { value: 'chapter', label: t('preview.scope.chapter') }, { value: 'game', label: t('preview.scope.game') }, { value: 'title', label: t('preview.scope.title') }]} title={t('preview.scope')} />
         <Button small icon="refresh" onClick={() => setRun((x) => x + 1)} title={t('preview.restartHint')}>{t('preview.restart')}</Button>
         {current && <button type="button" className="current-node" onClick={() => { session.focusNode(current.id); }} title={t('graph.reveal')}><span className={cx('live-dot', running && 'on')} />{current.name}</button>}
         <div className="grow" />

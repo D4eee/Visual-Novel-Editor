@@ -70,7 +70,7 @@ Result:
 ```json
 {
   "token": "…", "member": { "id": "mem_…", "name": "Ben", "color": "#4fc3f7", "kind": "desktop", "joined": 0, "online": true, "presence": null,
-    "role": "writer", "perms": ["dialogue", "comment", "tasks"], "personId": "per_…" },
+    "role": "writer", "perms": ["dialogue", "manuscript", "comment", "tasks"], "personId": "per_…" },
   "seq": 42, "project": { "…": "the whole project" }, "members": [ … ], "presenceVersion": 7, "savedSeq": 40,
   "room": { "id": "uuid", "name": "Like Human" }
 }
@@ -231,8 +231,8 @@ For most tools this is not needed: an `http://` or `https://` address that reach
 
 The room checks every pushed change against the member's role and the project's team data before applying it. The same rules (`checkOps` in `packages/core/src/team.ts`) run in each editor before a change is made.
 
-- **Permissions** by path: `nodes/<id>` outside `data`, `edges` and `chapters` need `story`; scene data needs `scenes`, except dialogue layers' `props.lines` and choice layers' `props.text`, which need `dialogue`; `localization` needs `dialogue`; `assets` needs `assets`; `compositions`, `effectGraphs` and `behaviors` need `scenes`; other top-level keys need `data`.
-- **Roles:** editor has all seven permissions (`story`, `scenes`, `dialogue`, `assets`, `data`, `comment`, `tasks`); writer has `dialogue`, `comment`, `tasks`; viewer has none; custom has the listed ones. The host may do everything.
+- **Permissions** by path: `nodes/<id>` outside `data`, `edges` and `chapters` need `story`; scene data needs `scenes`, except dialogue layers' `props.lines` and choice layers' `props.text`, which need `dialogue`; `localization` needs `dialogue`; `assets` needs `assets`; `compositions`, `effectGraphs` and `behaviors` need `scenes`; `manuscript` needs `manuscript` (1.5; blocks under a chapter heading linked to a chapter follow that chapter's assignment); other top-level keys need `data`.
+- **Roles:** editor has all eight permissions (`story`, `scenes`, `dialogue`, `manuscript`, `assets`, `data`, `comment`, `tasks`; `manuscript` since 1.5); writer has `dialogue`, `manuscript`, `comment`, `tasks`; viewer has none; custom has the listed ones. The host may do everything.
 - **Assignments:** `project.team.tasks` entries `{ id, kind: "node" | "chapter", assignees: [personId…], status?, note? }`. A node's own assignees win over its chapter's; an empty list means open. Content of an assigned node may only be changed by its assignees (members whose `personId` is listed; `"host"` stands for the host).
 - **Team data:** `team.people` and task `assignees` only by the host. Task `status` and `note` with the `tasks` permission, on the member's own or unassigned tasks. Comments (`team.comments`) with `comment`: new comments and replies must carry the member as `author` (`personId`, or `name` for members who are not team people); editing and deleting only by the author; `resolved` by anyone with `comment`.
 

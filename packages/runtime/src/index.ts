@@ -46,3 +46,5 @@ export { TRANSFORM_PROPS, portraitAsset, regionPoints, regionContains, regionPat
 export * from './globals';
 export { varNameFn } from './builtins/nodes';
 export { runtimeStrings } from './strings';
+export { Faces, facePortrait, loudness } from './face';
+export { Unlocks, sceneLinks } from './unlocks';

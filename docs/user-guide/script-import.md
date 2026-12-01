@@ -2,6 +2,8 @@
 
 Write the story as plain text — in any editor, on your phone, or by pasting from a document — and import it: the editor creates the scenes, dialogue, choices and connections for you.
 
+To keep the whole script in the project and see which sentence became which line, write it in the [manuscript](manuscript.md) instead (1.5): it uses this same format and makes linked scenes from it.
+
 Open it from the story graph: the **📄** button in the graph's toolbar, or **Import a script** on an empty chapter. Paste or type on the left (or **Open a text file**); the right side shows what will be made and warns about anything it cannot connect. **Show an example** fills in a short sample.
 
 ## The format

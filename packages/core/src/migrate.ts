@@ -77,6 +77,11 @@ export const migrations: { from: number; describe: string; run(p: any): void }[]
     describe: 'Format 9: team data (Project.team: people and roles, assignments and task status, comments).',
     run() { /* fillDefaults adds an empty team */ },
   },
+  {
+    from: 9,
+    describe: 'Format 10: the manuscript (Project.manuscript), Extras menu settings, lip sync and blinking, voice file names. Nothing to convert.',
+    run() { /* new optional fields only; fillDefaults adds an empty manuscript */ },
+  },
 ];
 
 export class ProjectFormatError extends Error {
@@ -135,6 +140,7 @@ export function fillDefaults(p: any): void {
   for (const k of ['people', 'tasks', 'comments']) if (!Array.isArray(p.team[k])) p.team[k] = [];
   for (const c of p.team.comments) if (!Array.isArray(c.replies)) c.replies = [];
   for (const t of p.team.tasks) if (!Array.isArray(t.assignees)) t.assignees = [];
+  if (!p.manuscript || typeof p.manuscript !== 'object' || !Array.isArray(p.manuscript.blocks)) p.manuscript = { blocks: [] };
   ensureGlobalNode(p);
   for (const n of Object.values<any>(p.nodes)) {
     if (!Array.isArray(n.modules)) n.modules = [];

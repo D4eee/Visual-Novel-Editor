@@ -2,7 +2,7 @@
 
 > **中文说明：**本文写给要用这个软件制作作品的 AI（也适合人快速上手）。读完后应能独立完成：搭建剧情流程图、编排场景画面、写对白和选项、做动画、加音乐/音效/配音、做交互、翻译和导出。要修改程序本身，请看 [DEVELOPING.md](DEVELOPING.md)。
 
-This document describes Visual Novel Editor **1.4.0**. It tells an AI agent (or a new user) how to make a visual novel with the editor: the story graph, scenes and visuals, dialogue and choices, animation, sound, interactions, translations, testing and export. Each section gives the quickest way first, then the details.
+This document describes Visual Novel Editor **1.5.0**. It tells an AI agent (or a new user) how to make a visual novel with the editor: the story graph, scenes and visuals, dialogue and choices, animation, sound, interactions, translations, testing and export. Each section gives the quickest way first, then the details.
 
 How you can operate the editor:
 
@@ -84,6 +84,10 @@ Rules:
 - Choice and `->` targets are scene names, either in the script or already in the same chapter. `END` (or `结束`) adds an Ending node.
 - Full-width colons and brackets work: `小美（开心）：早上好！`. `Narrator:` / `旁白：` lines are narration.
 - The importer creates the scenes, dialogue elements, choice elements, characters and connections, lays the scenes out in the graph, and lists anything it could not resolve. The whole import is one undo step.
+
+**Write the whole story first: the manuscript (1.5).** Ctrl/⌘+Shift+M (or the notebook button in the tab bar) shows a page beside the workspace that uses this same format, one paragraph per line (plus `(stage directions)` that are not made into game text). **To the game** makes a scene, a chapter or everything not made yet into scenes, each paragraph linked to the line, choice or scene it became; **Link to existing scenes** links a manuscript to scenes made before.
+- Linked paragraphs show a thin margin line (dashed when the game's text differs). Resting the pointer on it, on a story node or on a dialogue line's number shows a small card with *Use manuscript* / *Use game* / *Keep both*; a scene heading's card has *Update the game* / *Update from the game*.
+- It imports and exports .docx, .md, .txt and .fountain. Turn it off in Settings › Editor (the text stays in the project). Details: `docs/user-guide/manuscript.md`.
 
 **Edit one scene as text:** open a scene → **Script** tab. It is the same format without `#`/`##`. Changes apply as you type and stay in sync with the dialogue list and the graph. Line breaks inside a line are written `\n`.
 
@@ -299,7 +303,7 @@ When [Mika] is clicked
   - Export, modules and the preset library are host-only; the AI assistant is not available in browsers.
 - **Across networks.** Use a virtual LAN or a tunnel and set its address as the public address. The protocol is in `docs/collab/PROTOCOL.md`.
 - **Team (1.4).** The board icon in the top bar opens **Team** (Board, Comments, People, Changes):
-  - **Roles:** owner (the person sharing: everything, and the only one managing the team), editor (everything else), writer (dialogue, choice texts, translations, comments, task status), viewer (nothing), custom (ticked permissions: story graph, scene content, dialogue, assets, characters & settings, comments, task status). Refused changes show a message; the room checks again.
+  - **Roles:** owner (the person sharing: everything, and the only one managing the team), editor (everything else), writer (dialogue, choice texts, translations, the manuscript, comments, task status), viewer (nothing), custom (ticked permissions: story graph, scene content, dialogue, manuscript, assets, characters & settings, comments, task status). Refused changes show a message; the room checks again.
   - **Invitations:** team people (People tab) get personal codes (their name and role); editor / writer / viewer codes are for anyone else. The Share dialog's code is the editor code.
   - **Assignments:** right-click a scene → *Assign to*; chapters on the Board tab. Assigned scenes are read-only for others (lock, banner, *Request edit access*, approved by the owner).
   - **Board:** scenes by status (to do, in progress, in review, done); drag to change. **Comments:** right-click a node, an element or a line's ⋯ menu → *Add comment*; reply, resolve. **Changes:** who changed what, by person.
@@ -313,11 +317,15 @@ When [Mika] is clicked
 - **Preview** (Ctrl/⌘+P): the current scene, the chapter, or the whole game, played by the same engine as exported games.
   - The debug panel shows variables, the path taken, events and errors; fold it for a bigger picture.
   - Games include save and load, quick save (F5/F9), the log with voice replay, auto mode, and skip that stops at unread text.
+- **Route tester** (Preview ▾ › Route tester): plays every branch with variables and lists scenes no route reaches, choices never offered, condition branches never taken, stops without an ending and endless loops, plus the shortest route to each ending. Variables changed by scene scripts count as unknown (both ways tried).
+- **From the title screen** (Preview ▾): like the exported game, with the Extras menu unlocked.
 - **Problems:** the status bar lists errors and warnings, such as unconnected outputs, unreachable nodes, missing assets and empty choices. Fix errors before exporting.
 - **Export** (Ctrl/⌘+E):
   - Game name, version, author, icon, resolution and window mode.
   - Platforms: macOS (Apple silicon / Intel), Windows, and web (a folder for any web host).
   - Only used assets and modules are included.
+- **Extras menu** (Project settings › Extras menu): a title-screen menu with a gallery (images tagged `CG`), music room (audio tagged `BGM`; right-click an asset to tag it), scene replay (scenes with *Replayable in Extras*), endings and a route map. Players unlock entries by seeing, hearing and reaching them.
+- **Voice** (Ctrl/⌘+K → "Voice manager"): every line with a file name (`c1-s3-012`, fixed with *Assign file names*), its recording and an actor note; *Import recordings* matches audio files by name; *Actor script* exports CSV or text. **Lip sync and blinking:** Character studio › Expressions › Face (rig part images or portrait pairs).
 
 ---
 
@@ -334,6 +342,9 @@ The assistant (✦ AI, Ctrl/⌘+J; set a Claude or OpenAI-compatible key in *Set
 | `import_script` | Create many scenes from the script format (§4) |
 | `add_character`, `add_dialogue_lines`, `edit_dialogue_line`, `add_choice` | Characters, lines, choices |
 | `add_element`, `set_element_props`, `delete_elements`, `set_element_parent` | Elements |
+| `get_manuscript`, `write_manuscript` | Read the manuscript (blocks with kind, link and whether it matches the game) and write in it (append, insert after, replace, delete) |
+| `make_scenes_from_manuscript`, `sync_manuscript` | Make linked scenes from all / a section / a chapter; move changes from a scene heading's section to the game or back, or link to existing scenes (`link_all`) |
+| `test_routes`, `voice_status`, `set_extras` | Route tester report; lines to record; Extras menu, CG/BGM tags and replayable scenes |
 | `team_overview`, `add_comment`, `set_task` | The team (people, roles, assignments, status, comments); comments on the project, a node, an element or a line; a scene's status and note, or who is assigned to a scene or chapter (names, or `owner`) |
 | `add_text_box` | A ready-made text box (adv, nvl, bubble, thought, shout, caption, chat, note, ribbon, toast, basic) with optional steps: strings or `{ text, speaker, color, effect, speed, image: { asset, side }, event, sound }` |
 | `add_bones` | Bones on any visible element (`{ name, x, y, rotation, length, parent }`, parents first), bound by default; then animate the bones with `set_element_props` / `add_keyframes` |
@@ -358,20 +369,24 @@ Tips for agents:
 Prefer the editor, scripts or the assistant. If you must write JSON:
 
 - **Layout (format 7 and later):** `project.vne.json` has everything except the story nodes and has `"nodeFiles": "nodes"`. Each node is `nodes/<id>.json`, the file name being the node id, and personal view state is in `.vne/editor.json`. A one-file project (with `nodes` inline) also opens; saving converts it.
-- **Format:** `format: "vne.project"`, `formatVersion: 9`. Close the project in the editor first, and keep a backup. The editor also keeps backups in `.vne/`.
+- **Format:** `format: "vne.project"`, `formatVersion: 10`. Close the project in the editor first, and keep a backup. The editor also keeps backups in `.vne/`.
 - **Ids:** unique strings, conventionally prefixed (`nod_`, `lyr_`, `chr_`, `ast_`, `cmp_`, `trk_`…). Never reuse an id. Translations, connections and scripts point at ids.
 - **Edges:** `{ id, from: { node, port }, to: { node, port } }`. A scene's outputs are `next`, or `c:<choiceLayerId>` per choice. Most inputs are `in`.
 - **Scenes:**
-  - Dialogue is the layer of type `core.dialogue` with `props.lines: [{ id, speakerId, portraitId?, text, voiceAssetId?, auto? }]`.
+  - Dialogue is the layer of type `core.dialogue` with `props.lines: [{ id, speakerId, portraitId?, text, voiceAssetId?, voiceKey?, voiceNote?, auto? }]`.
+  - `replay: true` offers the scene in the Extras menu's scene replay.
   - Each choice is a `core.choice` layer with `props.text` (plus `condition`, `effects`, `hidden`…).
 - **Character rigs** (`characters[].rig`):
   - `bones` (`{ id, name, parent, x, y, rotation, scaleX, scaleY, length }`; y down, degrees clockwise) and `parts` (`{ id, name, bone, attachments: [{ name, assetId, x, y, rotation, scaleX, scaleY, width, height }], attachment, opacity }`, in drawing order).
   - `motions`: `{ id, name, kind: 'rig', duration, loop, tracks: [{ target: 'bone'|'part', id, prop, keys: [{ t, v, ease }] }] }` or `{ kind: 'frames', frames: [assetId…], fps }`.
   - `expressions`: `{ id, name, parts: { partId: { attachment?, opacity? } }, bones: { boneId: { x?, y?, rotation? } }, portraitId? }`; `defaultMotion` is the idle motion id.
+  - `lipSync` / `blink`: `{ enabled, part?, attachment?, portraits?: { portraitId: swappedPortraitId }, whileTyping? (lip sync), every? (blink, seconds) }`.
 - **Text box steps** (`core.textbox`): `props.steps: [{ id, text, speaker?, color?, effect?, speed?, image?: { assetId | null, side?: 'left'|'right' }, event?, sound? }]`, `props.step` (0-based, animatable), `advance` (`click`|`auto`|`none`), `autoDelay`, `stepMode` (`replace`|`append`), `endAction` (`stay`|`hide`|`loop`), `stepEffect`, `typeSpeed`, `imageMode` (`inside`|`outside`), `imageHeight`, `showNext`.
 - **Bones:** layers `{ type: 'core.bone', parentId: <element or parent bone>, props: { x, y, rotation, scaleX, scaleY, length, boneColor } }`. A root bone's x/y are in the element's own box (0..width, 0..height, y down); a child's are in its parent bone's space (x = parent length is the tip). The element has `deform: { bind: { <boneId>: [a, b, c, d, e, f] }, grid, falloff, pad, showMesh }`: `bind` holds each bone's matrix in the element's box at bind time (the editor computes it; prefer the *Bind bones* command or the `add_bones` tool).
 - **Geometry nodes:** `layer.geometry: { nodes: [{ id, type: 'geo.…', x, y, values }], edges: [{ id, from: { node, port }, to: { node, port } }] }`. Sinks (`geo.output`, `geo.move`, `geo.bone`, `geo.drive`) run without being connected.
-- **Team** (`project.team`, editor only): `people: [{ id, name, role: editor|writer|viewer|custom, perms? }]`, `tasks: [{ id: nodeOrChapterId, kind: node|chapter, assignees: [personId | 'host'], status?: todo|doing|review|done, note? }]`, `comments: [{ id, target: { kind: project|node|layer|line, nodeId?, id? }, author: { name, personId? }, text, time, resolved?, replies: [] }]`.
+- **Manuscript** (`project.manuscript`, editor only): `blocks: [{ id, text, link?: { chapterId } | { nodeId, item?: lineOrChoiceId, accepted?: keptGameText } }]`, one paragraph per block in the script format.
+- **Extras** (`settings.extras`): `{ enabled, gallery, music, replay, endings, routeMap, locked: 'mystery'|'hide' }`.
+- **Team** (`project.team`, editor only): `people: [{ id, name, role: editor|writer|viewer|custom, perms? }]`, `tasks: [{ id: nodeOrChapterId, kind: node|chapter, assignees: [personId | 'host'], status?: todo|doing|review|done, note? }]`, `comments: [{ id, target: { kind: project|node|layer|line|manuscript, nodeId?, id? }, author: { name, personId? }, text, time, resolved?, replies: [] }]`.
 - **Assets** must exist under `assets/` and be listed in `project.assets` with `kind` and a relative `path`.
 - **Validate** by opening the project: the editor migrates older formats, and the problems list reports broken references.
 
@@ -388,6 +403,8 @@ Prefer the editor, scripts or the assistant. If you must write JSON:
 | Ctrl/⌘+P | Preview |
 | Ctrl/⌘+E | Export |
 | Ctrl/⌘+J | AI assistant |
+| Ctrl/⌘+Shift+M | Show or hide the manuscript |
+| Ctrl/⌘+Enter (manuscript) | Make the scene you are writing in |
 | Ctrl/⌘+\\ | Canvas only (hide layers and timeline) |
 | Ctrl/⌘+, | Settings |
 | F1 | All shortcuts |

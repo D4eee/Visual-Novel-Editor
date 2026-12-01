@@ -172,6 +172,11 @@ function EditingPrefs() {
         <Toggle value={p.snap} onChange={(v) => setPrefs({ snap: v })} label={t('prefs.snapDefault')} />
         <Toggle value={p.timelineWaveforms} onChange={(v) => setPrefs({ timelineWaveforms: v })} label={t('prefs.waveforms')} />
       </Section>
+      <Section id="prefs.manuscript" title={t('ms.title')} tip={t('prefs.manuscriptTip')}>
+        <Toggle value={p.manuscript} onChange={(v) => setPrefs({ manuscript: v })} label={t('prefs.manuscriptOn')} />
+        <Toggle value={p.manuscriptHints} onChange={(v) => setPrefs({ manuscriptHints: v })} label={t('ms.showHints')} />
+        <div className="muted small">{t('prefs.manuscriptNote')}</div>
+      </Section>
     </>
   );
 }

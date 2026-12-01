@@ -1,7 +1,7 @@
 import { resolveFontFamily } from '@vne/runtime';
 import { useMemo, useRef, useState } from 'react';
 import type { Asset, AssetKind } from '@vne/core';
-import { assetUsage, hasSceneData } from '@vne/core';
+import { hasTag, CG_TAG, BGM_TAG, assetUsage, hasSceneData } from '@vne/core';
 import type { ProjectSession } from '../state/session';
 import { useSession, useT, store } from '../state/store';
 import { call, droppedPath, fileToBase64, isElectron } from '../host';
@@ -126,6 +126,10 @@ export function AssetLibrary({ session }: { session: ProjectSession }) {
                 onContextMenu={(e) => { e.preventDefault(); setSelected(a.id); openMenu(e, [
                   { label: t('assets.relink'), icon: 'link', onClick: () => relink(a) },
                   { label: t('common.rename'), icon: 'text', onClick: async () => { const v = await store.prompt(t('common.rename'), t('common.name'), a.name); if (v) session.update(t('common.rename'), (d) => { d.assets.find((x) => x.id === a.id)!.name = v; }); } },
+                  ...(a.kind === 'image' || a.kind === 'audio' ? [{ label: t(a.kind === 'image' ? 'extras.tagCg' : 'extras.tagBgm'), icon: a.kind === 'image' ? 'gallery' : 'music', checked: hasTag(a, a.kind === 'image' ? CG_TAG : BGM_TAG), hint: t('extras.tagHint'), onClick: () => {
+                    const tag = a.kind === 'image' ? CG_TAG : BGM_TAG;
+                    session.update(t('assets.tags'), (d) => { const x = d.assets.find((y) => y.id === a.id)!; x.tags = hasTag(x, tag) ? x.tags.filter((g) => g.trim().toLowerCase() !== tag.toLowerCase()) : [...x.tags, tag]; });
+                  } }] : []),
                   { separator: true },
                   { label: t('assets.remove'), icon: 'trash', danger: true, onClick: () => remove(a) },
                 ]); }}

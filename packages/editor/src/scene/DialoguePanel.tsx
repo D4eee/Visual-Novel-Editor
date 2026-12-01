@@ -8,6 +8,7 @@ import { IconButton, Select, NumberInput, cx } from '../ui/controls';
 import { Icon } from '../ui/Icon';
 import { openMenu } from '../ui/Menu';
 import { openComments } from '../team/teamOps';
+import { LineLinkMark } from '../manuscript/MsHints';
 import { AssetPicker } from '../inspect/AssetPicker';
 
 /**
@@ -60,7 +61,7 @@ export function DialogueLines({ session, nodeId, layerId }: { session: ProjectSe
                 onDragOver={(e) => { if (dragging) e.preventDefault(); }}
                 onDrop={() => { if (!dragging || dragging === l.id) return; upd(t('dialogue.reorder'), (s) => { const from = s.dialogue.findIndex((x) => x.id === dragging); const [m] = s.dialogue.splice(from, 1); s.dialogue.splice(i, 0, m); }); setDragging(null); }}>
                 <span className="drag-handle" draggable onDragStart={() => setDragging(l.id)} onDragEnd={() => setDragging(null)} title={t('common.dragToReorder')}><Icon name="grip" size={14} /></span>
-                <span className="line-num">{i + 1}</span>
+                <LineLinkMark session={session} nodeId={nodeId} itemId={l.id}>{i + 1}</LineLinkMark>
                 <div className="line-speaker">
                   <span className="char-dot" style={{ background: ch?.color || 'var(--muted)' }} />
                   <Select value={l.speakerId || ''} options={l.speakerId || !l.speakerName ? speakers : [{ value: '', label: l.speakerName }, ...speakers.slice(1)]} onChange={(v) => upd(t('dialogue.speaker'), (s) => { const x = s.dialogue.find((y) => y.id === l.id)!; x.speakerId = v || null; x.portraitId = null; })} title={t('dialogue.speaker')} />

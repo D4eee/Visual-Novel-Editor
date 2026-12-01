@@ -48,7 +48,7 @@ export interface SessionUI {
   logicTab: Record<string, 'logic' | 'modules'>;
   inspectorOpen: boolean;
   problemsOpen: boolean;
-  preview: { scope: 'scene' | 'chapter' | 'game'; nodeId: string | null; key: number; /** Shown in place of the scene canvas (Interactions test runs). */ docked?: boolean } | null;
+  preview: { scope: 'scene' | 'chapter' | 'game' | 'title'; nodeId: string | null; key: number; /** Shown in place of the scene canvas (Interactions test runs). */ docked?: boolean } | null;
   /** Story language for previews of a multi-language project (null: the source language). */
   previewLocale?: string | null;
   graphFocus: { nodeId: string; key: number } | null;
@@ -56,6 +56,10 @@ export interface SessionUI {
   views: Record<string, { x: number; y: number; zoom: number }>;
   /** Draw global and inherited elements on page canvases (default on). */
   showContext?: boolean;
+  /** The manuscript panel: hidden, beside the workspace, or filling it. */
+  manuscript?: 'split' | 'full' | null;
+  /** A manuscript block to scroll to and highlight (from "Open in manuscript"). */
+  manuscriptFocus?: { blockId: string; key: number } | null;
 }
 
 export interface InstalledModuleInfo {

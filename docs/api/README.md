@@ -1,12 +1,12 @@
 # API reference
 
-Module API version **1.9.0** · engine 1.4.0. Generated from [`sdk/types/index.d.ts`](../../sdk/types/index.d.ts) by `npm run docs:api` — the typings are the source of truth; use them for autocompletion with `// @ts-check`.
+Module API version **1.10.0** · engine 1.5.0. Generated from [`sdk/types/index.d.ts`](../../sdk/types/index.d.ts) by `npm run docs:api` — the typings are the source of truth; use them for autocompletion with `// @ts-check`.
 
 Guides: [runtime extensions](../modding/runtime.md) · [editor extensions](../modding/editor.md) · [manifest](../modding/manifest.md).
 
 ## Contents
 
-- [Project data (subset relevant to modules)](#project-data-subset-relevant-to-modules) — `Id`, `VarValue`, `Expr`, `ModuleInstance`, `StoryNode`, `ParamDef`, `Layer`, `VariableDef`, `ItemDef`, `Character`, `RigBone`, `RigAttachment`, `RigPart`, `CharacterRig`, `RigTrack`, `CharacterMotion`, `CharacterExpression`, `Asset`, `Project`, `Issue`
+- [Project data (subset relevant to modules)](#project-data-subset-relevant-to-modules) — `Id`, `VarValue`, `Expr`, `ModuleInstance`, `StoryNode`, `ParamDef`, `Layer`, `VariableDef`, `ItemDef`, `Character`, `FaceSwap`, `RigBone`, `RigAttachment`, `RigPart`, `CharacterRig`, `RigTrack`, `CharacterMotion`, `CharacterExpression`, `Asset`, `Project`, `Issue`
 - [Property schema — drives generated inspectors and animation](#property-schema-drives-generated-inspectors-and-animation) — `PropType`, `PropDef`
 - [Runtime contexts](#runtime-contexts) — `RuntimeEvent`, `VarStore`, `AudioApi`, `GameApi`, `ItemsApi`, `SceneApi`, `InputState`, `ScriptContext`, `StoryContext`, `ComponentContext`, `RenderContext`, `SizeContext`, `Block`
 - [Definitions modules register](#definitions-modules-register) — `PortDef`, `NodeRunResult`, `NodeTypeDef`, `PortTypeDef`, `LayerInstance`, `LayerTypeDef`, `PropertyExtensionDef`, `InterpolatorDef`, `BlockArgDef`, `BlockDef`, `EffectPortDef`, `EffectContext`, `EffectNodeDef`, `GeoPortDef`, `GeoInstance`, `GeoContext`, `GeoNodeDef`, `TransitionDef`, `ComponentDef`, `SystemInstance`, `SystemDef`, `FunctionDef`
@@ -66,7 +66,10 @@ export interface Character {
   id: Id; name: string; color: string; portraits: { id: Id; name: string; assetId: Id | null }[];
   /** A skeleton of image parts (API 1.6), its motions and expressions. */
   rig?: CharacterRig; motions?: CharacterMotion[]; expressions?: CharacterExpression[]; defaultMotion?: Id | null;
+  /** Lip sync and blinking (API 1.10): a rig part switches image, or a portrait is swapped for its pair. */
+  lipSync?: FaceSwap | null; blink?: (FaceSwap & { every?: number }) | null;
 }
+export interface FaceSwap { enabled: boolean; part?: Id | null; attachment?: string | null; portraits?: Record<Id, Id>; whileTyping?: boolean }
 export interface RigBone { id: Id; name: string; parent: Id | null; x: number; y: number; rotation: number; scaleX: number; scaleY: number; length: number }
 export interface RigAttachment { name: string; assetId: Id | null; region?: { x: number; y: number; w: number; h: number; rotated?: boolean; ox?: number; oy?: number; ow?: number; oh?: number }; x: number; y: number; rotation: number; scaleX: number; scaleY: number; width: number; height: number }
 export interface RigPart { id: Id; name: string; bone: Id | null; attachments: RigAttachment[]; attachment: string | null; opacity: number }
@@ -80,7 +83,13 @@ export interface Project {
   chapters: { id: Id; name: string }[]; nodes: Record<Id, StoryNode>; edges: { id: Id; from: { node: Id; port: string }; to: { node: Id; port: string } }[];
   variables: VariableDef[]; characters: Character[]; assets: Asset[];
   /** Team data (1.4; editor only, not in exported games): people and roles, assignments and task status, comments. */
-  team?: { people: { id: Id; name: string; role: 'editor' | 'writer' | 'viewer' | 'custom'; perms?: string[] }[]; tasks: { id: Id; kind: 'node' | 'chapter'; assignees: string[]; status?: 'todo' | 'doing' | 'review' | 'done'; note?: string }[]; comments: { id: Id; target: { kind: 'project' | 'node' | 'layer' | 'line'; nodeId?: Id; id?: Id }; author: { name: string; personId?: Id | null }; text: string; time: string; resolved?: boolean; replies: { id: Id; author: { name: string; personId?: Id | null }; text: string; time: string }[] }[] };
+  team?: { people: { id: Id; name: string; role: 'editor' | 'writer' | 'viewer' | 'custom'; perms?: string[] }[]; tasks: { id: Id; kind: 'node' | 'chapter'; assignees: string[]; status?: 'todo' | 'doing' | 'review' | 'done'; note?: string }[]; comments: { id: Id; target: { kind: 'project' | 'node' | 'layer' | 'line' | 'manuscript'; nodeId?: Id; id?: Id }; author: { name: string; personId?: Id | null }; text: string; time: string; resolved?: boolean; replies: { id: Id; author: { name: string; personId?: Id | null }; text: string; time: string }[] }[] };
+  /**
+   * The manuscript (API 1.10; editor only, not in exported games): the story written as a script,
+   * one paragraph per block. A block's link points at the chapter, scene, dialogue line or choice
+   * made from it; `accepted` is game text the writer chose to keep although it differs.
+   */
+  manuscript?: { blocks: { id: Id; text: string; link?: { chapterId?: Id; nodeId?: Id; item?: Id; accepted?: string } | null }[] };
   /** Collectibles and the list variable holding the inventory (API 1.2). */
   items: ItemDef[]; inventoryVarId: Id | null;
   /** Project-level data owned by modules, keyed by module id. */

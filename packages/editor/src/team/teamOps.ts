@@ -4,7 +4,7 @@
  * for everything else (roles and assignments are checked before the change and by the room).
  */
 import type { Actor, CommentAuthor, CommentTarget, Denial, Perm, Project, RoleId, TaskStatus, TeamComment, TeamData, TeamPerson, TeamTask } from '@vne/core';
-import { HOST_ACTOR, HOST_PERSON, assigneesOf, emptyTeam, hasSceneData, mayWorkOn, newId, teamOf } from '@vne/core';
+import { manuscriptOf, HOST_ACTOR, HOST_PERSON, assigneesOf, emptyTeam, hasSceneData, mayWorkOn, newId, teamOf } from '@vne/core';
 import type { ProjectSession } from '../state/session';
 import { store } from '../state/store';
 import type { MenuItem } from '../ui/Menu';
@@ -133,6 +133,11 @@ export function targetLabel(session: ProjectSession, tg: CommentTarget): string 
   const t = session.i18n.t;
   const p = session.project;
   if (tg.kind === 'project') return t('team.target.project');
+  if (tg.kind === 'manuscript') {
+    const b = manuscriptOf(p).blocks.find((x) => x.id === tg.id);
+    if (!b) return `${t('ms.title')} › ${t('team.target.gone')}`;
+    return `${t('ms.title')} › “${b.text.length > 40 ? `${b.text.slice(0, 40)}…` : b.text}”`;
+  }
   const node = tg.nodeId ? p.nodes[tg.nodeId] : null;
   const nodeName = node?.name || t('team.target.gone');
   if (tg.kind === 'node') return nodeName;
@@ -147,6 +152,7 @@ export function targetLabel(session: ProjectSession, tg: CommentTarget): string 
 
 /** Go to what a comment is about. */
 export function goTo(session: ProjectSession, tg: CommentTarget): void {
+  if (tg.kind === 'manuscript' && tg.id) { session.setUI({ manuscript: session.ui.manuscript || 'split', manuscriptFocus: { blockId: tg.id, key: Date.now() } }); return; }
   if (!tg.nodeId || !session.project.nodes[tg.nodeId]) return;
   session.openNode(tg.nodeId);
   if (tg.kind === 'layer' && tg.id) session.setSceneUI(tg.nodeId, { selectedLayers: [tg.id] });

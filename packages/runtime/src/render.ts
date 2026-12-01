@@ -29,6 +29,8 @@ export interface SceneView {
   items?: { list(listVar?: string | null): string[]; selected(): string | null };
   /** Geometry node results of this frame, by element (filled by computeDrives). */
   geo?: Map<string, GeoResult>;
+  /** Playing games: lip sync and blinking of characters. */
+  face?: { mouthOpen(ch: import('@vne/core').Character): boolean; eyesClosed(ch: import('@vne/core').Character): boolean };
 }
 
 export interface RenderContext {
