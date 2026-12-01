@@ -24,6 +24,8 @@ export type Dialog =
   | { kind: 'share' }
   | { kind: 'team'; tab?: 'board' | 'comments' | 'people' | 'activity'; target?: import('@vne/core').CommentTarget; nodeId?: string }
   | { kind: 'join'; address?: string; code?: string }
+  | { kind: 'routes' }
+  | { kind: 'voice' }
   | { kind: 'confirm'; title: string; message: string; confirm: string; cancel?: string; danger?: boolean; resolve: (ok: boolean) => void }
   | { kind: 'prompt'; title: string; label: string; value: string; resolve: (v: string | null) => void }
   | { kind: 'pickPath'; title: string; mode: 'folder' | 'files' | 'project'; start?: string; resolve: (p: string[] | null) => void };

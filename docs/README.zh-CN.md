@@ -13,6 +13,9 @@
 | [游戏模块指南](user-guide/game-module.zh-CN.md) | 跨页继承、全局元素、精灵、参数、列表与收集物 |
 | [骨骼与几何节点](user-guide/geometry.zh-CN.md) | 用骨骼弯曲任意元素；用节点数学来移动、复制和弯曲元素 |
 | [多人协作](user-guide/collaboration.zh-CN.md) | 共享项目、角色与分工、任务看板、评论、改动记录 |
+| [剧本](user-guide/manuscript.zh-CN.md) | 先写完整个故事，并与场景关联 |
+| [路线测试](user-guide/route-tester.zh-CN.md) | 走遍所有分支，找出玩家永远到不了的内容 |
+| [配音与鉴赏模式](user-guide/voice-and-extras.zh-CN.md) | 录音与台本、口型，以及标题画面的鉴赏模式 |
 | [导出指南（英文）](user-guide/export.md) | 网页与桌面作品导出、运行时要求和签名 |
 
 ## 扩展编辑器

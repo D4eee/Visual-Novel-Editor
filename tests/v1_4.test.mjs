@@ -89,7 +89,7 @@ test('room: role codes, personal codes, enforcement, requests, history', async (
     assert.throws(() => room.join({ code: code('writer'), name: 'Zed' }), /1\.4 or later/, 'old editors are told to update');
     const zed = room.join({ code: code('writer'), name: 'Zed', protocol: 2 });
     assert.equal(zed.member.role, 'writer');
-    assert.deepEqual(zed.member.perms, ['dialogue', 'comment', 'tasks']);
+    assert.deepEqual(zed.member.perms, ['dialogue', 'manuscript', 'comment', 'tasks']);
     assert.throws(() => room.join({ code: code('editor'), name: 'ana', protocol: 2 }), (e) => e.code === 'name', 'team names are reserved');
     const ana = room.join({ code: code('writer', 'p_ana'), name: 'Whoever', protocol: 2 });
     assert.equal(ana.member.name, 'Ana');

@@ -1,12 +1,15 @@
 import { ReactNode, useEffect, useMemo, useRef, useState, KeyboardEvent as RKeyboardEvent, ClipboardEvent as RClipboardEvent, memo } from 'react';
 import { Icon } from '../ui/Icon';
 import { cx } from '../ui/controls';
+import { hoverProps } from '../ui/HoverCard';
 
 export interface GPort { id: string; label?: string; type: string; color: string; multiple?: boolean; /** Hover card text (shown after 1 s). */ tip?: string }
 export interface GNode {
   id: string; x: number; y: number; width: number; title: string; subtitle?: string; color: string; icon?: string;
   inputs: GPort[]; outputs: GPort[]; body?: ReactNode; className?: string; badge?: ReactNode; status?: 'error' | 'warning' | null;
   headerExtra?: ReactNode; minHeight?: number; tooltip?: string;
+  /** A hover card shown when the pointer rests on the node (replaces the tooltip). */
+  hover?: () => ReactNode;
 }
 export interface GEdge { id: string; from: { node: string; port: string }; to: { node: string; port: string }; color: string; dashed?: boolean }
 export interface View { x: number; y: number; zoom: number }
@@ -342,8 +345,9 @@ const NodeView = memo(function NodeView({ n, selected, onDown, onPortDown, onDou
       onPointerDown={(e) => onDown(e, n.id)}
       onDoubleClick={(e) => { if (!(e.target as HTMLElement).closest('input, textarea, select, button')) { e.stopPropagation(); onDouble?.(n.id); } }}
       onContextMenu={onContext}
-      title={n.tooltip}
+      title={n.hover ? undefined : n.tooltip}
       data-tip-delay={1000}
+      {...(n.hover ? hoverProps(n.hover, { delay: 550 }) : {})}
     >
       <div className="gnode-head">
         {n.icon && <Icon name={n.icon} size={15} className="gnode-icon" />}

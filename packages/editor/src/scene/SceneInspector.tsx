@@ -210,6 +210,7 @@ function SceneProps({ session, nodeId, scene }: { session: ProjectSession; nodeI
       </Section>
       <Section id="scene.flow" title={t('scene.progression')} tip={t('scene.progressTip')}>
         <Toggle value={scene.hideTextbox} onChange={(v) => upd(t('scene.edit'), (s) => { s.hideTextbox = v; })} label={t('scene.hideTextbox')} />
+        <Toggle value={!!scene.replay} onChange={(v) => upd(t('scene.edit'), (s) => { if (v) s.replay = true; else delete s.replay; })} label={t('scene.replay')} title={t('scene.replayHint')} />
         {!sceneLines(scene).length && !choiceLayers(scene).length && (
           <Field label={t('scene.hold')} hint={t('scene.holdHint')}><NumberInput value={scene.holdSeconds} min={0} step={0.5} unit="s" onChange={(v) => upd(t('scene.edit'), (s) => { s.holdSeconds = v; }, 'hold')} /></Field>
         )}

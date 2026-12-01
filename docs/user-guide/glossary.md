@@ -40,6 +40,16 @@
 | Task board / Status | 任务看板 / 状态 | Scenes as cards by status: to do, in progress, in review, done |
 | Comment / Resolve | 评论 / 标记已解决 | Notes on the project, nodes, elements or lines; resolved ones are hidden by default |
 | Change log | 改动记录 | Who changed what in a shared room |
+| Manuscript | 剧本 | The whole story written as a script, kept in the project and linked to scenes, lines and choices |
+| Link hint | 关联提示 | The thin margin line beside a linked paragraph (dashed when the texts differ) and the cards shown when the pointer rests on it, on a story node or on a line number |
+| Use manuscript / Use game / Keep both | 用剧本覆盖 / 写回剧本 / 保留两边 | Settle a difference between a paragraph and its line: change the game, change the manuscript, or keep both |
+| Stage direction (aside) | 舞台说明 | A manuscript paragraph in parentheses: for the writer, not made into game text |
+| Route tester | 路线测试 | Plays every branch and reports unreachable scenes, never-offered choices, dead ends, endless loops and routes to endings |
+| Extras menu | 鉴赏模式 | The title screen's gallery (CG), music room (BGM), scene replay, endings and route map |
+| Unlock | 解锁 | An Extras entry becomes available once the player has seen, heard or reached it |
+| Voice file name | 语音文件名 | The name a line's recording should have (`c1-s3-012`), used to match recordings to lines |
+| Actor script | 台本 | A list of lines to record for one voice actor, with file names and notes |
+| Lip sync / Blink | 口型 / 眨眼 | The mouth follows the voice's loudness; the eyes close for a moment every few seconds |
 | Community | 社区 | The repository folder of shared mods (`.vnemod`) and effect presets (`.vnefx`) |
 | Driver | 驱动 | An effect node that sets a layer property each frame |
 | Interaction / script | 交互 / 脚本 | A stack of visual-scripting blocks |

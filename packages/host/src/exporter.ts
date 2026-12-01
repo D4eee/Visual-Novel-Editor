@@ -38,6 +38,7 @@ export function stripForExport(project: Project): Project {
   const p: any = JSON.parse(JSON.stringify(project));
   delete p.editor;
   delete p.team; // comments, assignments and roles stay in the editor
+  delete p.manuscript; // the manuscript stays in the editor
   for (const n of Object.values<any>(p.nodes)) {
     delete n.notes;
     if (n.type === 'core.comment') delete p.nodes[n.id];

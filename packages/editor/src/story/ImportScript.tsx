@@ -18,7 +18,19 @@ import { Icon } from '../ui/Icon';
 
 const COLORS = ['#f0a0c0', '#8fc3ff', '#ffd27a', '#9be3b0', '#c9b8ff', '#ffab85', '#7fe0e0', '#e6a8ff'];
 
-export interface ImportResult { nodeIds: string[]; firstNodeId: string | null; characters: number; warnings: { line: number; code: string; text: string }[] }
+export interface ImportResult {
+  nodeIds: string[]; firstNodeId: string | null; characters: number; warnings: { line: number; code: string; text: string }[];
+  /** What each script line became (the manuscript links its blocks with these). */
+  scenes: { line: number; nodeId: string }[];
+  lines: { line: number; nodeId: string; lineId: string }[];
+  choices: { line: number; nodeId: string; choiceId: string }[];
+  chapters: { name: string; id: string }[];
+}
+
+export const emptyImportResult = (warnings: ImportResult['warnings'] = []): ImportResult => ({ nodeIds: [], firstNodeId: null, characters: 0, warnings: [...warnings], scenes: [], lines: [], choices: [], chapters: [] });
+
+/** Script text keeps line breaks as "\n". */
+const unescape = (s: string) => s.replace(/\\n/g, '\n');
 
 const norm = (s: string) => s.trim().toLowerCase();
 const assetNamed = (p: Project, kind: Asset['kind'], name: string) => {
@@ -28,9 +40,16 @@ const assetNamed = (p: Project, kind: Asset['kind'], name: string) => {
 
 /** Apply a parsed script to the project (one history step). */
 export function applyScript(session: ProjectSession, parsed: ParsedScript, opts: { chapterId?: string; chapters?: boolean; label?: string } = {}): ImportResult {
-  const res: ImportResult = { nodeIds: [], firstNodeId: null, characters: 0, warnings: [...parsed.warnings] };
+  let res = emptyImportResult(parsed.warnings);
+  session.update(opts.label || session.i18n.t('import.history'), (d) => { res = applyScriptDraft(session, d, parsed, opts); });
+  return res;
+}
+
+/** Apply a parsed script inside an update (several calls can share one history step). */
+export function applyScriptDraft(session: ProjectSession, d: Project, parsed: ParsedScript, opts: { chapterId?: string; chapters?: boolean; startLink?: boolean } = {}): ImportResult {
+  const res = emptyImportResult(parsed.warnings);
   const engine = session.engine;
-  session.update(opts.label || session.i18n.t('import.history'), (d) => {
+  {
     const { width: W, height: H } = d.settings.resolution;
     // Speakers → characters (existing ones are matched by name).
     const charOf = new Map<string, string>();
@@ -51,7 +70,7 @@ export function applyScript(session: ProjectSession, parsed: ParsedScript, opts:
     for (const pc of parsed.chapters) {
       let chapterId = baseChapter.id;
       let created = false;
-      if (pc.name && opts.chapters !== false) { const c = createChapter(pc.name); d.chapters.push(c); chapterId = c.id; created = true; }
+      if (pc.name && opts.chapters !== false) { const c = createChapter(pc.name); d.chapters.push(c); chapterId = c.id; created = true; res.chapters.push({ name: pc.name, id: c.id }); }
       const existing = Object.values(d.nodes).filter((n) => n.chapterId === chapterId);
       const y0 = existing.length ? Math.max(...existing.map((n) => n.y)) + 220 : 120;
       const x0 = existing.length ? Math.min(...existing.map((n) => n.x)) : 120;
@@ -77,7 +96,8 @@ export function applyScript(session: ProjectSession, parsed: ParsedScript, opts:
         if (ps.lines.length) {
           const dl: Layer = createLayer(engine, d, DIALOGUE_LAYER, session.i18n.t('layer.dialogue'));
           dl.props.lines = ps.lines.map((pl) => {
-            const line = createDialogueLine(pl.text, pl.speaker ? charOf.get(pl.speaker) ?? null : null);
+            const line = createDialogueLine(unescape(pl.text), pl.speaker ? charOf.get(pl.speaker) ?? null : null);
+            res.lines.push({ line: pl.line, nodeId: n.id, lineId: line.id });
             if (pl.portrait && line.speakerId) {
               const ch = d.characters.find((c) => c.id === line.speakerId)!;
               const pt = ch.portraits.find((x) => norm(x.name) === norm(pl.portrait!));
@@ -89,8 +109,11 @@ export function applyScript(session: ProjectSession, parsed: ParsedScript, opts:
           s.layers.push(dl);
         }
         ps.choices.forEach((pch, k) => {
-          s.layers.push(createLayer(engine, d, CHOICE_LAYER, pch.text.slice(0, 40), { x: W / 2, y: Math.round(H * 0.3 + k * (CHOICE_STYLE.height + 16)), text: pch.text }));
+          const cl = createLayer(engine, d, CHOICE_LAYER, pch.text.slice(0, 40), { x: W / 2, y: Math.round(H * 0.3 + k * (CHOICE_STYLE.height + 16)), text: unescape(pch.text) });
+          s.layers.push(cl);
+          res.choices.push({ line: pch.line, nodeId: n.id, choiceId: cl.id });
         });
+        res.scenes.push({ line: ps.line, nodeId: n.id });
         if (ps.choices.length) syncSceneChoiceEdges(d, n.id, []);
         const m = { id: n.id, chapterId, scene: ps };
         made.push(m);
@@ -141,9 +164,9 @@ export function applyScript(session: ProjectSession, parsed: ParsedScript, opts:
     // A start node with nothing after it leads to the first imported scene.
     const start = startNode(d);
     const first = made[0];
-    if (start && first && start.chapterId === first.chapterId && !d.edges.some((e) => e.from.node === start.id)) link(start.id, undefined, first.id);
+    if (opts.startLink !== false && start && first && start.chapterId === first.chapterId && !d.edges.some((e) => e.from.node === start.id)) link(start.id, undefined, first.id);
     res.firstNodeId = first?.id ?? null;
-  });
+  }
   return res;
 }
 

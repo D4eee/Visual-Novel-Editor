@@ -645,6 +645,62 @@ function MotionsPanel({ session, ch, motion, setMotionId, sel, setSel, time, set
   );
 }
 
+/* ------------------------------------------------------------------ lip sync and blinking */
+
+function FaceSection({ ch, upd }: { ch: Character; upd: Upd }) {
+  const t = useT();
+  const rig = ch.rig && ch.rig.parts.length ? ch.rig : null;
+  const edit = (key: 'lipSync' | 'blink', fn: (f: NonNullable<Character['blink']>) => void, mk?: string) =>
+    upd(t('studio.editFace'), (c) => { const f = { enabled: false, ...(c[key] || {}) } as NonNullable<Character['blink']>; fn(f); (c as any)[key] = f; }, mk);
+  const swap = (key: 'lipSync' | 'blink') => {
+    const f = ch[key];
+    if (rig) {
+      const part = rig.parts.find((p) => p.id === f?.part);
+      return (
+        <div className="field-pair">
+          <Field label={t(key === 'lipSync' ? 'studio.mouthPart' : 'studio.eyesPart')}>
+            <Select value={f?.part || ''} options={[{ value: '', label: t('common.none') }, ...rig.parts.map((p) => ({ value: p.id, label: p.name }))]} onChange={(v) => edit(key, (x) => { x.part = v || null; x.attachment = null; })} />
+          </Field>
+          <Field label={t(key === 'lipSync' ? 'studio.openImage' : 'studio.closedImage')}>
+            <Select value={f?.attachment || ''} options={[{ value: '', label: t('common.none') }, ...(part?.attachments || []).map((a) => ({ value: a.name, label: a.name }))]} onChange={(v) => edit(key, (x) => { x.attachment = v || null; })} />
+          </Field>
+        </div>
+      );
+    }
+    if (!ch.portraits.length) return <p className="muted small">{t('studio.faceNoImages')}</p>;
+    return (
+      <>
+      <div className="row-label">{t(key === 'lipSync' ? 'studio.openPortraits' : 'studio.closedPortraits')}</div>
+      <div className="studio-keys expr">
+        {ch.portraits.map((p) => (
+          <div key={p.id} className="studio-key-row">
+            <span className="studio-key-label" title={p.name}>{p.name}</span>
+            <Select value={f?.portraits?.[p.id] || ''} options={[{ value: '', label: t('studio.noSwap') }, ...ch.portraits.filter((x) => x.id !== p.id).map((x) => ({ value: x.id, label: `→ ${x.name}` }))]}
+              onChange={(v) => edit(key, (x) => { const m = { ...(x.portraits || {}) }; if (v) m[p.id] = v; else delete m[p.id]; x.portraits = m; })} />
+          </div>
+        ))}
+      </div>
+      </>
+    );
+  };
+  return (
+    <Section id="studio.face" title={t('studio.face')} tip={t('studio.faceTip')} defaultOpen={!!(ch.lipSync?.enabled || ch.blink?.enabled)}>
+      <div className="face-col">
+      <Toggle value={!!ch.lipSync?.enabled} onChange={(v) => edit('lipSync', (x) => { x.enabled = v; })} label={t('studio.lipSync')} />
+      {ch.lipSync?.enabled && <>
+        {swap('lipSync')}
+        <Toggle value={!!ch.lipSync.whileTyping} onChange={(v) => edit('lipSync', (x) => { x.whileTyping = v; })} label={t('studio.whileTyping')} />
+      </>}
+      <Toggle value={!!ch.blink?.enabled} onChange={(v) => edit('blink', (x) => { x.enabled = v; })} label={t('studio.blink')} />
+      {ch.blink?.enabled && <>
+        {swap('blink')}
+        <Field label={t('studio.blinkEvery')}><NumberInput value={ch.blink.every || 4} min={1} max={20} step={0.5} unit="s" onChange={(v) => edit('blink', (x) => { x.every = v; }, 'blink-every')} /></Field>
+      </>}
+      </div>
+    </Section>
+  );
+}
+
 /* ------------------------------------------------------------------ expressions panel */
 
 function ExpressionsPanel({ session, ch, expression, setExprId, sel, upd }: { session: ProjectSession; ch: Character; expression: CharacterExpression | null; setExprId: (id: string | null) => void; sel: Sel; upd: Upd }) {
@@ -671,6 +727,7 @@ function ExpressionsPanel({ session, ch, expression, setExprId, sel, upd }: { se
           </div>
         )}
       </Section>
+      <FaceSection ch={ch} upd={upd} />
       {expression && (
         <Section id="studio.expression" title={<><Icon name="smile" size={13} /> {expression.name}</>} actions={<IconButton icon="trash" size={13} title={t('common.delete')} onClick={() => { upd(t('studio.deleteExpression'), (c) => { c.expressions = (c.expressions || []).filter((e) => e.id !== expression.id); }); setExprId(null); }} />}>
           <Field label={t('common.name')}><TextInput value={expression.name} onChange={(v) => editE((e) => { e.name = v; })} /></Field>

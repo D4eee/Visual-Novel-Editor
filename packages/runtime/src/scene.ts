@@ -135,6 +135,7 @@ export class ScenePlayer {
     this.view = {
       engine, project: rt.project, assets: rt.assets, layers: [], mode: 'play', time: 0, vars: rt.vars,
       items: { list: (v) => rt.items.list(v ?? null), selected: () => rt.items.selected },
+      face: rt.faces,
       props: (l: Layer) => {
         const base = this.layerState.get(l.id) || l.props;
         const d = this.drives.get(l.id);
@@ -478,8 +479,10 @@ export class ScenePlayer {
       const typing = ui.showLine({ name, nameColor: ch?.color, portraitUrl: pAsset ? this.rt.assets.url(pAsset) : null, text }, this.rt.skipMode ? 0 : this.rt.settings.textSpeed);
       this.currentTyping = typing;
       this.rt.backlogPush({ kind: 'line', name, text, nodeId: this.node.id, voice: line.voiceAssetId || null });
-      if (line.voiceAssetId && !this.rt.skipMode) this.rt.playVoice(line.voiceAssetId);
+      let voiceEl: HTMLAudioElement | null = null;
+      if (line.voiceAssetId && !this.rt.skipMode) voiceEl = this.rt.playVoice(line.voiceAssetId);
       else this.rt.stopVoice();
+      this.rt.faces.speak(line.speakerId || null, voiceEl, voiceEl && line.voiceAssetId ? this.rt.assets.url(line.voiceAssetId) : null);
       this.dispatch({ type: 'dialogue.line', lineId: line.id, index: this.lineIndex });
       // wait for the typewriter (or a click that completes it)
       await Promise.race([typing.done, this.waitAdvance()]);

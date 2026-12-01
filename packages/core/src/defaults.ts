@@ -3,9 +3,9 @@ import { PROJECT_FORMAT, PROJECT_FORMAT_VERSION } from './types';
 import { newId } from './util';
 import type { Engine } from './registry';
 
-export const ENGINE_VERSION = '1.4.0';
+export const ENGINE_VERSION = '1.5.0';
 /** Public extension API major version. Modules declare `"api": "1"`. */
-export const API_VERSION = '1.9.0';
+export const API_VERSION = '1.10.0';
 
 export function defaultSettings(name: string): ProjectSettings {
   return {
@@ -37,6 +37,7 @@ export function defaultSettings(name: string): ProjectSettings {
       choiceTextColor: '#ffffff',
     },
     titleScreen: { backgroundAssetId: null, musicAssetId: null, showTitle: true },
+    extras: { enabled: false, gallery: true, music: true, replay: true, endings: true, routeMap: true, locked: 'mystery' },
     defaultTransition: { type: 'fade', duration: 0.5 },
   };
 }
@@ -71,6 +72,7 @@ export function createProject(name: string): Project {
     items: [],
     inventoryVarId: null,
     team: { people: [], tasks: [], comments: [] },
+    manuscript: { blocks: [] },
     editor: { views: {}, lastChapterId: chapter.id },
   };
   ensureGlobalNode(project);

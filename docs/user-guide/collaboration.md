@@ -52,10 +52,10 @@ Open the **Team** window from the board icon in the top bar (or the command pale
 | Role | Can change |
 | --- | --- |
 | **Owner** | Everything; the only one who manages the team and assignments (the person sharing) |
-| **Editor** | Story graph, scene content, dialogue, assets, characters & settings, comments, task status |
-| **Writer** | Dialogue lines, choice texts and translations; comments; task status |
+| **Editor** | Story graph, scene content, dialogue, the manuscript, assets, characters & settings, comments, task status |
+| **Writer** | Dialogue lines, choice texts and translations; the [manuscript](manuscript.md) (1.5); comments; task status |
 | **Viewer** | Nothing: looks, previews and follows along |
-| **Custom** | Exactly the parts you tick: story graph, scene content, dialogue, assets, characters & settings, comments, task status |
+| **Custom** | Exactly the parts you tick: story graph, scene content, dialogue, manuscript, assets, characters & settings, comments, task status |
 
 Everyone keeps seeing the whole project. A change someone's role does not allow is refused with a short message, and the room checks every change again, so an edited copy of the editor cannot get around it.
 

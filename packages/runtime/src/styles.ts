@@ -50,6 +50,34 @@ const CSS = `
 .vne-btn.small { min-width: 0; font-size: 16px; padding: 8px 16px; }
 .vne-title { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; z-index: 15; background-size: cover; background-position: center; }
 .vne-title h1 { font-size: 72px; margin: 0 0 36px; text-shadow: 0 6px 30px rgba(0,0,0,.6); letter-spacing: .04em; text-align: center; }
+.vne-extras { justify-content: flex-start; }
+.vne-tabs { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-bottom: 20px; }
+.vne-tabs .vne-btn { min-width: 0; font-size: 17px; padding: 8px 18px; }
+.vne-tabs.small .vne-btn { font-size: 14px; padding: 6px 14px; }
+.vne-btn.on { background: rgba(120,140,255,.45); border-color: rgba(160,175,255,.7); }
+.vne-btn:disabled { opacity: .45; cursor: default; background: rgba(255,255,255,.04); }
+.vne-extras-body { width: 100%; max-width: 1100px; flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; align-items: center; }
+.vne-gallery { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; width: 100%; }
+.vne-thumb { appearance: none; border: 1px solid rgba(255,255,255,.16); background: rgba(0,0,0,.35); border-radius: 10px; padding: 0; aspect-ratio: 16/9; overflow: hidden; cursor: pointer; }
+.vne-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vne-thumb:disabled { cursor: default; }
+.mystery { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; color: rgba(255,255,255,.4); font: 700 26px system-ui, sans-serif; letter-spacing: .2em; }
+.vne-cg-view { position: absolute; inset: 0; background: #000; z-index: 2; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.vne-cg-view img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.vne-list { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 640px; }
+.vne-btn.row { text-align: left; font-size: 19px; }
+.vne-ending-row { border: 1px solid rgba(255,255,255,.12); border-radius: 10px; padding: 12px 20px; font: 600 19px system-ui, "PingFang SC", sans-serif; color: rgba(255,255,255,.45); }
+.vne-ending-row.on { color: #fff; background: rgba(255,255,255,.06); }
+.vne-map { width: 100%; flex: 1; display: flex; flex-direction: column; align-items: center; min-height: 0; }
+.vne-map svg { width: 100%; flex: 1; min-height: 360px; }
+.vne-map .edge { fill: none; stroke: rgba(255,255,255,.14); stroke-width: 4; stroke-dasharray: 8 8; }
+.vne-map .edge.on { stroke: rgba(160,175,255,.8); stroke-dasharray: none; }
+.vne-map .node rect { fill: rgba(255,255,255,.04); stroke: rgba(255,255,255,.18); stroke-width: 2; }
+.vne-map .node text { fill: rgba(255,255,255,.4); font: 600 30px system-ui, "PingFang SC", sans-serif; }
+.vne-map .node.on rect { fill: rgba(120,140,255,.22); stroke: rgba(160,175,255,.85); }
+.vne-map .node.on text { fill: #fff; }
+.vne-map .node.ending.on rect { fill: rgba(240,110,120,.22); stroke: rgba(255,150,160,.85); }
+.vne-map .node.here rect { stroke: #ffd27a; stroke-width: 4; }
 .vne-slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; width: 100%; max-width: 1000px; }
 .vne-slot { border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.05); border-radius: 12px; padding: 10px; cursor: pointer; color: #fff; text-align: left; font: 15px system-ui, sans-serif; appearance: none; }
 .vne-slot:hover { background: rgba(120,140,255,.22); }

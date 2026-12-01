@@ -35,13 +35,17 @@ export interface EditorPrefs {
   timelineWaveforms: boolean;
   /** What the AI assistant may do: change the project, or only read it and answer. */
   aiMode: 'edit' | 'read';
+  /** The manuscript (1.5): off hides its panel, button and every link hint (the text stays in the project). */
+  manuscript: boolean;
+  /** Link hints: the thin bars beside linked paragraphs and the hover cards on nodes and lines. */
+  manuscriptHints: boolean;
 }
 
 export const DEFAULT_PREFS: EditorPrefs = {
   theme: 'dark', background: null, accent: '#7d8bff', fontScale: 1, zoom: 1, uiFont: '',
   canvasBackdrop: 'checker', canvasColor: '#2a2d39', reduceMotion: false,
   autoSave: false, autoSaveSeconds: 60, undoLimit: 300, defaultEase: 'easeInOut', timeDisplay: 'seconds', fps: 30, snap: true,
-  timelineWaveforms: true, aiMode: 'edit',
+  timelineWaveforms: true, aiMode: 'edit', manuscript: true, manuscriptHints: true,
 };
 
 export const THEMES: Record<ThemeName, { bg: string; label: string }> = {

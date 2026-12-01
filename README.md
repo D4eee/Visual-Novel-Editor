@@ -15,7 +15,7 @@
 <p align="center">
   <a href="https://github.com/D4eee/Visual-Novel-Editor/releases/latest">Download</a> ·
   <a href="docs/user-guide/README.md">User guide</a> ·
-  <a href="docs/release-notes/v1.4.0.md">Release notes</a> ·
+  <a href="docs/release-notes/v1.5.0.md">Release notes</a> ·
   <a href="community/README.md">Mods & presets</a> ·
   <a href="docs/modding/README.md">Module development</a>
 </p>
@@ -30,10 +30,11 @@ The editor is available for **macOS, Windows, and Linux**, with **English and Si
 
 | Workspace | What you can create |
 | --- | --- |
+| **Manuscript** | Write the whole story first on a page beside your scenes, in a plain script format styled as you type, and import or export Word, Markdown, text and Fountain. Make scenes, lines and choices from it in one step. Linked paragraphs keep a thin line in the margin; rest the pointer on it, on a story node or on a line to see what belongs together and settle any difference. Hide it with one shortcut, or turn it off. |
 | **Story graph** | Organize chapters, connect scenes and choices, and build conditions, events, weighted random branches, waits, jumps, and endings. View one chapter or the whole story. Import a plain-text script to create scenes, dialogue, and choices at once. |
 | **Scene composition** | Arrange backgrounds, character portraits, images, text, text boxes that wrap to their size, dialogue, shapes, buttons, hotspots, audio, and video. Write a scene's lines and choices as text in its Script view. Use groups and reusable compositions to organize scenes. |
 | **Working together** | Share a project and edit it with others in real time, from their editor or a web browser: see who is where, locks on what others are changing, and undo that only takes back your own changes. Projects are saved as small files that merge well in Git. Roles (editor, writer, viewer or custom), scenes and chapters assigned to people, a task board, comments and a log of who changed what. |
-| **Characters** | Give characters a skeleton of image parts with motions and expressions in the Character studio, or import one from Spine. Play motions from the timeline or from interactions; image sequences work too. |
+| **Characters** | Give characters a skeleton of image parts with motions and expressions in the Character studio, or import one from Spine. Play motions from the timeline or from interactions; image sequences work too. Mouths move with voice lines and eyes blink on their own. |
 | **Dialogue design** | Place dialogue boxes freely and pick from 11 kinds of text box (ADV, NVL, speech and thought bubbles, shout, caption, chat, note, ribbon…). Play a box step by step: each click shows the next text, with its own speaker, color, text effect, portrait on the left or right, sound, and event. Customize typography, import fonts, and add typewriter reveals. |
 | **Timeline animation** | Animate in an After Effects-style timeline: layer bars with in and out points, grouped properties with stopwatches, a graph editor with bezier handles, markers, a work area, parent links, motion paths, expressions (follow, wiggle, loop), and precompositions you can reuse. Line motion up with audio waveforms, video, and effects. |
 | **Presets** | Apply entrance, emphasis, and exit animations; ready-made looks for text, shapes, buttons, and dialogue boxes; effect presets; and your own saved looks, from the inspector's Presets tab. Save scenes and characters to a library every project shares, and switch a scene's set with one click. |
@@ -43,7 +44,9 @@ The editor is available for **macOS, Windows, and Linux**, with **English and Si
 | **Game systems** | Keep music, looping animations, and scripts running between pages. Use global elements for HUDs and inventories, animate sprites, track parameters and lists, and unlock choices with collected items. |
 | **AI assistant** | Chat with Claude or any OpenAI-compatible model using your own API key. The assistant writes scenes, adds elements and animations, and builds interactions through MCP-style editor tools; it can look at the canvas, and every reply can be undone. Draft backgrounds and character sketches with OpenAI-format, Stability AI, or Replicate image services. |
 | **Multi-language games** | Ship one project in several languages: a translation table for dialogue, choices, names, and texts, AI batch translation, and CSV round trips. Players switch language in the game. |
-| **Preview and export** | Preview a scene, chapter, or complete game with the same runtime used in exported games. Inspect variables and execution logs, then export only the assets and runtime modules your game uses. Games come with save and load, quick save, a log with voice replay, auto mode, and skip that stops at unread text. |
+| **Testing** | The route tester plays every branch and lists scenes no route reaches, choices that never appear, dead ends and endless loops, with the shortest route to each ending. |
+| **Voice acting** | Every line with a file name, its recording and a note for the actor; import a folder of recordings matched by name, and export actor scripts per character. |
+| **Preview and export** | Preview a scene, chapter, or complete game (or start from the title screen) with the same runtime used in exported games. Inspect variables and execution logs, then export only the assets and runtime modules your game uses. Games come with save and load, quick save, a log with voice replay, auto mode, skip that stops at unread text, and an optional Extras menu: gallery, music room, scene replay, endings and a route map. |
 
 A **Settings** window sets the language, theme, background and accent colors, font size, interface zoom, automatic saving, and timeline time format. Projects also support **autosave, recovery, backups, undo/redo, and versioned data migration**. Validation helps locate broken routes, missing assets, and other issues before export.
 
@@ -84,18 +87,17 @@ Release assets include `SHA256SUMS.txt` for verifying downloads. From **v1.0.0**
 
 Follow the [getting-started tutorial](docs/user-guide/getting-started.md) for a small story with two routes. For the Chinese tutorial, switch to the [Chinese README](README.zh-CN.md).
 
-## What's new in 1.4.0
+## What's new in 1.5.0
 
-- **Roles and permissions** in shared projects: owner, editor, writer, viewer, or custom (tick exactly what someone may change). The room enforces them.
-- **Team and invitations:** personal codes that join with a name and role, plus editor, writer and viewer codes.
-- **Assignments:** give scenes or whole chapters to people; others see them locked and can request edit access, which the owner approves.
-- **Task board:** scenes by status (to do, in progress, in review, done), with assignees and comments on the cards and on story graph nodes.
-- **Comments** on the project, story nodes, elements and dialogue lines, with replies and resolve.
-- **Change log:** who changed what in the room, by person.
-- **AI assistant:** team overview, comments and tasks from chat.
-- Project format 9 / collaboration protocol 2 / module API 1.9.
+- **Manuscript:** write the whole story first, beside the graph or full width (Ctrl/⌘+Shift+M to show or hide it, or turn it off in Settings). Make scenes from it, link it to existing scenes, and import or export .docx, .md, .txt and .fountain.
+- **Link hints that stay out of the way:** a thin margin line on linked paragraphs (dashed when the texts differ), and small cards when the pointer rests on it, on a story node or on a dialogue line, with *Use manuscript*, *Use game* or *Keep both*.
+- **Route tester:** plays every branch with variables and reports unreachable scenes, never-offered choices, untaken branches, dead ends and endless loops, plus the shortest route to each ending.
+- **Extras menu:** gallery (images tagged CG), music room (BGM), scene replay, endings and a route map that fill in as players play.
+- **Voice manager:** file names for every line, recordings matched by name, actor scripts. **Lip sync and blinking** for characters.
+- **AI assistant:** manuscript, route tester, voice and Extras tools.
+- Project format 10 / module API 1.10.
 
-Read the [complete release notes](docs/release-notes/v1.4.0.md). The README describes the current source; release notes describe changes in that published version. Earlier: [1.3.1](docs/release-notes/v1.3.1.md), [1.3.0](docs/release-notes/v1.3.0.md), [1.2.0](docs/release-notes/v1.2.0.md), [1.1.1](docs/release-notes/v1.1.1.md), [1.1.0](docs/release-notes/v1.1.0.md), [1.0.0](docs/release-notes/v1.0.0.md), [0.3.1](docs/release-notes/v0.3.1.md).
+Read the [complete release notes](docs/release-notes/v1.5.0.md). The README describes the current source; release notes describe changes in that published version. Earlier: [1.4.0](docs/release-notes/v1.4.0.md), [1.3.1](docs/release-notes/v1.3.1.md), [1.3.0](docs/release-notes/v1.3.0.md), [1.2.0](docs/release-notes/v1.2.0.md), [1.1.1](docs/release-notes/v1.1.1.md), [1.1.0](docs/release-notes/v1.1.0.md), [1.0.0](docs/release-notes/v1.0.0.md), [0.3.1](docs/release-notes/v0.3.1.md).
 
 ## Documentation
 
@@ -106,6 +108,9 @@ Read the [complete release notes](docs/release-notes/v1.4.0.md). The README desc
 | Let AI work on my project | [AI assistant](docs/user-guide/ai-assistant.md) |
 | Change colors, fonts, and other settings | [Settings](docs/user-guide/settings.md) |
 | Export a playable game | [Export guide](docs/user-guide/export.md) |
+| Write the whole story first | [Manuscript](docs/user-guide/manuscript.md) |
+| Check every branch | [Route tester](docs/user-guide/route-tester.md) |
+| Record voices, add a gallery | [Voice acting and the Extras menu](docs/user-guide/voice-and-extras.md) |
 | Bend and copy elements | [Bones and geometry nodes](docs/user-guide/geometry.md) |
 | Download mods and presets | [Community](community/README.md) |
 | Build a module | [Module development](docs/modding/README.md) |
