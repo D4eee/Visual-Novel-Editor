@@ -11,6 +11,7 @@ import { registerTextbox } from './textbox';
 export { textboxLayout } from './textbox';
 import { sampleClip, clipEnd } from '../animation';
 import { characterFrame, drawRig } from '../rig';
+import { facePortrait } from '../face';
 
 export const TRANSFORM_PROPS: PropDef[] = [
   { key: 'x', type: 'number', label: 'prop.x', default: 0, step: 1, unit: 'px', animatable: true, group: 'transform' },
@@ -226,6 +227,19 @@ export function registerBuiltinLayers(engine: Engine): void {
       }
       t *= p.motionSpeed === undefined ? 1 : num(p.motionSpeed, 1);
       const frame = ch && p.display !== 'portrait' ? characterFrame(ch, p.motion, p.expression, t) : null;
+      // Lip sync and blinking (playing games only).
+      const face = rc.view?.face;
+      const open = !!(face && ch && face.mouthOpen(ch));
+      const closed = !!(face && ch && face.eyesClosed(ch));
+      if (frame?.kind === 'rig') {
+        const swap = (sw: { part?: string | null; attachment?: string | null } | null | undefined) => {
+          if (!sw?.part || !sw.attachment) return;
+          const cur = frame.pose.parts.get(sw.part);
+          frame.pose.parts.set(sw.part, { attachment: sw.attachment, opacity: cur?.opacity ?? 1 });
+        };
+        if (open) swap(ch!.lipSync);
+        if (closed) swap(ch!.blink);
+      }
       ctx.save();
       if (p.flip) { ctx.translate(s.width, 0); ctx.scale(-1, 1); }
       if (frame?.kind === 'rig' && ch?.rig) {
@@ -235,7 +249,8 @@ export function registerBuiltinLayers(engine: Engine): void {
         if (num(p.dim) > 0) { ctx.save(); ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = `rgba(0,0,0,${num(p.dim) * 0.6})`; ctx.fillRect(0, 0, s.width, s.height); ctx.restore(); }
         return;
       }
-      const assetId = frame?.kind === 'frame' ? frame.assetId : portraitAsset(rc.project, p.characterId, frame?.kind === 'portrait' && frame.portraitId ? frame.portraitId : p.portraitId);
+      const pid = frame?.kind === 'portrait' && frame.portraitId ? frame.portraitId : p.portraitId;
+      const assetId = frame?.kind === 'frame' ? frame.assetId : portraitAsset(rc.project, p.characterId, ch && (open || closed) ? facePortrait(ch, pid, open, closed) : pid);
       const img = imgOf(rc, assetId);
       if (!img) {
         ctx.restore();

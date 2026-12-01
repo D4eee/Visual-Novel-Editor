@@ -10,6 +10,10 @@
 | Mod+P | Preview |
 | Mod+E | Export game |
 | Mod+J | AI assistant |
+| Mod+Shift+M | Show or hide the [manuscript](manuscript.md) |
+| Mod+Enter (in the manuscript) | Make the scene you are writing in |
+| Mod+B / Mod+I (in the manuscript) | Bold / italic |
+| Mod+F (in the manuscript) | Find and replace |
 | Mod+, | Settings |
 | Tab | Add node (story graph) |
 | Delete | Delete selection |

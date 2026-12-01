@@ -93,13 +93,13 @@ const MENU_TEXT: Record<string, Record<string, string>> = {
   en: {
     file: 'File', newWindow: 'New Window', newProject: 'New Project…', openProject: 'Open Project…', save: 'Save', export: 'Export Game…',
     edit: 'Edit', undo: 'Undo', redo: 'Redo', cut: 'Cut', copy: 'Copy', paste: 'Paste', selectAll: 'Select All',
-    view: 'View', reload: 'Reload', devTools: 'Developer Tools', resetZoom: 'Actual Size', zoomIn: 'Zoom In', zoomOut: 'Zoom Out', fullscreen: 'Toggle Full Screen',
+    view: 'View', manuscript: 'Show or Hide Manuscript', reload: 'Reload', devTools: 'Developer Tools', resetZoom: 'Actual Size', zoomIn: 'Zoom In', zoomOut: 'Zoom Out', fullscreen: 'Toggle Full Screen',
     window: 'Window', minimize: 'Minimize', zoom: 'Zoom', close: 'Close Window', quit: 'Quit', help: 'Help', docs: 'Documentation', shortcuts: 'Keyboard Shortcuts',
   },
   'zh-CN': {
     file: '文件', newWindow: '新建窗口', newProject: '新建项目…', openProject: '打开项目…', save: '保存', export: '导出游戏…',
     edit: '编辑', undo: '撤销', redo: '重做', cut: '剪切', copy: '复制', paste: '粘贴', selectAll: '全选',
-    view: '视图', reload: '重新加载', devTools: '开发者工具', resetZoom: '实际大小', zoomIn: '放大', zoomOut: '缩小', fullscreen: '切换全屏',
+    view: '视图', manuscript: '显示或隐藏剧本', reload: '重新加载', devTools: '开发者工具', resetZoom: '实际大小', zoomIn: '放大', zoomOut: '缩小', fullscreen: '切换全屏',
     window: '窗口', minimize: '最小化', zoom: '缩放', close: '关闭窗口', quit: '退出', help: '帮助', docs: '使用文档', shortcuts: '键盘快捷键',
   },
 };
@@ -131,6 +131,7 @@ function buildMenu(locale = menuLocale): void {
       { label: m.selectAll, accelerator: 'CmdOrCtrl+A', click: send('edit.selectAll') },
     ] },
     { label: m.view, submenu: [
+      { label: m.manuscript, accelerator: 'CmdOrCtrl+Shift+M', click: send('view.manuscript') }, { type: 'separator' },
       { role: 'reload', label: m.reload }, { role: 'toggleDevTools', label: m.devTools }, { type: 'separator' },
       { role: 'resetZoom', label: m.resetZoom }, { role: 'zoomIn', label: m.zoomIn }, { role: 'zoomOut', label: m.zoomOut }, { type: 'separator' },
       { role: 'togglefullscreen', label: m.fullscreen },

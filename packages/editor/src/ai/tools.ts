@@ -24,7 +24,9 @@ import { teamOf, assigneesOf, TASK_STATUSES, HOST_PERSON } from '@vne/core';
 import { addComment as teamAddComment, setStatus as teamSetStatus, setNote as teamSetNote, setAssignees as teamSetAssignees, personName } from '../team/teamOps';
 import { sceneImage } from './snapshot';
 import { addGeneratedImage, errorText, generateImages, useAsBackground } from '../assets/ImageGen';
-import { parseScript } from '@vne/core';
+import { parseScript, manuscriptOf, parseBlock, linkState, manuscriptStats, textToBlocks, sections, exploreRoutes, voiceLines, extrasOf, galleryAssets, musicAssets, replayScenes, endingNodes, choiceLayers as choicesOf } from '@vne/core';
+import { generate as msGenerate, pushSection, pullSection, autoLink as msAutoLink } from '../manuscript/msOps';
+import { getPrefs } from '../state/prefs';
 
 /** An MCP tool definition. */
 export interface McpTool { name: string; description: string; inputSchema: Record<string, any>; readOnly?: boolean }
@@ -688,6 +690,122 @@ const TOOLS: (McpTool & { run: Run })[] = [
         id = v.id;
       });
       return { variable_id: id };
+    },
+  },
+  {
+    name: 'get_manuscript', readOnly: true,
+    description: 'Read the manuscript (1.5): the whole story written as a script, one paragraph per block (## scene headings, "Name: line", "* Choice -> Scene", "-> Scene", (asides), // notes). Each block says what it is and whether it is linked to a scene, line or choice and still matches the game ("ok"), differs ("changed") or is not linked ("none").',
+    inputSchema: S.obj({ from: S.num('First block index (default 0)'), count: S.num('How many blocks (default 400)') }),
+    run: (session, i) => {
+      const p = session.project;
+      const bs = manuscriptOf(p).blocks;
+      const from = Math.max(0, Math.floor(i.from || 0));
+      const list = bs.slice(from, from + Math.max(1, Math.min(2000, Math.floor(i.count || 400))));
+      return {
+        enabled: getPrefs().manuscript,
+        stats: manuscriptStats(p),
+        total: bs.length,
+        blocks: list.map((b, k) => {
+          const st = linkState(p, b);
+          return { index: from + k, id: b.id, kind: parseBlock(b.text).kind, text: b.text, ...(b.link ? { link: st.state, ...(st.target?.nodeId ? { node_id: st.target.nodeId } : {}), ...(st.state === 'changed' ? { game_text: st.target?.text } : {}) } : {}) };
+        }),
+      };
+    },
+  },
+  {
+    name: 'write_manuscript',
+    description: 'Write in the manuscript. action "append" adds text at the end; "insert_after" adds it after block_id; "replace" replaces block_id\'s text (several lines become several blocks); "delete" removes block_id. Text uses the script format: "# Chapter", "## Scene", "Name: line", "Name (portrait): line", narration as plain text, "* Choice -> Scene", "-> Scene" or "-> END", "(stage direction)", "// note". The game does not change until make_scenes_from_manuscript or sync_manuscript.',
+    inputSchema: S.obj({ action: { type: 'string', enum: ['append', 'insert_after', 'replace', 'delete'] }, block_id: S.str('Block to insert after, replace or delete'), text: S.str('Text (one paragraph per line)') }, ['action']),
+    run: (session, i, label) => {
+      const bs = manuscriptOf(session.project).blocks;
+      const at = i.block_id ? bs.findIndex((b) => b.id === i.block_id) : -1;
+      if (i.action !== 'append' && at < 0) fail(`No block ${i.block_id}`);
+      const blocks = i.action === 'delete' ? [] : textToBlocks(String(i.text ?? ''), () => newId('msb'));
+      if (i.action !== 'delete' && !blocks.length) fail('Give some text.');
+      session.update(label('manuscript'), (d) => {
+        const m = (d as any).manuscript || ((d as any).manuscript = { blocks: [] });
+        const list = m.blocks;
+        if (i.action === 'append') { if (list.length && list[list.length - 1].text.trim()) list.push({ id: newId('msb'), text: '' }); list.push(...blocks); }
+        else if (i.action === 'insert_after') list.splice(at + 1, 0, ...blocks);
+        else if (i.action === 'replace') { const old = list[at]; list.splice(at, 1, ...blocks); if (old.link && blocks[0]) blocks[0].link = old.link; }
+        else list.splice(at, 1);
+      });
+      return { block_ids: blocks.map((b) => b.id) };
+    },
+  },
+  {
+    name: 'make_scenes_from_manuscript',
+    description: 'Turn manuscript text into scenes, dialogue lines and choices, linked to the paragraphs they came from. scope "all" makes every scene section not made yet; "section" the scene section containing block_id; "chapter" every section under the chapter heading block_id. Sections already linked are skipped (use sync_manuscript).',
+    inputSchema: S.obj({ scope: { type: 'string', enum: ['all', 'section', 'chapter'] }, block_id: S.str('A block of the section, or the chapter heading') }, ['scope']),
+    run: (session, i, label) => {
+      const bs = manuscriptOf(session.project).blocks;
+      const at = i.block_id ? bs.findIndex((b) => b.id === i.block_id) : -1;
+      if (i.scope !== 'all' && at < 0) fail(`No block ${i.block_id}`);
+      const r = msGenerate(session, i.scope === 'all' ? 'all' : i.scope === 'chapter' ? { chapter: at } : { section: at }, label('scenes from manuscript'));
+      return { scenes_made: r.scenes, lines: r.lines, choices: r.choices, skipped_already_made: r.skipped, first_node_id: r.firstNodeId, warnings: r.warnings };
+    },
+  },
+  {
+    name: 'sync_manuscript',
+    description: 'For a scene heading block that is linked to a scene: "to_game" writes changed paragraphs into the scene and adds paragraphs that are not in it yet; "to_manuscript" writes the scene\'s current lines and choices back into the manuscript. "link_all" (no block_id) links unlinked paragraphs to matching existing scenes and lines.',
+    inputSchema: S.obj({ direction: { type: 'string', enum: ['to_game', 'to_manuscript', 'link_all'] }, block_id: S.str('Scene heading block') }, ['direction']),
+    run: (session, i) => {
+      if (i.direction === 'link_all') return { linked: msAutoLink(session) };
+      const bs = manuscriptOf(session.project).blocks;
+      const at = bs.findIndex((b) => b.id === i.block_id);
+      if (at < 0 || parseBlock(bs[at].text).kind !== 'scene') fail('block_id must be a scene heading (## …).');
+      if (!sections(bs).some((s) => s.head === at) || !bs[at].link?.nodeId) fail('That scene heading is not linked to a scene yet (make_scenes_from_manuscript first).');
+      return i.direction === 'to_game' ? pushSection(session, at) : pullSection(session, at);
+    },
+  },
+  {
+    name: 'test_routes', readOnly: true,
+    description: 'Route tester (1.5): play every branch of the story from Start, following choices, conditions and variables, and report scenes no route reaches, choices never offered, condition branches never taken, places where the story stops without an ending, endless loops, and the shortest route to each ending.',
+    inputSchema: S.obj({}),
+    run: (session) => {
+      const p = session.project;
+      const r = exploreRoutes(session.engine, p);
+      const nm = (id?: string) => (id && p.nodes[id] ? p.nodes[id].name : undefined);
+      const choice = (nodeId?: string, id?: string) => { const n = nodeId ? p.nodes[nodeId] : null; const c = n && id && hasSceneData(n) ? choicesOf(n.data as SceneData).find((l) => l.id === id) : null; return c ? String(c.props.text ?? '') : undefined; };
+      const route = (steps?: { nodeId: string; choiceId?: string; port?: string }[]) => steps?.filter((s) => p.nodes[s.nodeId] && (p.nodes[s.nodeId].type === 'core.scene' || s.port || p.nodes[s.nodeId].type === 'core.ending')).map((s) => `${nm(s.nodeId)}${s.choiceId ? ` [${choice(s.nodeId, s.choiceId)}]` : s.port ? ` [${s.port}]` : ''}`);
+      return {
+        complete: r.complete, scenes: r.scenes, choices: r.choices,
+        findings: r.findings.map((f) => ({ problem: f.code, severity: f.severity, node_id: f.nodeId, node: nm(f.nodeId), choice: choice(f.nodeId, f.choiceId), port: f.port, example_route: route(f.example) })),
+        endings: r.endings.map((e) => ({ node_id: e.nodeId, label: e.label, reached: e.reached, scenes: e.scenes, lines: e.lines, shortest_route: route(e.route) })),
+        unknown_variables: r.unknownVars.map((id) => p.variables.find((v) => v.id === id)?.name || id),
+      };
+    },
+  },
+  {
+    name: 'voice_status', readOnly: true,
+    description: 'Voice manager (1.5): every dialogue line with its voice file name, speaker, text, whether it has a recording, and the note for the actor. Lines match recordings whose file name is their file name.',
+    inputSchema: S.obj({ character: S.str('Only this character (name)'), missing_only: S.bool('Only lines without a recording') }),
+    run: (session, i) => {
+      const lines = voiceLines(session.project).filter((l) => (!i.character || l.speaker.toLowerCase() === String(i.character).toLowerCase()) && (!i.missing_only || !l.voiceAssetId));
+      return { total: lines.length, recorded: lines.filter((l) => l.voiceAssetId).length, lines: lines.slice(0, 1500).map((l) => ({ file: l.key, fixed: l.keyStored, speaker: l.speaker, text: l.text, node_id: l.nodeId, line_id: l.lineId, recorded: !!l.voiceAssetId, ...(l.note ? { note: l.note } : {}) })) };
+    },
+  },
+  {
+    name: 'set_extras',
+    description: 'The Extras menu on the title screen (1.5): turn it and its parts on or off (gallery of images tagged "CG", music room of audio tagged "BGM", replay of scenes marked replayable, endings, route map), tag assets, and mark scenes replayable.',
+    inputSchema: S.obj({
+      enabled: S.bool('Show Extras on the title screen'), gallery: S.bool('Gallery'), music: S.bool('Music room'), replay: S.bool('Scene replay'), endings: S.bool('Endings list'), route_map: S.bool('Route map'),
+      locked: { type: 'string', enum: ['mystery', 'hide'] },
+      cg_asset_ids: S.arr(S.str('Image asset id'), 'Images to tag "CG"'), bgm_asset_ids: S.arr(S.str('Audio asset id'), 'Audio to tag "BGM"'),
+      replay_node_ids: S.arr(S.str('Scene node id'), 'Scenes to mark replayable'),
+    }),
+    run: (session, i, label) => {
+      session.update(label('extras'), (d) => {
+        const x = { ...extrasOf(d), ...(d.settings.extras || {}) };
+        for (const [k, key] of [['enabled', 'enabled'], ['gallery', 'gallery'], ['music', 'music'], ['replay', 'replay'], ['endings', 'endings'], ['route_map', 'routeMap']] as const) if (typeof i[k] === 'boolean') (x as any)[key] = i[k];
+        if (i.locked) x.locked = i.locked;
+        d.settings.extras = x;
+        const tag = (ids: string[] | undefined, t: string) => { for (const id of ids || []) { const a = d.assets.find((y) => y.id === id); if (a && !a.tags.some((g) => g.toLowerCase() === t.toLowerCase())) a.tags.push(t); } };
+        tag(i.cg_asset_ids, 'CG'); tag(i.bgm_asset_ids, 'BGM');
+        for (const id of i.replay_node_ids || []) { const n = d.nodes[id]; if (n && n.type === 'core.scene') (n.data as SceneData).replay = true; }
+      });
+      const p = session.project;
+      return { extras: extrasOf(p), gallery: galleryAssets(p).length, music: musicAssets(p).length, replay: replayScenes(p).length, endings: endingNodes(p).length };
     },
   },
   {

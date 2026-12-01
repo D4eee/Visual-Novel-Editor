@@ -17,6 +17,8 @@ A short story in two chapters about Seven, a prototype android, and Mika, the en
 | Video layer, timed choices module, Affection Branch node | *Memory*, *Does Mika trust Seven?* |
 | Module layer (speech bubble), module properties (float, wobble), module transition (pixel dissolve) | *Boot sequence*, *Rooftop* |
 | Three endings with persistent unlock variables | *Sleep mode*, *Like Human*, *Just a Machine* |
+| A manuscript linked to every scene, line and choice (Ctrl/⌘+Shift+M) | the whole story |
+| Extras menu: endings, route map, replay of the first two scenes | title screen (Preview ▾ › From the title screen) |
 
 All images, music, sounds and the video were generated for this example and may be reused freely. The project is generated from code so it can be rebuilt reproducibly:
 

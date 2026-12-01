@@ -10,6 +10,7 @@ Start with the [getting-started tutorial](getting-started.md), then explore the 
 | --- | --- | --- |
 | Start | [Getting started](getting-started.md) | Create a story with two routes, preview it, and export it |
 | Plan | [Story flow](story-flow.md) | Chapters, nodes, choices, conditions, jumps, and endings |
+| Write | [Manuscript](manuscript.md) | Write the whole story first, make scenes from it, and see which sentence became which line |
 | Plan | [Importing a script](script-import.md) | Write scenes, dialogue and choices as plain text and import them |
 | Compose | [Scenes and layers](scenes.md) | Layout, dialogue, characters, choices, and scene presets |
 | Bring to life | [Characters](characters.md) | Skeletons, motions, expressions, Spine import, and the character library |
@@ -23,6 +24,8 @@ Start with the [getting-started tutorial](getting-started.md), then explore the 
 | Track state | [Variables and characters](data.md) | Story data and character definitions |
 | Extend | [Modules](modules.md) | Installing and using extensions |
 | Test | [Preview and debugging](preview.md) | Preview scopes and debugging tools |
+| Test | [Route tester](route-tester.md) | Play every branch: unreachable scenes, never-offered choices, dead ends, loops, routes to endings |
+| Finish | [Voice acting and the Extras menu](voice-and-extras.md) | Voice file names, recordings and actor scripts; lip sync and blinking; gallery, music room, scene replay, endings, route map |
 | Translate | [Translations](translations.md) | Ship one project in several languages; translate with AI or a spreadsheet |
 | Publish | [Exporting your game](export.md) | Web, macOS, and Windows output |
 | Save | [Projects and recovery](projects.md) | Project files, saving, backups, and recovery |
@@ -36,7 +39,7 @@ Start with the [getting-started tutorial](getting-started.md), then explore the 
 | --- | --- |
 | **Top bar** | Project tabs, the ✦ AI assistant, undo/redo, preview scope and language, translations, export, modules, Settings, and interface language |
 | **Left rail** | Story outline, assets, variables, characters, and module panels |
-| **Center workspace** | Chapter graphs, scene composition, and node logic, opened in separate tabs |
+| **Center workspace** | Chapter graphs, scene composition, and node logic, opened in separate tabs. The manuscript (**Ctrl/⌘+Shift+M**) opens beside them or fills them |
 | **Bottom dock** | Scene timelines and visual scripting; use Test to trace scripts |
 | **Inspector** | Properties of the selected node, element, or other object; elements have Options, Effects, and Presets tabs. The AI assistant panel opens to its right |
 | **Status bar and console** | Save status, project location, and issues grouped by node, with severity and text filters |

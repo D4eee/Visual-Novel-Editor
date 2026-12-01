@@ -2,7 +2,10 @@ import { FontPicker } from '../inspect/PropEditor';
 import type { ProjectSettings as PS } from '@vne/core';
 import type { ProjectSession } from '../state/session';
 import { useSession, useT } from '../state/store';
-import { Field, TextInput, NumberInput, Select, Toggle, ColorInput, Section } from '../ui/controls';
+import { Field, TextInput, NumberInput, Select, Toggle, ColorInput, Section, Button } from '../ui/controls';
+import { extrasOf, galleryAssets, musicAssets, replayScenes, endingNodes } from '@vne/core';
+import type { ExtrasSettings } from '@vne/core';
+import { store } from '../state/store';
 import { AssetPicker } from '../inspect/AssetPicker';
 
 /** The current project's settings (a tab of the Settings window). */
@@ -13,6 +16,9 @@ export function ProjectSettingsBody({ session }: { session: ProjectSession }) {
   const tb = s.textbox;
   const upd = (fn: (x: PS) => void, mk?: string) => session.update(t('settings.edit'), (d) => fn(d.settings), mk ? { mergeKey: mk } : undefined);
   const assetUrl = (id: string) => { const a = session.project.assets.find((x) => x.id === id); return a ? session.assetUrl(a) : null; };
+  const ex = extrasOf(session.project);
+  const setEx = (patch: Partial<ExtrasSettings>) => upd((x) => { x.extras = { ...extrasOf(session.project), ...(x.extras || {}), ...patch }; });
+  const onClose = () => store.open(null);
   return (
       <div className="export-grid">
         <div>
@@ -39,6 +45,19 @@ export function ProjectSettingsBody({ session }: { session: ProjectSession }) {
             <Field label={t('settings.titleBg')}><AssetPicker project={session.project} kind="image" value={s.titleScreen.backgroundAssetId || null} onChange={(v) => upd((x) => { x.titleScreen.backgroundAssetId = v; })} assetUrl={assetUrl} t={t} /></Field>
             <Field label={t('settings.titleMusic')}><AssetPicker project={session.project} kind="audio" value={s.titleScreen.musicAssetId || null} onChange={(v) => upd((x) => { x.titleScreen.musicAssetId = v; })} assetUrl={assetUrl} t={t} /></Field>
             <Toggle value={s.titleScreen.showTitle} onChange={(v) => upd((x) => { x.titleScreen.showTitle = v; })} label={t('settings.showTitle')} />
+          </Section>
+          <Section id="set.extras" title={t('extras.title')} tip={t('extras.tip')}>
+            <Toggle value={ex.enabled} onChange={(v) => upd((x) => { x.extras = { ...extrasOf(session.project), ...(x.extras || {}), enabled: v }; })} label={t('extras.enable')} />
+            {ex.enabled && <>
+              <Toggle value={ex.gallery} onChange={(v) => setEx({ gallery: v })} label={`${t('extras.gallery')} · ${t('extras.cgCount', { n: galleryAssets(session.project).length })}`} />
+              <Toggle value={ex.music} onChange={(v) => setEx({ music: v })} label={`${t('extras.music')} · ${t('extras.bgmCount', { n: musicAssets(session.project).length })}`} />
+              <Toggle value={ex.replay} onChange={(v) => setEx({ replay: v })} label={`${t('extras.replay')} · ${t('extras.replayCount', { n: replayScenes(session.project).length })}`} />
+              <Toggle value={ex.endings} onChange={(v) => setEx({ endings: v })} label={`${t('extras.endings')} · ${t('extras.endingCount', { n: endingNodes(session.project).length })}`} />
+              <Toggle value={ex.routeMap} onChange={(v) => setEx({ routeMap: v })} label={t('extras.routeMap')} />
+              <Field label={t('extras.locked')}><Select value={ex.locked} options={[{ value: 'mystery', label: t('extras.locked.mystery') }, { value: 'hide', label: t('extras.locked.hide') }]} onChange={(v) => setEx({ locked: v as any })} /></Field>
+              <div className="muted small">{t('extras.howTo')}</div>
+              <Button small icon="play" onClick={() => { onClose?.(); session.setUI({ preview: { scope: 'title', nodeId: null, key: Date.now() } }); }}>{t('extras.preview')}</Button>
+            </>}
           </Section>
         </div>
         <div>

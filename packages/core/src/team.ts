@@ -17,15 +17,16 @@ export type Perm =
   | 'assets'    // importing and organizing assets
   | 'data'      // characters, variables, items, project settings, modules
   | 'comment'   // write comments and replies, resolve them
-  | 'tasks';    // change task status and notes (of the member's own or unassigned tasks)
+  | 'tasks'     // change task status and notes (of the member's own or unassigned tasks)
+  | 'manuscript'; // write the manuscript (1.5)
 
-export const PERMS: Perm[] = ['story', 'scenes', 'dialogue', 'assets', 'data', 'comment', 'tasks'];
+export const PERMS: Perm[] = ['story', 'scenes', 'dialogue', 'manuscript', 'assets', 'data', 'comment', 'tasks'];
 
 export type RoleId = 'editor' | 'writer' | 'viewer' | 'custom';
 export const ROLES: RoleId[] = ['editor', 'writer', 'viewer', 'custom'];
 export const ROLE_PERMS: Record<Exclude<RoleId, 'custom'>, Perm[]> = {
   editor: [...PERMS],
-  writer: ['dialogue', 'comment', 'tasks'],
+  writer: ['dialogue', 'manuscript', 'comment', 'tasks'],
   viewer: [],
 };
 
@@ -53,7 +54,8 @@ export interface TeamTask {
 }
 
 export interface CommentTarget {
-  kind: 'project' | 'node' | 'layer' | 'line';
+  /** manuscript: a manuscript block (id). */
+  kind: 'project' | 'node' | 'layer' | 'line' | 'manuscript';
   /** The story node (scene) for node, layer and line comments. */
   nodeId?: Id;
   /** The element or line. */
@@ -179,6 +181,16 @@ export function classifyOp(p: Project, op: Op): { perm: Perm | 'manage' | 'team'
     case 'localization': return { perm: 'dialogue' };
     case 'assets': return { perm: 'assets' };
     case 'team': return { perm: 'team' };
+    case 'manuscript': {
+      // A block under a chapter heading linked to a chapter follows that chapter's assignment.
+      const blocks: any[] = (p as any).manuscript?.blocks || [];
+      // A new block counts as part of the block it was inserted after.
+      const id = segId(path[2]) || (op.k === 'rm' ? op.id : op.k === 'ins' ? op.after : null);
+      const idx = id ? blocks.findIndex((b) => b.id === id) : -1;
+      let chapterId: Id | undefined;
+      for (let i = idx; i >= 0; i--) { const b = blocks[i]; if (/^\s*#(?!#)/.test(String(b.text || ''))) { chapterId = b.link?.chapterId || undefined; break; } }
+      return { perm: 'manuscript', chapterId: chapterId && p.chapters.some((c) => c.id === chapterId) ? chapterId : undefined };
+    }
     case 'editor': case 'modified': return { perm: 'free' };
     default: return { perm: 'data' };
   }

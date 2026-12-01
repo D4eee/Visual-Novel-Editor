@@ -12,6 +12,7 @@ import * as path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
   createProject, createSceneData, createLayer, I18n, ensureGlobalNode, validateProject, serializeProject, loadProject,
+  sceneLines, choiceLayers, lineText, gameBlockText, resolveLink, type MsBlock, type SceneData,
   type Project, type StoryNode, type Layer, type AnimationClip, type Track, type Block, type ScriptStack, type Choice, type Expr, type DialogueLine, type EffectGraph,
 } from '@vne/core';
 import { createEngine, ModuleHost } from '@vne/runtime';
@@ -423,6 +424,30 @@ p.inventoryVarId = 'var_inventory';
   const migrated = loadProject({ ...JSON.parse(JSON.stringify(p)), formatVersion: 1 }).project;
   for (const k of Object.keys(p)) delete (p as any)[k];
   Object.assign(p, migrated);
+}
+
+/* ---------------------------------------------------------------- 1.5: Extras menu and a manuscript linked to every scene */
+p.settings.extras = { enabled: true, gallery: true, music: true, replay: true, endings: true, routeMap: true, locked: 'mystery' };
+{
+  const scenes = Object.values(p.nodes).filter((n) => n.type === 'core.scene');
+  for (const s of scenes.slice(0, 2)) (s.data as SceneData).replay = true;
+  let n = 0;
+  const id = () => `msb_lh${String(++n).padStart(3, '0')}`;
+  const blocks: MsBlock[] = [];
+  for (const c of p.chapters) {
+    const list = scenes.filter((x) => x.chapterId === c.id)
+      .sort((a, b) => String((a.data as SceneData).number).localeCompare(String((b.data as SceneData).number), undefined, { numeric: true }) || a.y - b.y || a.x - b.x);
+    if (!list.length) continue;
+    blocks.push({ id: id(), text: `# ${c.name}`, link: { chapterId: c.id } });
+    for (const s of list) {
+      blocks.push({ id: id(), text: `## ${s.name}`, link: { nodeId: s.id } });
+      for (const l of sceneLines(s.data as SceneData)) blocks.push({ id: id(), text: lineText(p, l).replace(/\n/g, '\\n'), link: { nodeId: s.id, item: l.id } });
+      for (const ch of choiceLayers(s.data as SceneData)) blocks.push({ id: id(), text: gameBlockText(p, resolveLink(p, { nodeId: s.id, item: ch.id })!), link: { nodeId: s.id, item: ch.id } });
+      blocks.push({ id: id(), text: '' });
+    }
+  }
+  while (blocks.length && !blocks[blocks.length - 1].text) blocks.pop();
+  p.manuscript = { blocks };
 }
 
 /* ---------------------------------------------------------------- validate with modules loaded */

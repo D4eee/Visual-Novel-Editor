@@ -10,7 +10,7 @@
 export type Id = string;
 
 export const PROJECT_FORMAT = 'vne.project';
-export const PROJECT_FORMAT_VERSION = 9;
+export const PROJECT_FORMAT_VERSION = 10;
 
 export interface Project {
   format: typeof PROJECT_FORMAT;
@@ -42,6 +42,8 @@ export interface Project {
   localization?: import('./localize').Localization;
   /** The team: people and roles, assignments and task status, comments (editor only; stripped from exported games). */
   team?: import('./team').TeamData;
+  /** The manuscript: the story written as a script, linked to scenes and lines (editor only; stripped from exported games). */
+  manuscript?: import('./manuscript').Manuscript;
   /** Editor-only view state (stripped from exported games). */
   editor?: EditorState;
   [key: string]: unknown;
@@ -72,6 +74,8 @@ export interface ProjectSettings {
   autoAdvanceDelay: number;
   textbox: TextboxStyle;
   titleScreen: { backgroundAssetId?: Id | null; musicAssetId?: Id | null; showTitle: boolean };
+  /** The Extras menu of the title screen (1.5): gallery, music room, scene replay, endings and the route map. */
+  extras?: ExtrasSettings;
   defaultTransition: TransitionRef;
   [key: string]: unknown;
 }
@@ -93,6 +97,22 @@ export interface TextboxStyle {
   choiceBackground: string;
   choiceHover: string;
   choiceTextColor: string;
+}
+
+export interface ExtrasSettings {
+  enabled: boolean;
+  /** Images tagged "CG" (asset tags), unlocked when the player has seen them. */
+  gallery: boolean;
+  /** Audio tagged "BGM", unlocked when it has played. */
+  music: boolean;
+  /** Scenes marked "replayable", unlocked when visited. */
+  replay: boolean;
+  /** Ending nodes, unlocked when reached. */
+  endings: boolean;
+  /** A map of the story's scenes that fills in as they are visited. */
+  routeMap: boolean;
+  /** Locked entries: shown as "???" (default) or hidden. */
+  locked: 'mystery' | 'hide';
 }
 
 export interface TransitionRef {
@@ -181,6 +201,25 @@ export interface Character {
   expressions?: CharacterExpression[];
   /** The motion that plays when nothing else does (idle). */
   defaultMotion?: Id | null;
+  /** Lip sync (1.5): the mouth opens while this character's voice plays (or while their text types). */
+  lipSync?: FaceSwap | null;
+  /** Blinking (1.5): the eyes close for a moment every few seconds. */
+  blink?: (FaceSwap & { every?: number }) | null;
+}
+
+/**
+ * A face change by image swap: a rig part shows another of its images, or (characters without a
+ * rig) a portrait is replaced by its paired portrait.
+ */
+export interface FaceSwap {
+  enabled: boolean;
+  /** Rig characters: the part (mouth or eyes) and the image it switches to. */
+  part?: Id | null;
+  attachment?: string | null;
+  /** Characters with portraits: portrait id → the portrait shown instead (open mouth, closed eyes). */
+  portraits?: Record<Id, Id>;
+  /** Lip sync only: also move the mouth while text types when the line has no voice. */
+  whileTyping?: boolean;
 }
 
 /**
@@ -338,6 +377,8 @@ export interface SceneData {
   hideTextbox: boolean;
   /** When there is no dialogue and no choices, how long the scene stays before continuing (0 = wait for click). */
   holdSeconds: number;
+  /** Offered in the Extras menu's scene replay once visited (1.5). */
+  replay?: boolean;
   [key: string]: unknown;
 }
 
@@ -432,6 +473,10 @@ export interface DialogueLine {
   portraitId?: Id | null;
   text: string;
   voiceAssetId?: Id | null;
+  /** The voice file name this line is recorded as (Voice manager, 1.5), e.g. "c1-s03-012". */
+  voiceKey?: string;
+  /** A note for the voice actor (how to say it). */
+  voiceNote?: string;
   /** Seconds to wait before auto-advancing; 0 = wait for player. */
   auto?: number;
 }

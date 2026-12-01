@@ -1,7 +1,7 @@
 {
   "format": "vne.project",
-  "formatVersion": 9,
-  "engineVersion": "1.4.0",
+  "formatVersion": 10,
+  "engineVersion": "1.5.0",
   "id": "prj_like_human",
   "name": "Like Human",
   "created": "2026-11-19T00:00:00.000Z",
@@ -55,7 +55,16 @@
     "descriptions": {
       "zh-CN": "一个关于仿生人和制造她的工程师的小故事。展示了所有主要功能：分支、条件、跨章节跳转、动画、特效、脚本、模块，以及游戏模块（收集品、全局背包、帧动画角色和页面继承）。"
     },
-    "description": "A short story about an android and the engineer who built her. Shows every major feature: branching, conditions, cross-chapter jumps, animation, effects, scripts, modules and the Game module (a collectible, a global inventory, a sprite and page-to-page inheritance)."
+    "description": "A short story about an android and the engineer who built her. Shows every major feature: branching, conditions, cross-chapter jumps, animation, effects, scripts, modules and the Game module (a collectible, a global inventory, a sprite and page-to-page inheritance).",
+    "extras": {
+      "enabled": true,
+      "gallery": true,
+      "music": true,
+      "replay": true,
+      "endings": true,
+      "routeMap": true,
+      "locked": "mystery"
+    }
   },
   "chapters": [
     {
@@ -796,7 +805,8 @@
           "duration": 2.2
         },
         "hideTextbox": false,
-        "holdSeconds": 0
+        "holdSeconds": 0,
+        "replay": true
       },
       "modules": []
     },
@@ -921,7 +931,8 @@
         "localVariables": [],
         "transition": null,
         "hideTextbox": false,
-        "holdSeconds": 0
+        "holdSeconds": 0,
+        "replay": true
       },
       "modules": []
     },
@@ -4124,5 +4135,417 @@
   "editor": {
     "views": {},
     "lastChapterId": "chp_awakening"
+  },
+  "manuscript": {
+    "blocks": [
+      {
+        "id": "msb_lh001",
+        "text": "# Awakening",
+        "link": {
+          "chapterId": "chp_awakening"
+        }
+      },
+      {
+        "id": "msb_lh002",
+        "text": "## Boot sequence",
+        "link": {
+          "nodeId": "scn_boot"
+        }
+      },
+      {
+        "id": "msb_lh003",
+        "text": "SYSTEM: …Signal detected. Visual input online.",
+        "link": {
+          "nodeId": "scn_boot",
+          "item": "ln_00v"
+        }
+      },
+      {
+        "id": "msb_lh004",
+        "text": "Mika (surprised): Oh! You’re awake. Can you hear me?",
+        "link": {
+          "nodeId": "scn_boot",
+          "item": "ln_00w"
+        }
+      },
+      {
+        "id": "msb_lh005",
+        "text": "Mika (smile): I’m Mika. I built you — well, most of you.",
+        "link": {
+          "nodeId": "scn_boot",
+          "item": "ln_00x"
+        }
+      },
+      {
+        "id": "msb_lh006",
+        "text": "Mika (neutral): Try something for me. Say anything. Or… do anything.",
+        "link": {
+          "nodeId": "scn_boot",
+          "item": "ln_00y"
+        }
+      },
+      {
+        "id": "msb_lh007",
+        "text": "* Hello, Mika. -> First words",
+        "link": {
+          "nodeId": "scn_boot",
+          "item": "cho_hello"
+        }
+      },
+      {
+        "id": "msb_lh008",
+        "text": "* ( Stay silent ) -> Silence",
+        "link": {
+          "nodeId": "scn_boot",
+          "item": "cho_silent"
+        }
+      },
+      {
+        "id": "msb_lh009",
+        "text": "* Take her hand. -> First words",
+        "link": {
+          "nodeId": "scn_boot",
+          "item": "cho_hand"
+        }
+      },
+      {
+        "id": "msb_lh010",
+        "text": ""
+      },
+      {
+        "id": "msb_lh011",
+        "text": "## First words",
+        "link": {
+          "nodeId": "scn_first_words"
+        }
+      },
+      {
+        "id": "msb_lh012",
+        "text": "Mika (smile): You did it! Your voice module works.",
+        "link": {
+          "nodeId": "scn_first_words",
+          "item": "ln_01g"
+        }
+      },
+      {
+        "id": "msb_lh013",
+        "text": "SYSTEM: Empathy calibration: {empathy}.",
+        "link": {
+          "nodeId": "scn_first_words",
+          "item": "ln_01h"
+        }
+      },
+      {
+        "id": "msb_lh014",
+        "text": "Mika (neutral): Come on. There’s something I want to show you.",
+        "link": {
+          "nodeId": "scn_first_words",
+          "item": "ln_01i"
+        }
+      },
+      {
+        "id": "msb_lh015",
+        "text": ""
+      },
+      {
+        "id": "msb_lh016",
+        "text": "## Silence",
+        "link": {
+          "nodeId": "scn_silence"
+        }
+      },
+      {
+        "id": "msb_lh017",
+        "text": "Seven (glitch): [ERROR] Response buffer empty.",
+        "link": {
+          "nodeId": "scn_silence",
+          "item": "ln_01u"
+        }
+      },
+      {
+        "id": "msb_lh018",
+        "text": "Mika (sad): Nothing? …That’s okay. Silence is an answer too.",
+        "link": {
+          "nodeId": "scn_silence",
+          "item": "ln_01v"
+        }
+      },
+      {
+        "id": "msb_lh019",
+        "text": "Mika (neutral): Let’s run the calibration anyway.",
+        "link": {
+          "nodeId": "scn_silence",
+          "item": "ln_01w"
+        }
+      },
+      {
+        "id": "msb_lh020",
+        "text": ""
+      },
+      {
+        "id": "msb_lh021",
+        "text": "## Shutdown",
+        "link": {
+          "nodeId": "scn_shutdown"
+        }
+      },
+      {
+        "id": "msb_lh022",
+        "text": "SYSTEM: Calibration failed. Entering sleep mode.",
+        "link": {
+          "nodeId": "scn_shutdown",
+          "item": "ln_02a"
+        }
+      },
+      {
+        "id": "msb_lh023",
+        "text": "Mika (sad): Goodnight, Seven. We’ll try again.",
+        "link": {
+          "nodeId": "scn_shutdown",
+          "item": "ln_02b"
+        }
+      },
+      {
+        "id": "msb_lh024",
+        "text": ""
+      },
+      {
+        "id": "msb_lh025",
+        "text": "# The City",
+        "link": {
+          "chapterId": "chp_city"
+        }
+      },
+      {
+        "id": "msb_lh026",
+        "text": "## Rooftop",
+        "link": {
+          "nodeId": "scn_rooftop"
+        }
+      },
+      {
+        "id": "msb_lh027",
+        "text": "Mika (neutral): This is the city I grew up in.",
+        "link": {
+          "nodeId": "scn_rooftop",
+          "item": "ln_02x"
+        }
+      },
+      {
+        "id": "msb_lh028",
+        "text": "Seven (neutral): It is very loud. And very bright. And wet.",
+        "link": {
+          "nodeId": "scn_rooftop",
+          "item": "ln_02y"
+        }
+      },
+      {
+        "id": "msb_lh029",
+        "text": "Mika (smile): Ha! That’s the rain. Do you like it?",
+        "link": {
+          "nodeId": "scn_rooftop",
+          "item": "ln_02z"
+        }
+      },
+      {
+        "id": "msb_lh030",
+        "text": "* I like it, because you are here. -> Because you are here",
+        "link": {
+          "nodeId": "scn_rooftop",
+          "item": "cho_like_you"
+        }
+      },
+      {
+        "id": "msb_lh031",
+        "text": "* I do not understand “like” yet. -> Learning",
+        "link": {
+          "nodeId": "scn_rooftop",
+          "item": "cho_learning"
+        }
+      },
+      {
+        "id": "msb_lh032",
+        "text": ""
+      },
+      {
+        "id": "msb_lh033",
+        "text": "## Because you are here",
+        "link": {
+          "nodeId": "scn_blush"
+        }
+      },
+      {
+        "id": "msb_lh034",
+        "text": "Mika (surprised): …Oh.",
+        "link": {
+          "nodeId": "scn_blush",
+          "item": "ln_034"
+        }
+      },
+      {
+        "id": "msb_lh035",
+        "text": "Mika (smile): Where did you learn to say things like that?",
+        "link": {
+          "nodeId": "scn_blush",
+          "item": "ln_035"
+        }
+      },
+      {
+        "id": "msb_lh036",
+        "text": ""
+      },
+      {
+        "id": "msb_lh037",
+        "text": "## Learning",
+        "link": {
+          "nodeId": "scn_learning"
+        }
+      },
+      {
+        "id": "msb_lh038",
+        "text": "Mika (smile): That’s fine. Nobody really does.",
+        "link": {
+          "nodeId": "scn_learning",
+          "item": "ln_03a"
+        }
+      },
+      {
+        "id": "msb_lh039",
+        "text": "Mika (neutral): You learn it by noticing what you miss when it’s gone.",
+        "link": {
+          "nodeId": "scn_learning",
+          "item": "ln_03b"
+        }
+      },
+      {
+        "id": "msb_lh040",
+        "text": ""
+      },
+      {
+        "id": "msb_lh041",
+        "text": "## Memory",
+        "link": {
+          "nodeId": "scn_memory"
+        }
+      },
+      {
+        "id": "msb_lh042",
+        "text": "Mika (neutral): When I was little, my father repaired old TVs in this room.",
+        "link": {
+          "nodeId": "scn_memory",
+          "item": "ln_03n"
+        }
+      },
+      {
+        "id": "msb_lh043",
+        "text": "Mika (smile): He said every machine has a little bit of its maker inside.",
+        "link": {
+          "nodeId": "scn_memory",
+          "item": "ln_03o"
+        }
+      },
+      {
+        "id": "msb_lh044",
+        "text": "Mika (sad): Then he got sick. And the room got very quiet.",
+        "link": {
+          "nodeId": "scn_memory",
+          "item": "ln_03p"
+        }
+      },
+      {
+        "id": "msb_lh045",
+        "text": "She is reaching for your hand.",
+        "link": {
+          "nodeId": "scn_memory",
+          "item": "ln_03q"
+        }
+      },
+      {
+        "id": "msb_lh046",
+        "text": "* Hold her hand. -> Does Mika trust Seven?",
+        "link": {
+          "nodeId": "scn_memory",
+          "item": "cho_hold"
+        }
+      },
+      {
+        "id": "msb_lh047",
+        "text": "* Give her the old photo. -> Does Mika trust Seven?",
+        "link": {
+          "nodeId": "scn_memory",
+          "item": "cho_photo"
+        }
+      },
+      {
+        "id": "msb_lh048",
+        "text": "* ( Do nothing ) -> Does Mika trust Seven?",
+        "link": {
+          "nodeId": "scn_memory",
+          "item": "cho_wait"
+        }
+      },
+      {
+        "id": "msb_lh049",
+        "text": ""
+      },
+      {
+        "id": "msb_lh050",
+        "text": "## Dawn",
+        "link": {
+          "nodeId": "scn_dawn"
+        }
+      },
+      {
+        "id": "msb_lh051",
+        "text": "We stayed until the sun came up.",
+        "link": {
+          "nodeId": "scn_dawn",
+          "item": "ln_04g"
+        }
+      },
+      {
+        "id": "msb_lh052",
+        "text": "Seven (smile): Mika. I think this is what you call “happy”.",
+        "link": {
+          "nodeId": "scn_dawn",
+          "item": "ln_04h"
+        }
+      },
+      {
+        "id": "msb_lh053",
+        "text": "Mika (smile): Yeah. I think it is.",
+        "link": {
+          "nodeId": "scn_dawn",
+          "item": "ln_04i"
+        }
+      },
+      {
+        "id": "msb_lh054",
+        "text": ""
+      },
+      {
+        "id": "msb_lh055",
+        "text": "## Rain",
+        "link": {
+          "nodeId": "scn_rain"
+        }
+      },
+      {
+        "id": "msb_lh056",
+        "text": "Mika went home early.",
+        "link": {
+          "nodeId": "scn_rain",
+          "item": "ln_04p"
+        }
+      },
+      {
+        "id": "msb_lh057",
+        "text": "Seven (neutral): Rain: 100%. Understanding: 12%. Logging for tomorrow.",
+        "link": {
+          "nodeId": "scn_rain",
+          "item": "ln_04q"
+        }
+      }
+    ]
   }
 }

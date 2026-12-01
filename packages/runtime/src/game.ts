@@ -14,6 +14,9 @@ import { runtimeStrings } from './strings';
 import { GlobalPage, Items } from './globals';
 import { resolveFontFamily } from './assets';
 import { spriteFrames } from './builtins/layers';
+import { Faces } from './face';
+import { Unlocks } from './unlocks';
+import { galleryAssets, sceneAssetIds } from '@vne/core';
 
 export interface GameOptions {
   project: Project;
@@ -27,6 +30,10 @@ export interface GameOptions {
   /** Story language to start in (editor preview); players' choice is used otherwise. */
   storyLocale?: string;
   onQuit?: () => void;
+  /** Previews: start on the title screen like the exported game (saves are not offered). */
+  titleScreen?: boolean;
+  /** Previews: everything in the Extras menu is unlocked. */
+  unlockAll?: boolean;
   /** Called for every runtime diagnostic. */
   onError?: (e: RuntimeError) => void;
 }
@@ -125,6 +132,12 @@ export class GameRuntime {
   errors: RuntimeError[] = [];
   readonly systems = new Map<string, any>();
   readonly api: any;
+  /** Lip sync and blinking. */
+  readonly faces: Faces;
+  /** What the Extras menu has unlocked. */
+  readonly unlocks: Unlocks;
+  /** Playing one scene from the Extras menu: back to the menu when it ends. */
+  replaying = false;
 
   private clock = 0;
   private timers: Timer[] = [];
@@ -166,6 +179,8 @@ export class GameRuntime {
     this.stage = new Stage(opts.container, width, height, { fit: 'contain' });
     this.sceneCanvas = makeCanvas(width, height);
     this.narrative = new NarrativeUI(this.stage.overlay);
+    this.faces = new Faces(() => this.clock, () => this.narrative.isTyping);
+    this.unlocks = new Unlocks(opts.mode === 'game' ? `${this.storageKey}:unlocks` : null, !!opts.unlockAll);
     this.narrative.applyStyle({ ...this.project.settings.textbox, fontFamily: resolveFontFamily(this.project, this.project.settings.textbox.fontFamily) });
     this.hud = document.createElement('div');
     this.hud.className = 'vne-hud';
@@ -179,6 +194,9 @@ export class GameRuntime {
     this.i18n.setLocale(this.playerSettings.locale);
     this.settings = { textSpeed: this.playerSettings.textSpeed, autoDelay: this.playerSettings.autoDelay };
     this.audio.setVolumes(this.playerSettings.volumes);
+    // Music heard unlocks it in the music room.
+    const playMusic = this.audio.playMusic.bind(this.audio);
+    this.audio.playMusic = (assetId: string, ...rest: any[]) => { this.unlocks.add('music', assetId); (playMusic as any)(assetId, ...rest); };
 
     this.api = this.createApi();
     this.ui = new SystemUI(this);
@@ -371,7 +389,7 @@ export class GameRuntime {
 
   /** Start for real players: title screen in game mode, straight in for preview. */
   start(startNodeId?: string | null): void {
-    if (this.opts.mode === 'game') this.ui.showTitle();
+    if (this.opts.mode === 'game' || this.opts.titleScreen) this.ui.showTitle();
     else this.startAt(startNodeId || this.startNode()?.id || '', 0, true);
   }
 
@@ -431,6 +449,8 @@ export class GameRuntime {
       this.path.push(id);
       if (this.path.length > 500) this.path.splice(0, this.path.length - 500);
       this.visited.add(id);
+      this.unlocks.add('nodes', id);
+      if (node.type === 'core.ending') this.unlocks.add('endings', id);
       this.debug.emit('node', { nodeId: id, type: node.type, name: node.name });
       const def = this.engine.nodeTypes.get(node.type);
       if (!def) { this.reportError('story', new Error(`Node "${node.name}" uses type "${node.type}", which is not installed.`), { nodeId: id }); await this.deadEnd(node, null); return; }
@@ -450,6 +470,8 @@ export class GameRuntime {
       }
       resume = 0;
       if (token.cancelled) return;
+      // Scene replay (Extras): one scene, then back to the menu.
+      if (this.replaying && node.type === 'core.scene') { this.endReplay(); return; }
       if (this.pendingGoto) { id = this.pendingGoto; this.pendingGoto = null; continue; }
       if (result === null || result === undefined || (typeof result === 'object' && result.end)) { this.debug.emit('state', { running: false }); return; }
       if (typeof result === 'object' && result.goto) { id = result.goto; continue; }
@@ -530,6 +552,9 @@ export class GameRuntime {
     prev?.dispose();
     const player = new ScenePlayer(this, node, resume, carry);
     this.scene = player;
+    // Images tagged CG that this scene shows unlock in the gallery.
+    const cg = new Set(galleryAssets(this.project).map((a) => a.id));
+    if (cg.size) for (const id of sceneAssetIds(player.layers)) if (cg.has(id)) this.unlocks.add('cg', id);
     // preload images used by the scene before showing it (avoids pop-in during transitions)
     const ids: string[] = [];
     for (const l of player.layers) {
@@ -569,20 +594,40 @@ export class GameRuntime {
     this.narrative.setBoxVisible(false);
     this.narrative.hideChoices();
     await this.ui.showEnding(d.label, d.message);
-    if (this.opts.mode === 'preview') return;
+    if (this.opts.mode === 'preview' && !this.opts.titleScreen) return;
     if (d.behavior === 'restart') this.newGame();
     else if (d.behavior === 'quit' && this.opts.onQuit) this.opts.onQuit();
     else this.toTitle();
   }
 
+  /** Play one scene from the Extras menu (variables start fresh; nothing is saved). */
+  replayScene(nodeId: string): void {
+    if (!this.project.nodes[nodeId]) return;
+    this.vars.reset();
+    this.resetGameState();
+    this.backlog = [];
+    this.audio.stopMusic();
+    this.replaying = true;
+    this.ui.closeAll();
+    this.startAt(nodeId, 0, true);
+    this.ui.refreshQuick();
+  }
+
+  private endReplay(): void {
+    this.replaying = false;
+    this.toTitle();
+    this.ui.open('extras', 'replay');
+  }
+
   toTitle(): void {
+    this.replaying = false;
     this.storyToken?.cancel();
     this.resetGameState();
     this.audio.stopMusic();
     this.audio.stopSounds();
     this.narrative.setBoxVisible(false);
     this.narrative.hideChoices();
-    if (this.opts.mode === 'game') this.ui.showTitle();
+    if (this.opts.mode === 'game' || this.opts.titleScreen) this.ui.showTitle();
   }
 
   /* ----------------------------------------------------------------- */
@@ -592,7 +637,7 @@ export class GameRuntime {
   private saveKey(slot: string) { return `${this.storageKey}:save:${slot}`; }
 
   saveGame(slot: string): SaveData | null {
-    if (!this.currentNodeId) return null;
+    if (!this.currentNodeId || this.replaying) return null;
     const node = this.project.nodes[this.currentNodeId];
     const systems: Record<string, unknown> = {};
     for (const [id, s] of this.systems) if (s?.save) try { systems[id] = s.save(); } catch (err) { this.reportError('save', err); }

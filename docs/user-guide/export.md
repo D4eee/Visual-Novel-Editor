@@ -28,7 +28,9 @@ The **Checks** section runs validation first. Errors (for example a missing asse
 
 Games include the usual player features: **save / load** (9 slots with thumbnails, plus an autosave), **quick save / quick load** (Q.Save / Q.Load, F5 / F9), the **log** of past lines (▶ replays a line's voice), **auto** mode (waits for voice lines to finish), **skip** (Ctrl held or the Skip button; it stops at text the player has not read yet unless they choose *Skip unread text too* in Settings), and settings for text speed, volumes (music, sound, voice) and, in [multi-language games](translations.md), the language.
 
-Only assets that are used are included, together with the runtime part of the modules in use. Editor data (graph layout, notes, editor-only modules) is stripped. Players' saves and settings are kept separately for each game.
+With the **Extras menu** turned on (Project settings), the title screen also offers a gallery, music room, scene replay, endings list and route map that fill in as the player plays: see [Voice acting and the Extras menu](voice-and-extras.md#extras-menu).
+
+Only assets that are used are included, together with the runtime part of the modules in use. Editor data (graph layout, notes, team data, the manuscript, editor-only modules) is stripped. Players' saves and settings are kept separately for each game.
 
 Games are built on Electron. The editor ships with the Electron runtimes it needs; if your build of the editor does not include them, the first export for a platform downloads the official Electron release once and verifies its SHA-256 checksum. Exporting a different platform than the one you are on works (for example, a Windows game from a Mac).
 

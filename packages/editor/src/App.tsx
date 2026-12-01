@@ -2,6 +2,7 @@ import { hasSceneData, GLOBAL_NODE_ID } from '@vne/core';
 import { PresetManagerHost } from './effects/userPresets';
 import { useEffect, useRef, useState } from 'react';
 import { useStore, useSession, useT, store } from './state/store';
+import { usePrefs } from './state/prefs';
 import type { ProjectSession } from './state/session';
 import { Home } from './home/Home';
 import { DialogHost } from './home/Dialogs';
@@ -34,6 +35,11 @@ import { IconButton, Button, cx, shortcut, useResizable } from './ui/controls';
 import { Icon } from './ui/Icon';
 import { makeMountContext } from './modules/editorApi';
 import { call } from './host';
+import { HoverCardHost } from './ui/HoverCard';
+import { ManuscriptPanel, ManuscriptToggle } from './manuscript/ManuscriptPanel';
+import { getPrefs } from './state/prefs';
+import { RouteTester } from './routes/RouteTester';
+import { VoiceManager } from './voice/VoiceManager';
 
 const isMacPlatform = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 
@@ -54,6 +60,7 @@ export function App() {
       if (mod && k === 'e') { e.preventDefault(); if (store.session && !store.session.isGuest) store.open({ kind: 'export' }); return; }
       if (mod && e.shiftKey && k === 'h') { e.preventDefault(); if (store.session) store.open({ kind: 'history' }); return; }
       if (mod && k === 'j') { e.preventDefault(); setChatOpen(!document.querySelector('.ai-panel')); return; }
+      if (mod && e.shiftKey && k === 'm') { e.preventDefault(); const ss = store.session; if (ss && getPrefs().manuscript) ss.setUI({ manuscript: ss.ui.manuscript ? null : 'split' }); return; }
       if (mod && k === ',') { e.preventDefault(); store.open({ kind: 'settings' }); return; }
       if (mod && k === 'n' && !e.shiftKey) { e.preventDefault(); store.open({ kind: 'newProject' }); return; }
       if (mod && k === 'o') { e.preventDefault(); store.pickProject(t('home.openTitle')).then((p) => { if (p) store.openProject(p); }); return; }
@@ -69,12 +76,15 @@ export function App() {
       if (cmd === 'project.open') store.pickProject(t('home.openTitle')).then((p) => { if (p) store.openProject(p); });
       if (cmd === 'export.open' && store.session) store.open({ kind: 'export' });
       if (cmd === 'help.shortcuts') store.open({ kind: 'shortcuts' });
+      if (cmd === 'view.manuscript') { const ss = store.session; if (ss && getPrefs().manuscript) ss.setUI({ manuscript: ss.ui.manuscript ? null : 'split' }); }
       // Edit menu: text fields get the native command; elsewhere the editor's own shortcut handlers run.
       const el = document.activeElement as HTMLElement | null;
       const inText = !!el?.closest?.('input, textarea, [contenteditable="true"]');
       const key = (k: string, shift = false) => (el || document.body).dispatchEvent(new KeyboardEvent('keydown', { key: k, ctrlKey: !isMacPlatform, metaKey: isMacPlatform, shiftKey: shift, bubbles: true, cancelable: true }));
-      if (cmd === 'edit.undo') { if (inText) document.execCommand('undo'); else key('z'); }
-      if (cmd === 'edit.redo') { if (inText) document.execCommand('redo'); else key('z', true); }
+      // Manuscript paragraphs keep their history in the project's undo (not the text field's).
+      const inMs = !!el?.classList?.contains('ms-input');
+      if (cmd === 'edit.undo') { if (inMs) store.session?.history.undo(); else if (inText) document.execCommand('undo'); else key('z'); }
+      if (cmd === 'edit.redo') { if (inMs) store.session?.history.redo(); else if (inText) document.execCommand('redo'); else key('z', true); }
       if (cmd === 'edit.selectAll') { if (inText) document.execCommand('selectAll'); else key('a'); }
     });
     // Copy / cut / paste from the native menu arrive as clipboard events; route them to the
@@ -119,6 +129,8 @@ export function App() {
       {st.dialog?.kind === 'share' && s && <ShareDialog session={s} onClose={() => st.open(null)} />}
       {st.dialog?.kind === 'team' && s && <TeamWindow session={s} tab={st.dialog.tab} target={st.dialog.target} nodeId={st.dialog.nodeId} onClose={() => st.open(null)} />}
       {st.dialog?.kind === 'join' && <JoinDialog initial={st.dialog} onClose={() => st.open(null)} />}
+      {st.dialog?.kind === 'routes' && s && <RouteTester session={s} onClose={() => st.open(null)} />}
+      {st.dialog?.kind === 'voice' && s && <VoiceManager session={s} onClose={() => st.open(null)} />}
       {s?.collab && s.collab.role === 'guest' && !guestPage && (s.collab.status === 'closed' || s.collab.status === 'removed') && (
         <div className="collab-ended" role="alert">
           <Icon name="info" size={15} />
@@ -127,6 +139,7 @@ export function App() {
         </div>
       )}
       <MenuHost />
+      <HoverCardHost />
       <div className="toasts" aria-live="polite">
         {st.toasts.map((x) => (
           <div key={x.id} className={cx('toast', x.kind)}>
@@ -184,6 +197,9 @@ function SessionActions({ session }: { session: ProjectSession }) {
     { label: t('preview.scope.scene'), icon: 'scene', hint: t('preview.scope.sceneHint'), onClick: () => session.setUI({ preview: { scope: 'scene', nodeId: session.currentNodeId, key: Date.now() } }) },
     { label: t('preview.scope.chapter'), icon: 'book', onClick: () => session.setUI({ preview: { scope: 'chapter', nodeId: session.currentNodeId, key: Date.now() } }) },
     { label: t('preview.scope.game'), icon: 'flag', onClick: () => session.setUI({ preview: { scope: 'game', nodeId: null, key: Date.now() } }) },
+    { label: t('preview.scope.title'), icon: 'home', hint: t('preview.scope.titleHint'), onClick: () => session.setUI({ preview: { scope: 'title', nodeId: null, key: Date.now() } }) },
+    { separator: true },
+    { label: t('routes.title'), icon: 'routes', hint: t('routes.menuHint'), onClick: () => store.open({ kind: 'routes' }) },
     ...(projectLanguages(session.project).length ? [
       { separator: true } as MenuItem,
       { header: true, label: t('l10n.previewLanguage') } as MenuItem,
@@ -222,6 +238,10 @@ function SessionView({ session }: { session: ProjectSession }) {
   const ui = session.ui;
   const [sideW, startSide] = useResizable('sidebar', 268, 200, 460);
   const [inspW, startInsp] = useResizable('inspector', 312, 240, 520);
+  const [msW, startMs] = useResizable('manuscript', 560, 320, 1000);
+  const prefs = usePrefs();
+  // A running preview needs the workspace: a full-width manuscript steps aside.
+  const ms = prefs.manuscript ? (ui.manuscript === 'full' && ui.preview ? 'split' : ui.manuscript || null) : null;
   const tab = session.activeTab;
   const sidePanels = session.ext.panels.filter((p) => p.location === 'sidebar');
   const activities: { id: string; icon: string; label: string; badge?: number | null }[] = [
@@ -315,7 +335,7 @@ function SessionView({ session }: { session: ProjectSession }) {
             const label = tb.kind === 'graph' ? (ui.overview ? t('graph.overview') : session.project.chapters.find((c) => c.id === ui.chapterId)?.name || t('side.story')) : n ? (n.id === GLOBAL_NODE_ID ? t('global.title') : n.name) : beh ? beh.name : ws ? t(ws.title) : '?';
             const icon = tb.kind === 'graph' ? 'workflow' : def?.icon || (beh ? 'script' : ws?.icon || 'module');
             return (
-              <div key={i} role="tab" aria-selected={ui.active === i} className={cx('ws-tab', ui.active === i && 'active', tb.kind === 'graph' && 'pinned')} onClick={() => session.setUI({ active: i })}
+              <div key={i} role="tab" aria-selected={ui.active === i} className={cx('ws-tab', ui.active === i && ms !== 'full' && 'active', tb.kind === 'graph' && 'pinned')} onClick={() => session.setUI({ active: i, ...(ms === 'full' ? { manuscript: 'split' as const } : {}) })}
                 onAuxClick={(e) => { if (e.button === 1) session.closeTab(i); }} style={{ ['--node-color' as any]: def?.color }}>
                 <Icon name={icon} size={14} />
                 <span>{label}</span>
@@ -324,10 +344,14 @@ function SessionView({ session }: { session: ProjectSession }) {
             );
           })}
           <div className="grow" />
+          <ManuscriptToggle session={session} />
           {session.ext.workspaces.length > 0 && <IconButton icon="module" size={14} title={t('modules.workspaces')} onClick={(e) => openMenu(e, session.ext.workspaces.map((w) => ({ label: t(w.title), icon: w.icon || 'module', onClick: () => session.openCustom(w.id) })))} />}
           <IconButton icon={showInsp ? 'panel' : 'panelLeft'} size={15} active={hideInsp && overlay === 'insp'} title={hideInsp ? `${t('inspector.toggle')} · ${t('layout.tucked')}` : t('inspector.toggle')} onClick={toggleInspector} />
         </div>
-        <div className="ws-body">
+        <div className={cx('ws-split', ms && `ms-${ms}`)}>
+        {ms && <div className="ms-dock" style={ms === 'split' ? { width: msW } : undefined}><ManuscriptPanel session={session} /></div>}
+        {ms === 'split' && <div className="resizer-x" onPointerDown={(e) => startMs(e, 1)} role="separator" aria-orientation="vertical" />}
+        <div className="ws-body" style={ms === 'full' ? { display: 'none' } : undefined}>
           {tab.kind === 'graph' && <StoryGraph session={session} />}
           {hasSceneData(node) && <SceneEditor key={node.id} session={session} nodeId={node.id} />}
           {node && !hasSceneData(node) && <LogicWorkspace key={node.id} session={session} nodeId={node.id} />}
@@ -335,6 +359,7 @@ function SessionView({ session }: { session: ProjectSession }) {
           {custom?.startsWith('behavior:') && <BehaviorWorkspace session={session} behaviorId={custom.slice(9)} />}
           {custom && !custom.startsWith('behavior:') && session.ext.workspaces.filter((w) => w.id === custom).map((w) => <ModulePanelHost key={w.id} session={session} panel={{ ...w, location: 'bottom' } as any} />)}
           {ui.preview && !(ui.preview.docked && hasSceneData(node) && ui.preview.nodeId === node.id) && <PreviewPanel key={ui.preview.key} session={session} />}
+        </div>
         </div>
       </main>
       {showInsp && (

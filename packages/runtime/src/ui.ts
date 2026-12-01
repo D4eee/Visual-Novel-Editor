@@ -1,7 +1,10 @@
-import { projectLanguages, languageName } from '@vne/core';
+import { projectLanguages, languageName, extrasOf, extrasHaveContent, galleryAssets, musicAssets, replayScenes, endingNodes } from '@vne/core';
+import type { EndingData, StoryNode } from '@vne/core';
 import type { GameRuntime } from './game';
+import { sceneLinks, sceneTitle } from './unlocks';
 
-type Screen = 'save' | 'load' | 'log' | 'settings' | 'menu' | 'confirm';
+type Screen = 'save' | 'load' | 'log' | 'settings' | 'menu' | 'confirm' | 'extras';
+export type ExtrasTab = 'gallery' | 'music' | 'replay' | 'endings' | 'map';
 
 /** Title screen, quick menu and system screens (save/load, backlog, settings). */
 export class SystemUI {
@@ -45,6 +48,14 @@ export class SystemUI {
       b.addEventListener('click', (e) => { e.stopPropagation(); fn(); });
       this.quick.append(b);
     };
+    if (rt.replaying) {
+      add(this.t('rt.endReplay'), () => { rt.toTitle(); this.open('extras', 'replay'); });
+      add(this.t('rt.log'), () => this.open('log'));
+      add(this.t('rt.auto'), () => { rt.autoMode = !rt.autoMode; if (rt.autoMode) rt.scene?.advance(); this.refreshQuick(); }, rt.autoMode);
+      add(this.t('rt.skip'), () => { rt.skipMode = !rt.skipMode; if (rt.skipMode) rt.scene?.advance(); this.refreshQuick(); }, rt.skipMode);
+      this.quick.style.display = this.title ? 'none' : 'flex';
+      return;
+    }
     if (rt.opts.mode === 'game') {
       add(this.t('rt.save'), () => this.open('save'));
       add(this.t('rt.load'), () => this.open('load'));
@@ -95,8 +106,9 @@ export class SystemUI {
     return b;
   }
 
-  open(which: Screen): void {
+  open(which: Screen, sub?: ExtrasTab): void {
     const rt = this.rt;
+    if (which === 'extras') { this.openExtras(sub); this.current = 'extras'; return; }
     if (which === 'save' || which === 'load') {
       const s = this.makeScreen(this.t(which === 'save' ? 'rt.save' : 'rt.load'));
       const grid = document.createElement('div');
@@ -230,6 +242,185 @@ export class SystemUI {
     this.current = which;
   }
 
+  /* ----------------------------------------------------------------- */
+  /* Extras: gallery, music room, scene replay, endings, route map       */
+  /* ----------------------------------------------------------------- */
+
+  private extrasTab: ExtrasTab | null = null;
+
+  private openExtras(sub?: ExtrasTab): void {
+    const rt = this.rt;
+    const x = extrasOf(rt.project);
+    const u = rt.unlocks;
+    const hide = x.locked === 'hide';
+    const tabs: { id: ExtrasTab; label: string; ids: string[]; kind: 'cg' | 'music' | 'nodes' | 'endings' | null }[] = [];
+    if (x.gallery && galleryAssets(rt.project).length) tabs.push({ id: 'gallery', label: this.t('rt.gallery'), ids: galleryAssets(rt.project).map((a) => a.id), kind: 'cg' });
+    if (x.music && musicAssets(rt.project).length) tabs.push({ id: 'music', label: this.t('rt.musicRoom'), ids: musicAssets(rt.project).map((a) => a.id), kind: 'music' });
+    if (x.replay && replayScenes(rt.project).length) tabs.push({ id: 'replay', label: this.t('rt.replay'), ids: replayScenes(rt.project).map((n) => n.id), kind: 'nodes' });
+    if (x.endings && endingNodes(rt.project).length) tabs.push({ id: 'endings', label: this.t('rt.endings'), ids: endingNodes(rt.project).map((n) => n.id), kind: 'endings' });
+    if (x.routeMap) tabs.push({ id: 'map', label: this.t('rt.routeMap'), ids: [], kind: null });
+    const tab = tabs.find((t) => t.id === (sub || this.extrasTab)) || tabs[0];
+    this.extrasTab = tab?.id || null;
+    const s = this.makeScreen(this.t('rt.extras'));
+    s.classList.add('vne-extras');
+    // Leaving the music room brings back the title music.
+    const close = s.querySelector('.vne-close') as HTMLButtonElement | null;
+    close?.addEventListener('click', () => { const m = rt.project.settings.titleScreen.musicAssetId; if (this.title) { if (m) rt.audio.playMusic(m); else rt.audio.stopMusic(); } });
+    const bar = document.createElement('div');
+    bar.className = 'vne-tabs';
+    for (const t of tabs) {
+      const b = this.button(t.kind ? `${t.label} ${u.count(t.kind, t.ids)}/${t.ids.length}` : t.label, () => this.openExtras(t.id), t.id === tab?.id ? 'on' : '');
+      bar.append(b);
+    }
+    s.append(bar);
+    const body = document.createElement('div');
+    body.className = 'vne-extras-body';
+    s.append(body);
+    if (!tab) return;
+    const mystery = () => { const d = document.createElement('div'); d.className = 'mystery'; d.textContent = '???'; return d; };
+
+    if (tab.id === 'gallery') {
+      const grid = document.createElement('div');
+      grid.className = 'vne-gallery';
+      const list = galleryAssets(rt.project);
+      const open = list.filter((a) => u.has('cg', a.id));
+      const view = (i: number) => {
+        const a = open[i];
+        if (!a) return;
+        const v = document.createElement('div');
+        v.className = 'vne-cg-view';
+        const img = document.createElement('img');
+        img.src = rt.assets.url(a.id) || '';
+        img.alt = a.name;
+        v.append(img);
+        v.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+          v.remove();
+          const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+          if (open.length > 1 && e.clientX > r.left + r.width * 0.7) view((i + 1) % open.length);
+          else if (open.length > 1 && e.clientX < r.left + r.width * 0.3) view((i - 1 + open.length) % open.length);
+        });
+        s.append(v);
+      };
+      for (const a of list) {
+        const unlocked = u.has('cg', a.id);
+        if (!unlocked && hide) continue;
+        const b = document.createElement('button');
+        b.className = 'vne-thumb';
+        if (unlocked) {
+          const img = document.createElement('img');
+          img.src = rt.assets.url(a.id) || '';
+          img.alt = a.name;
+          b.append(img);
+          b.addEventListener('click', (e) => { e.stopPropagation(); view(open.indexOf(a)); });
+        } else { b.disabled = true; b.append(mystery()); }
+        grid.append(b);
+      }
+      body.append(grid);
+    } else if (tab.id === 'music') {
+      const list = document.createElement('div');
+      list.className = 'vne-list';
+      for (const a of musicAssets(rt.project)) {
+        const unlocked = u.has('music', a.id);
+        if (!unlocked && hide) continue;
+        const playing = rt.audio.musicAssetId === a.id;
+        const b = this.button(unlocked ? `${playing ? '■' : '▶'}  ${a.name.replace(/\.[a-z0-9]+$/i, '')}` : '???', () => {
+          if (rt.audio.musicAssetId === a.id) rt.audio.stopMusic(); else rt.audio.playMusic(a.id);
+          this.openExtras('music');
+        }, playing ? 'row on' : 'row');
+        b.disabled = !unlocked;
+        list.append(b);
+      }
+      body.append(list);
+    } else if (tab.id === 'replay') {
+      const list = document.createElement('div');
+      list.className = 'vne-list';
+      for (const n of replayScenes(rt.project)) {
+        const unlocked = u.has('nodes', n.id);
+        if (!unlocked && hide) continue;
+        const b = this.button(unlocked ? sceneTitle(n) : '???', () => rt.replayScene(n.id), 'row');
+        b.disabled = !unlocked;
+        list.append(b);
+      }
+      body.append(list);
+    } else if (tab.id === 'endings') {
+      const list = document.createElement('div');
+      list.className = 'vne-list';
+      for (const n of endingNodes(rt.project)) {
+        const unlocked = u.has('endings', n.id);
+        if (!unlocked && hide) continue;
+        const row = document.createElement('div');
+        row.className = `vne-ending-row${unlocked ? ' on' : ''}`;
+        row.textContent = unlocked ? `✓  ${(n.data as EndingData).label || n.name}` : '???';
+        list.append(row);
+      }
+      body.append(list);
+    } else if (tab.id === 'map') {
+      body.append(this.routeMap(hide));
+    }
+  }
+
+  private mapChapter: string | null = null;
+
+  private routeMap(hide: boolean): HTMLElement {
+    const rt = this.rt;
+    const p = rt.project;
+    const u = rt.unlocks;
+    const wrap = document.createElement('div');
+    wrap.className = 'vne-map';
+    const chapters = p.chapters.filter((c) => Object.values(p.nodes).some((n) => n.chapterId === c.id && n.type === 'core.scene'));
+    if (!chapters.length) return wrap;
+    const cid = chapters.some((c) => c.id === this.mapChapter) ? this.mapChapter! : chapters[0].id;
+    if (chapters.length > 1) {
+      const bar = document.createElement('div');
+      bar.className = 'vne-tabs small';
+      for (const c of chapters) {
+        // Chapters the player has not entered stay unnamed.
+        const known = Object.values(p.nodes).some((n) => n.chapterId === c.id && u.has('nodes', n.id));
+        if (!known && hide) continue;
+        bar.append(this.button(known ? c.name : '???', () => { this.mapChapter = c.id; this.openExtras('map'); }, c.id === cid ? 'on' : ''));
+      }
+      wrap.append(bar);
+    }
+    const nodes = Object.values(p.nodes).filter((n) => n.chapterId === cid && (n.type === 'core.scene' || n.type === 'core.ending'));
+    const shown = nodes.filter((n) => u.has('nodes', n.id) || !hide);
+    const W = 260, H = 72;
+    const xs = shown.map((n) => n.x), ys = shown.map((n) => n.y);
+    const minX = Math.min(...xs, 0), minY = Math.min(...ys, 0);
+    const maxX = Math.max(...xs.map((x) => x + W), W), maxY = Math.max(...ys.map((y) => y + H), H);
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', `${minX - 30} ${minY - 30} ${maxX - minX + 60} ${maxY - minY + 60}`);
+    svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+    const ids = new Set(shown.map((n) => n.id));
+    for (const l of sceneLinks(p)) {
+      if (!ids.has(l.from) || !ids.has(l.to)) continue;
+      const a = p.nodes[l.from], b = p.nodes[l.to];
+      const seen = u.has('nodes', a.id) && u.has('nodes', b.id);
+      const path = document.createElementNS(NS, 'path');
+      const x1 = a.x + W, y1 = a.y + H / 2, x2 = b.x, y2 = b.y + H / 2;
+      const dx = Math.max(40, Math.abs(x2 - x1) / 2);
+      path.setAttribute('d', `M${x1} ${y1} C${x1 + dx} ${y1} ${x2 - dx} ${y2} ${x2} ${y2}`);
+      path.setAttribute('class', seen ? 'edge on' : 'edge');
+      svg.append(path);
+    }
+    for (const n of shown) {
+      const seen = u.has('nodes', n.id);
+      const g = document.createElementNS(NS, 'g');
+      g.setAttribute('class', `node ${n.type === 'core.ending' ? 'ending' : ''} ${seen ? 'on' : ''} ${n.id === rt.currentNodeId ? 'here' : ''}`);
+      const r = document.createElementNS(NS, 'rect');
+      r.setAttribute('x', String(n.x)); r.setAttribute('y', String(n.y)); r.setAttribute('width', String(W)); r.setAttribute('height', String(H)); r.setAttribute('rx', '10');
+      const t = document.createElementNS(NS, 'text');
+      t.setAttribute('x', String(n.x + W / 2)); t.setAttribute('y', String(n.y + H / 2 + 10)); t.setAttribute('text-anchor', 'middle');
+      const label = n.type === 'core.ending' ? ((n.data as EndingData).label || n.name) : sceneTitle(n as StoryNode);
+      t.textContent = seen ? (label.length > 14 ? `${label.slice(0, 13)}…` : label) : '???';
+      g.append(r, t);
+      svg.append(g);
+    }
+    wrap.append(svg);
+    return wrap;
+  }
+
   private confirm(message: string, yes: () => void): void {
     const s = this.makeScreen('');
     const p = document.createElement('p');
@@ -263,6 +454,7 @@ export class SystemUI {
       if (rt.readSave('auto')) t.append(this.button(this.t('rt.continue'), () => { this.hideTitle(); rt.loadGame('auto'); }));
       t.append(this.button(this.t('rt.load'), () => this.open('load')));
     }
+    if (extrasHaveContent(rt.project)) t.append(this.button(this.t('rt.extras'), () => this.open('extras')));
     t.append(this.button(this.t('rt.settings'), () => this.open('settings')));
     if (rt.opts.onQuit) t.append(this.button(this.t('rt.quit'), () => rt.opts.onQuit!()));
     rt.stage.overlay.append(t);

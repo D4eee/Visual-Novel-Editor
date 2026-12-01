@@ -96,6 +96,19 @@ Do this with a friend on the same network (or try it alone with a second browser
 
 More: [Working together](collaboration.md#roles-assignments-and-comments-14).
 
+## 9. Write first, then test every route (1.5)
+
+1. Press **Ctrl/⌘+Shift+M** to show the manuscript beside the story graph, and click **Start from an example**.
+2. Change Alice's name to your own character, and add a line under *## Breakfast*, for example `Alice: And coffee.`
+3. Click **To the game › Make every scene not made yet**. The scenes appear in the graph, and each paragraph gets a thin line in the margin.
+4. Rest the pointer on a scene node in the graph: the start of its passage appears. Open the scene, select the **Dialogue** element and change a line in the inspector. Back in the manuscript, that paragraph's line is dashed. Rest on it and choose **Use game** or **Use manuscript**.
+5. Open **Preview ▾ › Route tester**. It plays every branch and lists anything a player can never reach, choices that never appear and places where the story stops, plus the shortest route to each ending.
+6. To finish, open **Project settings › Extras menu**, turn it on, and try **Preview ▾ › From the title screen › Extras**.
+
+Hide the manuscript again with the same shortcut, or turn it off in **Settings › Editor** if you do not need it.
+
+More: [Manuscript](manuscript.md), [Route tester](route-tester.md), [Voice acting and the Extras menu](voice-and-extras.md).
+
 ## Next steps
 
 - Add animation on the [Timeline](animation.md)
