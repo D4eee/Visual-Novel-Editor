@@ -1,5 +1,5 @@
 import type { StoryNode, ConditionData, RandomData, WaitData, EndingData, JumpData, CommentData, EventData, SceneData } from '@vne/core';
-import { newId, jumpOutsFor, jumpInsFor } from '@vne/core';
+import { newId, jumpOutsFor, jumpInsFor, achievementsOf } from '@vne/core';
 import type { ProjectSession } from '../state/session';
 import { Field, NumberInput, TextInput, Select, Button, IconButton } from '../ui/controls';
 import { ExprInput } from '../script/ExprInput';
@@ -63,6 +63,11 @@ export function NodeForm({ session, node, full }: { session: ProjectSession; nod
           <Field label={t('ending.unlock')} hint={t('ending.unlockHint')}>
             <Select value={d.unlockVarId || ''} options={[{ value: '', label: t('common.none') }, ...project.variables.filter((v) => v.scope === 'persistent').map((v) => ({ value: v.id, label: v.name }))]} onChange={(v) => upd(t('ending.edit'), (x) => { x.unlockVarId = v || null; })} />
           </Field>
+          {achievementsOf(project).length > 0 && (
+            <Field label={t('ending.achievement')} hint={t('ending.achievementHint')}>
+              <Select value={d.achievementId || ''} options={[{ value: '', label: t('common.none') }, ...achievementsOf(project).map((a) => ({ value: a.id, label: a.name }))]} onChange={(v) => upd(t('ending.edit'), (x) => { x.achievementId = v || undefined; })} />
+            </Field>
+          )}
         </div>
       );
     }

@@ -1,4 +1,4 @@
-import { sceneChoices, sceneLines, hasSceneData } from '@vne/core';
+import { sceneChoices, sceneLines, hasSceneData, UI_SCREEN_KINDS } from '@vne/core';
 import { useEffect, useMemo, useRef, useState, ReactNode } from 'react';
 import type { Block, BlockDef, Engine, Project, SceneData, StoryNode, Behavior } from '@vne/core';
 import { newId, remapIds, isBlockRef } from '@vne/core';
@@ -695,6 +695,9 @@ function PaletteBlock({ def, args, ctx, onPointerDown }: { def: BlockDef; args?:
     if (arg.type === 'layer') for (const n of Object.values(ctx.project.nodes)) { const l = (n.data as any)?.layers?.find?.((x: any) => x.id === v); if (l) return l.name; }
     if (arg.type === 'variable') return ctx.project.variables.find((x) => x.id === v)?.name || (ctx.project.nodes[ctx.nodeId]?.data as any)?.localVariables?.find?.((x: any) => x.id === v)?.name || null;
     if (arg.type === 'item') return ctx.project.items.find((x) => x.id === v)?.name || String(v);
+    if (arg.type === 'codex') return ctx.project.codex?.entries.find((x) => x.id === v)?.name || String(v);
+    if (arg.type === 'achievement') return ctx.project.achievements?.find((x) => x.id === v)?.name || String(v);
+    if (arg.type === 'screen') return t(`ui.screen.${v}`);
     return null;
   };
   return (
@@ -810,6 +813,9 @@ function ArgEditor({ arg, value, onChange, ctx, block }: { arg: BlockDef['args']
       return sel(chars.flatMap((c) => ((arg.type === 'motion' ? c.motions : c.expressions) || []).map((m: { id: string; name: string }) => ({ value: m.id, label: m.name, group: chars.length > 1 ? c.name : undefined }))));
     }
     case 'behavior': return sel(ctx.project.behaviors.map((b: Behavior) => ({ value: b.id, label: b.name })));
+    case 'codex': return sel((ctx.project.codex?.entries || []).map((e) => ({ value: e.id, label: e.name })));
+    case 'achievement': return sel((ctx.project.achievements || []).map((a) => ({ value: a.id, label: a.name })));
+    case 'screen': return sel(UI_SCREEN_KINDS.filter((k) => k !== 'title' && k !== 'confirm').map((k) => ({ value: k, label: t(`ui.screen.${k}`) })), '—');
     case 'key': case 'select': case 'ease': return sel((arg.options || []).map((o) => ({ value: String(o.value), label: t(o.label) })), '—');
     case 'message': return <MessageInput value={String(value ?? '')} onChange={onChange} project={ctx.project} />;
     case 'prop': {

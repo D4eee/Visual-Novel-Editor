@@ -9,8 +9,11 @@ import * as path from 'node:path';
 import type { Asset } from '@vne/core';
 import { importAssets } from './assets';
 
-export type LibraryKind = 'scene' | 'character';
-const KINDS: LibraryKind[] = ['scene', 'character'];
+export type LibraryKind = 'scene' | 'character' | 'ui';
+const KINDS: LibraryKind[] = ['scene', 'character', 'ui'];
+
+/** File extension of a shared library entry (one JSON file with its pictures inside). */
+export const LIBRARY_FILE_EXT: Record<LibraryKind, string> = { scene: 'vnescene', character: 'vnechar', ui: 'vneui' };
 
 export interface LibraryAsset { id: string; name: string; kind: Asset['kind']; file: string }
 export interface LibraryEntry {
@@ -96,6 +99,48 @@ export class LibraryStore {
       if (r.assets[0]) { added.push(r.assets[0]); known = [...known, r.assets[0]]; }
     }
     return { entry, assets: added, map, errors };
+  }
+
+  /** Write an entry as one file to share: preset.json with its asset files inlined (base64). */
+  async exportFile(kind: string, id: string, outDir: string): Promise<{ path: string }> {
+    const dir = this.dir(kind, id);
+    const entry: LibraryEntry = JSON.parse(await fsp.readFile(path.join(dir, 'preset.json'), 'utf8'));
+    const files: Record<string, string> = {};
+    for (const a of entry.assets) {
+      try { files[a.file] = (await fsp.readFile(path.join(dir, 'files', path.basename(a.file)))).toString('base64'); } catch { /* left out */ }
+    }
+    const safe = entry.name.replace(/[\\/:*?"<>|]+/g, '_').trim() || 'preset';
+    const out = path.join(outDir, `${safe}.${LIBRARY_FILE_EXT[kind as LibraryKind]}`);
+    await fsp.writeFile(out, JSON.stringify({ format: 'vne-library', version: 1, entry, files }));
+    return { path: out };
+  }
+
+  /** Add entries from shared files (each gets a new id so nothing is overwritten). */
+  async importFiles(kind: string, paths: string[]): Promise<{ imported: LibraryEntry[]; errors: { path: string; message: string }[] }> {
+    const imported: LibraryEntry[] = [];
+    const errors: { path: string; message: string }[] = [];
+    for (const p of paths) {
+      try {
+        const raw = JSON.parse(await fsp.readFile(p, 'utf8'));
+        if (raw?.format !== 'vne-library' || !raw.entry) throw new Error('Not a library file');
+        if (raw.entry.kind !== kind) throw new Error(`This file holds a ${raw.entry.kind} preset`);
+        const id = `${kind}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+        const dir = this.dir(kind, id);
+        await fsp.mkdir(path.join(dir, 'files'), { recursive: true });
+        const assets: LibraryAsset[] = [];
+        for (const a of (raw.entry.assets || []) as LibraryAsset[]) {
+          const data = raw.files?.[a.file];
+          if (typeof data !== 'string' || !ID.test(String(a.id))) continue;
+          const file = path.basename(String(a.file));
+          await fsp.writeFile(path.join(dir, 'files', file), Buffer.from(data, 'base64'));
+          assets.push({ id: a.id, name: String(a.name), kind: a.kind, file });
+        }
+        const entry: LibraryEntry = { id, kind: kind as LibraryKind, name: String(raw.entry.name || 'Preset').slice(0, 80), savedAt: new Date().toISOString(), ...(typeof raw.entry.thumbnail === 'string' && raw.entry.thumbnail.length < 400_000 ? { thumbnail: raw.entry.thumbnail } : {}), data: raw.entry.data, assets };
+        await fsp.writeFile(path.join(dir, 'preset.json'), JSON.stringify(entry));
+        imported.push(entry);
+      } catch (e: any) { errors.push({ path: p, message: e?.message || String(e) }); }
+    }
+    return { imported, errors };
   }
 
   async remove(kind: string, id: string): Promise<void> {

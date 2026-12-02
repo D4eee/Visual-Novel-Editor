@@ -15,6 +15,9 @@
 | [多人协作](user-guide/collaboration.zh-CN.md) | 共享项目、角色与分工、任务看板、评论、改动记录 |
 | [剧本](user-guide/manuscript.zh-CN.md) | 先写完整个故事，并与场景关联 |
 | [路线测试](user-guide/route-tester.zh-CN.md) | 走遍所有分支，找出玩家永远到不了的内容 |
+| [系统界面、百科与成就](user-guide/system-screens.zh-CN.md) | 用预设设计标题、菜单、存档、设置等界面；游戏内百科；成就 |
+| [混音器与 VST3 处理](user-guide/mixer.zh-CN.md) | 总线、效果、闪避；用 VST3 插件处理音频文件 |
+| [体积、itch.io 与 Steam](user-guide/publishing.zh-CN.md) | 更小的导出、推送到 itch.io、Steam 上传包 |
 | [配音与鉴赏模式](user-guide/voice-and-extras.zh-CN.md) | 录音与台本、口型，以及标题画面的鉴赏模式 |
 | [导出指南（英文）](user-guide/export.md) | 网页与桌面作品导出、运行时要求和签名 |
 
@@ -27,6 +30,10 @@
 | [API 参考（英文）](api/README.md) | SDK 类型定义与扩展接口 |
 | [协作协议（英文）](collab/PROTOCOL.md) | 房间如何通过 HTTP 工作：供内网穿透、虚拟局域网和代理工具参考 |
 | [社区模组与预设](../community/README.zh-CN.md) | 下载模组和特效预设，或分享你自己的作品 |
+
+## MCP / AI 编辑器工具
+
+打开[独立指南入口](mcp/README.md)，选择[给人看的操作指南](mcp/HUMAN.md)或[给 AI 看的工具参考（英文）](mcp/AI.md)，含全部 40 个工具的参数。当前为内置助手工具，尚未提供外部可连接的独立 MCP 服务。
 
 ## 给 AI 阅读的文档
 

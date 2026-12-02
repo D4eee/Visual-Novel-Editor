@@ -12,15 +12,33 @@ const GAME = path.join(__dirname, 'game');
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
 
-interface Config { title: string; resolution: { width: number; height: number }; window: { mode: string; resizable: boolean; width: number; height: number } }
+interface Config { steamAppId?: string; title: string; resolution: { width: number; height: number }; window: { mode: string; resizable: boolean; width: number; height: number } }
 
 function readConfig(): Config {
   try { return JSON.parse(fs.readFileSync(path.join(GAME, 'config.json'), 'utf8')); }
   catch { return { title: 'Game', resolution: { width: 1280, height: 720 }, window: { mode: 'windowed', resizable: true, width: 1280, height: 720 } }; }
 }
 
+/**
+ * Steam (1.6): when steamworks.js is installed next to this file (node_modules) and the game has
+ * a Steam app id, achievements are passed to the Steam client. Without it the game runs as usual.
+ */
+let steam: any = null;
+function initSteam(cfg: Config): void {
+  if (!cfg.steamAppId) return;
+  try {
+    const req = eval('require') as NodeRequire;
+    const sw = req(path.join(__dirname, 'node_modules', 'steamworks.js'));
+    steam = sw.init(Number(cfg.steamAppId));
+    try { sw.electronEnableSteamOverlay?.(); } catch { /* optional */ }
+  } catch (e: any) { console.warn(`Steam is not available: ${e?.message || e}`); }
+}
+ipcMain.on('vne:steam?', (e) => { e.returnValue = !!steam; });
+ipcMain.handle('vne:steam:achievement', (_e, name: string) => { try { return !!steam?.achievement?.activate(String(name)); } catch { return false; } });
+
 app.whenReady().then(() => {
   const cfg = readConfig();
+  initSteam(cfg);
   app.setName(cfg.title);
   protocol.handle('app', (req) => {
     const u = new URL(req.url);

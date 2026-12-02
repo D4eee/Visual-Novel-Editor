@@ -1,3 +1,5 @@
+import { MixGraph, type EffectLookup } from './mixer';
+import type { MixerSettings } from '@vne/core';
 import type { Asset, Project } from '@vne/core';
 
 export type AssetUrlResolver = (asset: Asset) => string;
@@ -96,9 +98,10 @@ export function resolveFontFamily(project: { assets: Asset[] }, value: string | 
 /* Audio                                                                */
 /* ------------------------------------------------------------------ */
 
-export type AudioCategory = 'bgm' | 'sfx' | 'voice' | 'ambient';
+/** A mixer bus: bgm, sfx, voice, ambient, or a bus of the project's own (1.6). */
+export type AudioCategory = 'bgm' | 'sfx' | 'voice' | 'ambient' | (string & {});
 
-export interface Volumes { master: number; bgm: number; sfx: number; voice: number; ambient: number }
+export interface Volumes { master: number; bgm: number; sfx: number; voice: number; ambient: number; [bus: string]: number }
 
 /**
  * Mixes audio through HTMLMediaElements with per-category volume. Background
@@ -111,7 +114,30 @@ export class AudioManager {
   private owned = new Set<HTMLMediaElement>();
   private registry = new Set<{ el: HTMLMediaElement; category: AudioCategory; base: number }>();
 
+  /** The mixer graph (1.6), when the project's mixer changes anything. */
+  mixer: MixGraph | null = null;
+
   constructor(private assets: AssetLoader) {}
+
+  /** Build the mixer graph. Games opened from a file:// page play without it (browsers silence routed file media). */
+  useMixer(settings: MixerSettings | null, lookup?: EffectLookup): void {
+    this.mixer?.dispose();
+    this.mixer = null;
+    if (!settings || globalThis.location?.protocol === 'file:') return;
+    try { this.mixer = new MixGraph(settings, undefined, lookup); } catch { this.mixer = null; }
+  }
+
+  /** Send an element through its bus; voices lower the music while they play. */
+  private route(el: HTMLMediaElement, category: AudioCategory): void {
+    if (!this.mixer || crossOriginUrl(el.currentSrc || el.src)) return;
+    if (!this.mixer.connect(el, category)) return;
+    if (category === 'voice') {
+      let on = false;
+      const set = (v: boolean) => { if (v !== on) { on = v; this.mixer?.voice(v); } };
+      el.addEventListener('playing', () => set(true));
+      for (const ev of ['pause', 'ended', 'emptied', 'error']) el.addEventListener(ev, () => set(false));
+    }
+  }
 
   effective(category: AudioCategory, base: number): number {
     if (this.muted) return 0;
@@ -122,6 +148,7 @@ export class AudioManager {
   track(el: HTMLMediaElement, category: AudioCategory, base: number): { setBase(v: number): void; untrack(): void } {
     const rec = { el, category, base };
     this.registry.add(rec);
+    this.route(el, category);
     el.volume = this.effective(category, base);
     return {
       setBase: (v: number) => { rec.base = v; el.volume = this.effective(category, v); },
@@ -148,6 +175,7 @@ export class AudioManager {
     const el = new Audio(url);
     el.loop = loop;
     el.volume = 0;
+    this.route(el, 'bgm');
     this.bgm = { el, assetId, base: volume };
     el.play().catch(() => {});
     this.fadeTo(el, this.effective('bgm', volume), fade);
@@ -173,6 +201,7 @@ export class AudioManager {
     if (!url) return null;
     const el = new Audio(url);
     el.volume = this.effective(category, volume);
+    this.route(el, category);
     this.owned.add(el);
     el.addEventListener('ended', () => this.owned.delete(el));
     el.play().catch(() => {});
@@ -201,6 +230,8 @@ export class AudioManager {
     this.stopSounds();
     for (const r of this.registry) r.el.pause();
     this.registry.clear();
+    this.mixer?.dispose();
+    this.mixer = null;
   }
 }
 

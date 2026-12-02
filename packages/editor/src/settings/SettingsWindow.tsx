@@ -7,7 +7,7 @@ import type { ProjectSession } from '../state/session';
 import { store, useStore, useT } from '../state/store';
 import { ACCENTS, DEFAULT_PREFS, THEMES, ThemeName, resetPrefs, setPrefs, usePrefs } from '../state/prefs';
 import { Modal } from '../ui/Modal';
-import { Button, ColorInput, Field, NumberInput, Section, Select, Toggle, cx } from '../ui/controls';
+import { Button, ColorInput, Field, NumberInput, Section, Select, TextInput, Toggle, cx } from '../ui/controls';
 import { Icon } from '../ui/Icon';
 import { ProjectSettingsBody } from './ProjectSettings';
 import { call } from '../host';
@@ -16,7 +16,7 @@ import type { AiPublicConfig } from '../ai/agent';
 import { TOOL_NAMES } from '../ai/tools';
 import { ImagePrefs } from '../assets/ImageGen';
 
-type Tab = 'general' | 'appearance' | 'editing' | 'ai' | 'images' | 'project';
+type Tab = 'general' | 'appearance' | 'editing' | 'ai' | 'images' | 'tools' | 'project';
 
 const EASES = ['linear', 'easeIn', 'easeOut', 'easeInOut', 'backOut', 'bounce', 'elastic', 'step'];
 const EASE_LABEL: Record<string, string> = { easeIn: 'ease.in', easeOut: 'ease.out', easeInOut: 'ease.inOut' };
@@ -44,6 +44,7 @@ export function SettingsWindow({ session, tab: initial, onClose }: { session: Pr
     { id: 'editing', icon: 'sliders', label: t('prefs.tab.editing') },
     { id: 'ai', icon: 'bot', label: t('prefs.tab.ai') },
     { id: 'images', icon: 'imagePlus', label: t('prefs.tab.images') },
+    { id: 'tools', icon: 'plug', label: t('prefs.tab.tools') },
   ];
   return (
     <Modal title={t('prefs.title')} onClose={onClose} width={920} icon={<Icon name="settings" size={18} />} className="settings-modal" footer={<Button kind="primary" onClick={onClose}>{t('common.done')}</Button>}>
@@ -64,6 +65,7 @@ export function SettingsWindow({ session, tab: initial, onClose }: { session: Pr
           {tab === 'editing' && <EditingPrefs />}
           {tab === 'ai' && <AiPrefs />}
           {tab === 'images' && <ImagePrefs />}
+          {tab === 'tools' && <ToolPrefs />}
         </div>
       </div>
     </Modal>
@@ -147,6 +149,42 @@ function AppearancePrefs() {
         </Field>
         {p.canvasBackdrop === 'custom' && <Field label={t('prefs.canvasColor')}><ColorInput value={p.canvasColor} onChange={(v) => setPrefs({ canvasColor: v })} /></Field>}
         <Toggle value={p.reduceMotion} onChange={(v) => setPrefs({ reduceMotion: v })} label={t('prefs.reduceMotion')} />
+      </Section>
+    </>
+  );
+}
+
+function ToolPrefs() {
+  const t = useT();
+  const p = usePrefs();
+  const [status, setStatus] = useState<Record<string, string>>({});
+  const pick = async (key: 'plugalyzerPath' | 'butlerPath', title: string) => {
+    const f = await store.pickFiles(title);
+    if (f?.[0]) setPrefs({ [key]: f[0] } as any);
+  };
+  const test = async (which: 'plugalyzer' | 'butler') => {
+    setStatus((s) => ({ ...s, [which]: '…' }));
+    try {
+      if (which === 'butler') { const v = await call('publish.butlerVersion', { tool: p.butlerPath || 'butler' }); setStatus((s) => ({ ...s, butler: `✓ ${String(v).split('\n')[0]}` })); }
+      else { const r = await call('vst.scan', { extra: p.vst3Folders }); setStatus((s) => ({ ...s, plugalyzer: t('prefs.vstFound', { n: r.length }) })); }
+    } catch (e: any) { setStatus((s) => ({ ...s, [which]: `✗ ${e?.message || e}` })); }
+  };
+  return (
+    <>
+      <Section id="prefs.vst" title={t('prefs.vst')} tip={t('prefs.vstTip')}>
+        <Field label={t('prefs.plugalyzer')} hint={t('prefs.plugalyzerHint')}>
+          <div className="row-inline"><TextInput value={p.plugalyzerPath} placeholder="plugalyzer" onChange={(v) => setPrefs({ plugalyzerPath: v.trim() })} /><Button small icon="folderOpen" onClick={() => pick('plugalyzerPath', t('prefs.plugalyzer'))}>{t('common.browse')}</Button></div>
+        </Field>
+        <Field label={t('prefs.vstFolders')} hint={t('prefs.vstFoldersHint')}>
+          <TextInput value={p.vst3Folders.join('\n')} multiline rows={2} onChange={(v) => setPrefs({ vst3Folders: v.split(/\r?\n/).map((x) => x.trim()).filter(Boolean) })} />
+        </Field>
+        <div className="row-inline"><Button small icon="search" onClick={() => test('plugalyzer')}>{t('prefs.scanVst')}</Button><span className="muted small">{status.plugalyzer}</span></div>
+      </Section>
+      <Section id="prefs.butler" title={t('prefs.butler')} tip={t('prefs.butlerTip')}>
+        <Field label={t('prefs.butlerPath')} hint={t('prefs.butlerHint')}>
+          <div className="row-inline"><TextInput value={p.butlerPath} placeholder="butler" onChange={(v) => setPrefs({ butlerPath: v.trim() })} /><Button small icon="folderOpen" onClick={() => pick('butlerPath', t('prefs.butlerPath'))}>{t('common.browse')}</Button></div>
+        </Field>
+        <div className="row-inline"><Button small icon="check" onClick={() => test('butler')}>{t('prefs.testTool')}</Button><span className="muted small">{status.butler}</span></div>
       </Section>
     </>
   );

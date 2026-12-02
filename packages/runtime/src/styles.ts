@@ -42,11 +42,11 @@ const CSS = `
 .vne-quick button { appearance: none; background: rgba(0,0,0,.35); border: 0; color: rgba(255,255,255,.78); font: 600 14px system-ui, sans-serif; padding: 5px 10px; border-radius: 6px; cursor: pointer; }
 .vne-quick button:hover { color: #fff; background: rgba(0,0,0,.6); }
 .vne-quick button.on { color: #ffd38a; }
-.vne-screen { position: absolute; inset: 0; background: rgba(8,9,16,.86); backdrop-filter: blur(8px); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 20; padding: 48px; }
-.vne-screen h2 { font-size: 40px; margin: 0 0 24px; font-weight: 700; letter-spacing: .04em; }
+.vne-screen { position: absolute; inset: 0; background: var(--ui-overlay, rgba(8,9,16,.86)); font-family: var(--ui-font, inherit); color: var(--ui-text, inherit); backdrop-filter: blur(8px); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 20; padding: 48px; }
+.vne-screen h2 { font-size: var(--ui-heading, 40px); margin: 0 0 24px; font-weight: 700; letter-spacing: .04em; }
 .vne-screen .vne-close { position: absolute; top: 24px; right: 32px; }
-.vne-btn { appearance: none; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.08); color: #fff; font: 600 22px system-ui, "PingFang SC", "Microsoft YaHei", sans-serif; padding: 12px 28px; border-radius: 10px; cursor: pointer; min-width: 220px; }
-.vne-btn:hover, .vne-btn:focus-visible { background: rgba(120,140,255,.35); outline: none; }
+.vne-btn { appearance: none; border: 1px solid var(--ui-btn-border, rgba(255,255,255,.2)); background: var(--ui-btn-bg, rgba(255,255,255,.08)); color: var(--ui-btn-text, #fff); font: 600 22px var(--ui-font, system-ui, "PingFang SC", "Microsoft YaHei", sans-serif); padding: 12px 28px; border-radius: var(--ui-btn-radius, 10px); cursor: pointer; min-width: 220px; }
+.vne-btn:hover, .vne-btn:focus-visible { background: var(--ui-btn-hover, rgba(120,140,255,.35)); outline: none; }
 .vne-btn.small { min-width: 0; font-size: 16px; padding: 8px 16px; }
 .vne-title { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; z-index: 15; background-size: cover; background-position: center; }
 .vne-title h1 { font-size: 72px; margin: 0 0 36px; text-shadow: 0 6px 30px rgba(0,0,0,.6); letter-spacing: .04em; text-align: center; }
@@ -99,6 +99,8 @@ const CSS = `
 .vne-toast { position: absolute; left: 50%; top: 24px; transform: translateX(-50%); background: rgba(0,0,0,.75); color: #fff; padding: 10px 18px; border-radius: 8px; font: 600 18px system-ui, sans-serif; z-index: 40; animation: vne-fadein .2s ease; }
 `;
 
+import { UI_CSS } from './uiRender';
+
 let injected = false;
 
 export function ensureRuntimeStyles(): void {
@@ -106,6 +108,6 @@ export function ensureRuntimeStyles(): void {
   injected = true;
   const style = document.createElement('style');
   style.setAttribute('data-vne', 'runtime');
-  style.textContent = CSS;
+  style.textContent = CSS + UI_CSS;
   document.head.appendChild(style);
 }

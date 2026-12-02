@@ -5,10 +5,10 @@
  */
 import type { Project, SceneData, StoryNode } from '@vne/core';
 
-export type UnlockKind = 'cg' | 'music' | 'nodes' | 'endings';
+export type UnlockKind = 'cg' | 'music' | 'nodes' | 'endings' | 'codex' | 'achievements';
 
 export class Unlocks {
-  private sets: Record<UnlockKind, Set<string>> = { cg: new Set(), music: new Set(), nodes: new Set(), endings: new Set() };
+  private sets: Record<UnlockKind, Set<string>> = { cg: new Set(), music: new Set(), nodes: new Set(), endings: new Set(), codex: new Set(), achievements: new Set() };
   private timer: any = 0;
 
   constructor(private key: string | null, readonly all = false) {
@@ -23,10 +23,12 @@ export class Unlocks {
     return this.all || this.sets[kind].has(id);
   }
 
-  add(kind: UnlockKind, id: string | null | undefined): void {
-    if (!id || this.sets[kind].has(id)) return;
+  /** Unlock; true when it was not unlocked before. */
+  add(kind: UnlockKind, id: string | null | undefined): boolean {
+    if (!id || this.sets[kind].has(id)) return false;
     this.sets[kind].add(id);
     this.persist();
+    return true;
   }
 
   count(kind: UnlockKind, ids: string[]): number {

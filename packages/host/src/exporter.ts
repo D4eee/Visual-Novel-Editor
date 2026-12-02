@@ -16,6 +16,11 @@ export interface ExportOptions {
   /** PNG icons rendered by the editor, keyed by pixel size. */
   icons?: Record<number, string>;
   zipWindows?: boolean;
+  /**
+   * Smaller copies of assets made by the editor (1.6: WebP pictures, Opus audio), keyed by
+   * asset id. They ship in place of the originals with their own file extension.
+   */
+  overrides?: Record<string, string>;
 }
 
 export interface ExportContext {
@@ -63,17 +68,30 @@ export async function buildGameFolder(ctx: ExportContext, projectDir: string, pr
   // Assets: only those referenced anywhere in the project.
   const used = usedAssetIds(project);
   const missing: string[] = [];
+  const renamed = new Map<string, string>();
+  let saved = 0;
   for (const a of project.assets) {
     if (!used.has(a.id)) continue;
     const src = within(projectDir, a.path);
+    const over = opts.overrides?.[a.id];
+    if (over && (await exists(over))) {
+      // A compressed copy: same folder and name, its own extension.
+      const rel = a.path.replace(/\.[^./]+$/, '') + path.extname(over).toLowerCase();
+      const out = within(dest, rel);
+      await fsp.mkdir(path.dirname(out), { recursive: true });
+      await fsp.copyFile(over, out);
+      try { saved += (await fsp.stat(src)).size - (await fsp.stat(over)).size; } catch { /* original missing: fine */ }
+      renamed.set(a.id, rel);
+      continue;
+    }
     if (!(await exists(src))) { missing.push(`${a.name} (${a.path})`); continue; }
     const out = within(dest, a.path);
     await fsp.mkdir(path.dirname(out), { recursive: true });
     await fsp.copyFile(src, out);
   }
   if (missing.length) throw new Error(`Missing asset files:\n${missing.join('\n')}`);
-  shipped.assets = shipped.assets.filter((a) => used.has(a.id));
-  ctx.log(`Copied ${shipped.assets.length} assets`);
+  shipped.assets = shipped.assets.filter((a) => used.has(a.id)).map((a) => (renamed.has(a.id) ? { ...a, path: renamed.get(a.id)! } : a));
+  ctx.log(`Copied ${shipped.assets.length} assets${renamed.size ? ` (${renamed.size} compressed, ${(saved / 1048576).toFixed(1)} MB smaller)` : ''}`);
 
   // Runtime modules (editor entry points are never shipped).
   const need = requiredModuleIds(project);
@@ -118,7 +136,7 @@ export async function buildGameFolder(ctx: ExportContext, projectDir: string, pr
 </body></html>`;
   await atomicWrite(path.join(dest, 'index.html'), html);
   await atomicWrite(path.join(dest, 'game.js'), `window.__VNE_GAME__ = ${JSON.stringify({ project: shipped, modules: moduleSources, assetBase: './' })};\n`);
-  await atomicWrite(path.join(dest, 'config.json'), JSON.stringify({ title, version: project.settings.version, identifier: project.settings.identifier, resolution: project.settings.resolution, window: project.settings.window }, null, 2));
+  await atomicWrite(path.join(dest, 'config.json'), JSON.stringify({ title, version: project.settings.version, identifier: project.settings.identifier, resolution: project.settings.resolution, window: project.settings.window, ...((project.settings as any).publish?.steam?.appId ? { steamAppId: String((project.settings as any).publish.steam.appId) } : {}) }, null, 2));
   if (opts.icons?.[512]) await fsp.writeFile(path.join(dest, 'icon.png'), Buffer.from(opts.icons[512], 'base64'));
   return warnings;
 }

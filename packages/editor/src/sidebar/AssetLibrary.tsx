@@ -9,6 +9,8 @@ import { Icon } from '../ui/Icon';
 import { IconButton, Button, cx, TextInput, Empty } from '../ui/controls';
 import { openMenu } from '../ui/Menu';
 import { AssetThumb } from '../inspect/AssetPicker';
+import { VstDialog } from '../systems/Mixer';
+import { KEEP_TAG } from '../export/compress';
 
 const KINDS: (AssetKind | 'all')[] = ['all', 'image', 'audio', 'video', 'font'];
 
@@ -49,6 +51,7 @@ export function AssetLibrary({ session }: { session: ProjectSession }) {
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<string | null>(null);
   const [over, setOver] = useState(false);
+  const [vst, setVst] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const usage = useMemo(() => assetUsage(project), [project]);
   const list = project.assets.filter((a) => (kind === 'all' || a.kind === kind) && (!query || a.name.toLowerCase().includes(query.toLowerCase()) || a.tags.some((x) => x.toLowerCase().includes(query.toLowerCase()))));
@@ -130,6 +133,10 @@ export function AssetLibrary({ session }: { session: ProjectSession }) {
                     const tag = a.kind === 'image' ? CG_TAG : BGM_TAG;
                     session.update(t('assets.tags'), (d) => { const x = d.assets.find((y) => y.id === a.id)!; x.tags = hasTag(x, tag) ? x.tags.filter((g) => g.trim().toLowerCase() !== tag.toLowerCase()) : [...x.tags, tag]; });
                   } }] : []),
+                  ...(a.kind === 'audio' ? [{ label: t('vst.menu'), icon: 'wave', hint: t('vst.menuHint'), onClick: () => setVst(a.id) }] : []),
+                  ...(a.kind === 'image' || a.kind === 'audio' ? [{ label: t('export.keepOriginalMenu'), icon: 'lock', checked: hasTag(a, KEEP_TAG), hint: t('export.keepOriginalHint'), onClick: () => {
+                    session.update(t('export.keepOriginal'), (d) => { const x = d.assets.find((y) => y.id === a.id)!; x.tags = hasTag(x, KEEP_TAG) ? x.tags.filter((g) => g !== KEEP_TAG) : [...x.tags, KEEP_TAG]; });
+                  } }] : []),
                   { separator: true },
                   { label: t('assets.remove'), icon: 'trash', danger: true, onClick: () => remove(a) },
                 ]); }}
@@ -145,6 +152,7 @@ export function AssetLibrary({ session }: { session: ProjectSession }) {
       )}
       {sel && <AssetDetails session={session} asset={sel} uses={usage.get(sel.id) || []} onRelink={() => relink(sel)} onRemove={() => remove(sel)} onClose={() => setSelected(null)} />}
       <div className="muted small pad tip">{t('assets.dropTip')}</div>
+      {vst && <VstDialog session={session} assetId={vst} onClose={() => setVst(null)} />}
     </div>
   );
 }

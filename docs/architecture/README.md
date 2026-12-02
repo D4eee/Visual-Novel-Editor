@@ -66,7 +66,7 @@ Project window
 ├─ Left rail
 │  ├─ Story: search · chapters (add, reorder, color) · nodes per chapter · All chapters
 │  ├─ Assets: import · filter/search · preview · usage · missing/relink
-│  ├─ Variables & characters: variables · characters + portraits · reusable behaviors · reusable compositions
+│  ├─ Variables & characters: variables · items · codex · achievements · characters + portraits · reusable behaviors · reusable compositions
 │  └─ Module panels
 ├─ Workspace tabs
 │  ├─ Chapter / All chapters: story flow graph
