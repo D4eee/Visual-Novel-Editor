@@ -1,0 +1,1664 @@
+# Visual Novel Editor — MCP-shaped tools for AI agents
+
+[Guide hub](README.md) · [Human guide / 中文](HUMAN.md) · [Full authoring guide](../ai/USING.md)
+
+## Scope and connection contract
+
+Verified against engine **1.5.0**, commit [1103c6e](https://github.com/D4eee/Visual-Novel-Editor/commit/1103c6e4bfb811cddaa9ac063db79f5dea820f58). This is an operating reference for the **built-in assistant's 40 editor tools**.
+
+**This repository does not currently expose a standalone MCP server.** Tool descriptions use MCP-shaped `name`, `description`, and JSON Schema `inputSchema`, but the built-in agent receives provider tool calls and executes them inside the editor. There is no documented MCP stdio launcher, initialization handshake, `tools/list` or `tools/call` transport, SSE/Streamable HTTP endpoint, or working external `mcpServers` configuration.
+
+The browser host on `127.0.0.1:5199` implements its own `POST /api/<host-method>` API; it does not expose the editor tool table over MCP. Electron uses `vne:host` IPC. Neither is a direct MCP connection.
+
+If you are an external agent, do not claim these tools are available just because you read this file. Use tools actually supplied by your host, UI automation, or prepare an importable script. Implementing an external bridge is separate development work; preserve the live session, undo history and collaboration permissions if doing that work.
+
+## Operating rules
+
+1. Read `get_project_overview({})` first, then `get_scene({node_id})` for each scene being changed. Reuse returned IDs; names can be ambiguous.
+2. Query `list_element_types` before setting unfamiliar properties and `list_blocks` before constructing scripts. Module-provided types may vary by project.
+3. Apply the user's requested edits in small, dependent steps. Inspect each result before issuing calls that depend on a new ID.
+4. For large stories, prefer `import_script`, or `write_manuscript` followed by `make_scenes_from_manuscript`. They are different routes; do not run both for the same text unless duplication is intended.
+5. Use `view_scene` after visual edits when the model supports image input; read back structure and ask the user to preview when it does not.
+6. Use `test_routes` after graph edits. A complete route report is not proof that visuals, audio, runtime scripts or every unknown-variable path are correct.
+7. Respect read-only mode, roles and assignments. Request clarification for destructive changes only when they were not already clearly authorized.
+8. Use `generate_image` only when the user requests image generation. It uses a separately configured provider and can cost money.
+9. Report what changed and what remains unverified. Do not claim a project was saved, previewed or exported without evidence.
+
+There are **no dedicated tools for saving, exporting, importing arbitrary asset files, creating arbitrary logic-node types, or changing arbitrary node data** in this table. `update_node` only exposes name, graph position and scene background. Use supported authoring tools or the UI for other tasks.
+
+## Execution, results and limits
+
+- A project must be open. The agent supplies no tools without a project.
+- `mcpTools(readOnly)` filters definitions. `runTool(session, name, input, labelPrefix, readOnly)` also rejects blocked writes. This is an internal TypeScript function, not a public endpoint.
+- Tool results use `{text: string, isError?: boolean, images?: [{mediaType, data}]}`. Objects are JSON-encoded **inside text**; successful text may also be plain `"ok"`. Parse JSON only when present.
+- `view_scene` and `generate_image` can include base64 image payloads. The host converts these into the provider's image-message format.
+- Errors include `Unknown tool …`, missing IDs, unsupported properties, and the read-only rejection. Correct the call using fresh reads. Do not repeatedly retry a partially completed import or image generation.
+- Result text is cut after **60,000 characters** and ends with `…(truncated)`. Truncated JSON may not parse; narrow the read instead of treating it as malformed project data.
+- Overview lists only the first **80 assets**. Omission is not proof that an asset is absent.
+- `get_scene` is a summary: object-valued properties are shortened to 60 characters; dialogue and script summaries omit some detail. Do not overwrite omitted fields by reconstructing whole objects from it.
+- `get_manuscript` defaults to 400 blocks, supports `from`, and clamps `count` to 1–2000. Paginate.
+- `voice_status` returns at most 1500 matching lines; its totals describe the matching set. It has no offset parameter.
+- One user send runs up to **24 model rounds**; a round may contain several tool calls. Model requests have a **180-second timeout**. Stop/timeout does not undo completed edits.
+- Ordinary changes use undoable editor updates. Per-change history is labelled `AI · …`; the agent also offers reply-level undo after a changed reply. This is not an atomic transaction.
+- Verify writes by reading back: an `ok` result alone is not a guarantee that every permission-sensitive requested change took effect.
+
+### Read-only mode
+
+Only these 9 tools are marked read-only in the source:
+
+`get_project_overview`, `get_scene`, `view_scene`, `list_element_types`, `list_blocks`, `get_manuscript`, `test_routes`, `voice_status`, `open_in_editor`.
+
+`open_in_editor` can change the visible selection but not story content. **`team_overview` is not marked read-only**, despite being a query, so it is omitted and refused in read-only mode. Do not infer read-only availability from a tool name.
+
+## Data and coordinate conventions
+
+- Graph `x/y` place story nodes on the graph. Element `props.x/y` are **stage pixels**.
+- Stage origin is top-left; positive y points down. Read the actual resolution from the overview (the default is 1280 × 720).
+- Element x/y denote its anchor; default anchors are centered (0.5, 0.5).
+- Animation times are seconds. `keys` use **`time/value/ease`**, not the internal `t/v` keys.
+- Choice output ports are `c:<choice element id>`; a scene without choices uses `next`. Read actual graph ports and use explicit ports when branching.
+- `add_choice` creates a choice layer and can connect it to a target. Do not use `add_element` with `core.choice`.
+- `add_element` with `core.dialogue` ensures the dialogue layer exists; use dialogue tools for its lines.
+- `set_element_props` changes base values; `add_keyframes` animates. Setting a base value may not change an animated value at the current time.
+- `set_element_parent` creates a follow transform link while preserving placement; `parent_id: null` removes it.
+- Bones are layers: roots use element-local coordinates, children use parent-bone coordinates. Put parent bones first, bind the rest pose, then animate returned bone IDs.
+- Many schemas allow free-form `props`, graph or block objects; the runtime still validates property/type/block IDs. Do not invent arbitrary keys.
+
+## Working examples
+
+The JSON below shows **tool input objects**, not HTTP requests or MCP protocol envelopes. Replace placeholders with IDs from successful reads. Do not send literal placeholders.
+
+### Read and add dialogue
+
+Call `get_project_overview` with `{}`, then `get_scene`:
+
+```json
+{"node_id":"<scene ID from overview>"}
+```
+
+Call `add_character`:
+
+```json
+{"name":"Mia","color":"#c9b8ff"}
+```
+
+Read its `character_id`, then call `add_dialogue_lines`:
+
+```json
+{"node_id":"<scene ID>","lines":[{"speaker":"<returned character_id>","text":"The rain finally stopped."},{"speaker":"narrator","text":"Neither of us moved."}]}
+```
+
+### Create a two-route story
+
+Call `import_script` once:
+
+```json
+{"script":"## Rain station\n[bg: #182334]\nMia: You came.\n* Stay -> Stay\n* Leave -> Leave\n\n## Stay\nMia: Then wait with me.\n-> END\n\n## Leave\nThe train doors closed.\n-> END","make_chapters":false}
+```
+
+Inspect `warnings` and returned IDs. Re-read the graph and ensure the new first scene is connected to the intended entry point; do not assume importing makes it reachable from Start. Where authorized, use `connect_nodes` with the actual source node/output and returned first scene. Then call `test_routes({})`.
+
+### Add and animate a title
+
+Query `list_element_types({"type":"core.text"})`, then `add_element`:
+
+```json
+{"node_id":"<scene ID>","type":"core.text","name":"Title","props":{"text":"After the rain","x":640,"y":110,"fontSize":48}}
+```
+
+These coordinates assume a 1280 × 720 stage; adjust to the actual resolution. Use the returned `element_id` in `add_keyframes`:
+
+```json
+{"node_id":"<scene ID>","element_id":"<returned element_id>","prop":"opacity","keys":[{"time":0,"value":0,"ease":"easeOut"},{"time":0.8,"value":1}],"replace":false}
+```
+
+Read the scene back and call `view_scene({"node_id":"<scene ID>","time":1})`. Verify motion in a real preview as well.
+
+### Write a manuscript and build linked scenes
+
+1. Read `get_manuscript({})`.
+2. `write_manuscript({"action":"append","text":"## Arrival\nMia: You came.\n-> END"})`.
+3. `make_scenes_from_manuscript({"scope":"all"})`.
+4. Inspect warnings, links and graph reachability.
+5. For subsequent edits use `sync_manuscript` on the **linked scene-heading block**. Choose `to_game` or `to_manuscript` according to the user's intent; `link_all` only matches existing content.
+
+Writing manuscript text alone does not change playable scenes. Already-linked sections are skipped by generation. Replacing a block can preserve the first block's link; re-read links after multi-paragraph replacements.
+
+## Tool index
+
+“Read-only” below means the actual source flag. Required columns reflect JSON Schema; additional conditional requirements follow.
+
+| Tool | Read-only | Required arguments | Optional arguments |
+| --- | --- | --- | --- |
+| [`get_project_overview`](#get_project_overview) | Yes | — | — |
+| [`get_scene`](#get_scene) | Yes | `node_id` | — |
+| [`view_scene`](#view_scene) | Yes | — | `node_id`, `time` |
+| [`list_element_types`](#list_element_types) | Yes | — | `type` |
+| [`list_blocks`](#list_blocks) | Yes | — | `category` |
+| [`create_scene`](#create_scene) | No | `name` | `chapter_id`, `after_node_id`, `after_port`, `background`, `x`, `y` |
+| [`connect_nodes`](#connect_nodes) | No | `from_node_id`, `to_node_id` | `from_port`, `to_port` |
+| [`update_node`](#update_node) | No | `node_id` | `name`, `x`, `y`, `background` |
+| [`delete_nodes`](#delete_nodes) | No | `node_ids` | — |
+| [`create_chapter`](#create_chapter) | No | `name` | — |
+| [`add_character`](#add_character) | No | `name` | `color`, `description` |
+| [`add_dialogue_lines`](#add_dialogue_lines) | No | `node_id`, `lines` | `after_line_id` |
+| [`edit_dialogue_line`](#edit_dialogue_line) | No | `node_id`, `line_id` | `text`, `speaker`, `delete` |
+| [`add_choice`](#add_choice) | No | `node_id`, `text` | `target_node_id` |
+| [`import_script`](#import_script) | No | `script` | `chapter_id`, `make_chapters` |
+| [`generate_image`](#generate_image) | No | `prompt` | `kind`, `name`, `negative`, `use_as_background_of` |
+| [`add_element`](#add_element) | No | `node_id`, `type` | `name`, `props` |
+| [`set_element_props`](#set_element_props) | No | `node_id`, `element_id` | `props`, `name`, `visible` |
+| [`delete_elements`](#delete_elements) | No | `node_id`, `element_ids` | — |
+| [`set_element_parent`](#set_element_parent) | No | `node_id`, `element_id`, `parent_id` | — |
+| [`add_keyframes`](#add_keyframes) | No | `node_id`, `element_id`, `prop`, `keys` | `animation_id`, `replace` |
+| [`apply_animation_preset`](#apply_animation_preset) | No | `node_id`, `element_id`, `preset` | `start`, `duration` |
+| [`apply_look`](#apply_look) | No | `node_id`, `element_id` | `look`, `effect` |
+| [`add_text_box`](#add_text_box) | No | `node_id` | `kind`, `name`, `text`, `steps`, `props` |
+| [`add_bones`](#add_bones) | No | `node_id`, `element_id`, `bones` | `bind` |
+| [`set_geometry_nodes`](#set_geometry_nodes) | No | `node_id`, `element_id` | `preset`, `graph`, `remove` |
+| [`team_overview`](#team_overview) | No | — | `include_resolved` |
+| [`add_comment`](#add_comment) | No | `text` | `node_id`, `element_id`, `line_id` |
+| [`set_task`](#set_task) | No | — | `node_id`, `chapter_id`, `status`, `note`, `assignees` |
+| [`add_script`](#add_script) | No | `node_id`, `trigger`, `blocks` | — |
+| [`set_variable`](#set_variable) | No | `name` | `type`, `initial`, `description` |
+| [`get_manuscript`](#get_manuscript) | Yes | — | `from`, `count` |
+| [`write_manuscript`](#write_manuscript) | No | `action` | `block_id`, `text` |
+| [`make_scenes_from_manuscript`](#make_scenes_from_manuscript) | No | `scope` | `block_id` |
+| [`sync_manuscript`](#sync_manuscript) | No | `direction` | `block_id` |
+| [`test_routes`](#test_routes) | Yes | — | — |
+| [`voice_status`](#voice_status) | Yes | — | `character`, `missing_only` |
+| [`set_extras`](#set_extras) | No | — | `enabled`, `gallery`, `music`, `replay`, `endings`, `route_map`, `locked`, `cg_asset_ids`, `bgm_asset_ids`, `replay_node_ids` |
+| [`set_project_settings`](#set_project_settings) | No | — | `title`, `width`, `height`, `text_speed`, `auto_delay`, `textbox` |
+| [`open_in_editor`](#open_in_editor) | Yes | — | `node_id`, `element_id` |
+
+### Conditional requirements and caveats
+
+- `write_manuscript`: `block_id` is required for `insert_after`, `replace`, and `delete`; non-delete actions need text that produces blocks.
+- `make_scenes_from_manuscript`: `section` and `chapter` need `block_id`; use a chapter heading for chapter scope.
+- `sync_manuscript`: `to_game` / `to_manuscript` need a linked `##` scene-heading `block_id`; `link_all` needs none.
+- `set_task`: provide `node_id` or `chapter_id`. Status applies to nodes; notes and assignees can apply to either in the implementation. Assignees replace the list, and only the owner may change them.
+- `set_geometry_nodes`: provide `preset`, `graph`, or `remove: true`; it replaces the existing graph.
+- `apply_look`: provide a meaningful `look` or `effect` ID suitable for the element. Available IDs are defined in [ElementTabs.tsx](../../packages/editor/src/scene/ElementTabs.tsx) and [effect presets](../../packages/editor/src/effects/presets.ts).
+- `add_script`: trigger must be a hat block. Body blocks cannot be hats. Nested blocks use `{type,args,body?,else?}`; use IDs returned by `list_blocks`.
+- `add_keyframes`: `replace: true` clears other keys for that property track. Built-in animation presets also replace affected property keys in their time interval.
+- `add_dialogue_lines`: absent or narrator speaker means narration. A named speaker must exist first; `import_script` can create missing characters.
+- `set_extras`: CG/BGM inputs add tags; replay inputs mark scenes replayable. These are not replacement lists and do not remove existing tags or replay flags.
+- `generate_image`: only on explicit image requests. Setting a generated image as a background changes the project; generation also creates an asset file and can incur a provider charge. Undo does not refund charges.
+- No tool here directly implements arbitrary shader editing, character rig authoring, translation-table edits or game export; do not infer unsupported features from the general authoring manual.
+
+## Input schema reference
+
+These JSON Schemas are a snapshot of the tool definitions. Live definitions take precedence. Top-level schema objects use `additionalProperties: false`; free-form nested fields are intentionally unrestricted where the source uses `S.any`.
+
+### get_project_overview
+
+Read the open project: chapters, story nodes (scenes and logic) with their ids and connections, characters, variables, items, assets and what the user has open or selected. Call this first.
+
+Available in read-only mode: **yes**.
+
+```json
+{
+  "type": "object",
+  "properties": {},
+  "required": [],
+  "additionalProperties": false
+}
+```
+
+### get_scene
+
+Read one scene: its elements (id, type, name, main properties, parent link), dialogue lines, choices, animations with their keyframed properties, and interaction scripts.
+
+Available in read-only mode: **yes**.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "node_id": {
+      "type": "string",
+      "description": "Scene node id (or exact name)"
+    }
+  },
+  "required": [
+    "node_id"
+  ],
+  "additionalProperties": false
+}
+```
+
+### view_scene
+
+Look at a scene: returns a picture of its stage (what players see, with the text box sketched in). Use it to check layout, overlaps, colors and readability after changes. Needs a model that accepts images.
+
+Available in read-only mode: **yes**.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "node_id": {
+      "type": "string",
+      "description": "Scene (default: the scene open in the editor)"
+    },
+    "time": {
+      "type": "number",
+      "description": "Seconds into the scene's first animation (default 0)"
+    }
+  },
+  "required": [],
+  "additionalProperties": false
+}
+```
+
+### list_element_types
+
+Element (layer) types that can be added to scenes, or the full property list of one type (key, type, default, options) when "type" is given.
+
+Available in read-only mode: **yes**.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "type": {
+      "type": "string",
+      "description": "Optional element type id, e.g. core.text"
+    }
+  },
+  "required": [],
+  "additionalProperties": false
+}
+```
+
+### list_blocks
+
+Interaction blocks (Scratch-style) for add_script: id, category, shape (hat = trigger, statement, c = has a body, cap = ends the script, reporter/boolean = values) and arguments.
+
+Available in read-only mode: **yes**.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "category": {
+      "type": "string",
+      "description": "Optional category: events, control, looks, sound, sensing, variables, story, operators, game, elements"
+    }
+  },
+  "required": [],
+  "additionalProperties": false
+}
+```
+
+### create_scene
+
+Add a scene to the story. Optionally connect it after another node (from that node's first free output, or the given port). Returns the new node id.
+
+Available in read-only mode: **no**.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Scene name"
+    },
+    "chapter_id": {
+      "type": "string",
+      "description": "Chapter id or name (default: the chapter shown)"
+    },
+    "after_node_id": {
+      "type": "string",
+      "description": "Connect this node to the new scene"
+    },
+    "after_port": {
+      "type": "string",
+      "description": "Output port of after_node_id (default: its first output)"
+    },
+    "background": {
+      "type": "string",
+      "description": "Background color, e.g. #1b1d2a"
+    },
+    "x": {
+      "type": "number",
+      "description": "Graph x"
+    },
+    "y": {
+      "type": "number",
+      "description": "Graph y"
+    }
+  },
+  "required": [
+    "name"
+  ],
+  "additionalProperties": false
+}
+```
+
+### connect_nodes
+
+Connect an output of one story node to an input of another (choices are outputs of their scene, "c:<choice element id>").
+
+Available in read-only mode: **no**.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "from_node_id": {
+      "type": "string",
+      "description": "From node"
+    },
+    "to_node_id": {
+      "type": "string",
+      "description": "To node"
+    },
+    "from_port": {
+      "type": "string",
+      "description": "Output port id (default: first output)"
+    },
+    "to_port": {
+      "type": "string",
+      "description": "Input port id (default: first input)"
+    }
+  },
+  "required": [
+    "from_node_id",
+    "to_node_id"
+  ],
+  "additionalProperties": false
+}
+```
+
+### update_node
+
+Rename or move a story node, or change a scene's background color.
+
+Available in read-only mode: **no**.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "node_id": {
+      "type": "string",
+      "description": "Node"
+    },
+    "name": {
+      "type": "string",
+      "description": "New name"
+    },
+    "x": {
+      "type": "number",
+      "description": "Graph x"
+    },
+    "y": {
+      "type": "number",
+      "description": "Graph y"
+    },
+    "background": {
+      "type": "string",
+      "description": "Scene background color"
+    }
+  },
+  "required": [
+    "node_id"
+  ],
+  "additionalProperties": false
+}
+```
+
+### delete_nodes
+
+Delete story nodes (and their connections). Use only when the user asked to remove them.
+
+Available in read-only mode: **no**.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "node_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Node ids"
+    }
+  },
+  "required": [
+    "node_ids"
+  ],
+  "additionalProperties": false
+}
+```
+
+### create_chapter
+
+Add a chapter (a separate story graph page). Returns its id.
+
+Available in read-only mode: **no**.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Chapter name"
+    }
+  },
+  "required": [
+    "name"
+  ],
+  "additionalProperties": false
+}
+```
+
+### add_character
+
+Add a character who can speak dialogue lines. Returns its id.
+
+Available in read-only mode: **no**.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Name"
+    },
+    "color": {
+      "type": "string",
+      "description": "Name color, e.g. #f0a0c0"
+    },
+    "description": {
+      "type": "string",
+      "description": "Optional notes"
+    }
+  },
+  "required": [
+    "name"
+  ],
+  "additionalProperties": false
+}
+```
+
+### add_dialogue_lines
+
+Add dialogue lines to a scene (creates its dialogue element if needed). speaker is a character name or id, or "narrator".
+
+Available in read-only mode: **no**.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "node_id": {
+      "type": "string",
+      "description": "Scene"
+    },
+    "lines": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "speaker": {
+            "type": "string",
+            "description": "Character name/id or narrator"
+          },
+          "text": {
+            "type": "string",
+            "description": "Line text"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Lines in order"
+    },
+    "after_line_id": {
+      "type": "string",
+      "description": "Insert after this line (default: at the end)"
+    }
+  },
+  "required": [
+    "node_id",
+    "lines"
+  ],
+  "additionalProperties": false
+}
+```
+
+### edit_dialogue_line
+
+Change or delete one dialogue line.
+
+Available in read-only mode: **no**.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "node_id": {
+      "type": "string",
+      "description": "Scene"
+    },
+    "line_id": {
+      "type": "string",
+      "description": "Line id"
+    },
+    "text": {
+      "type": "string",
+      "description": "New text"
+    },
+    "speaker": {
+      "type": "string",
+      "description": "New speaker"
+    },
+    "delete": {
+      "type": "boolean",
+      "description": "Delete the line"
+    }
+  },
+  "required": [
+    "node_id",
+    "line_id"
+  ],
+  "additionalProperties": false
+}
+```
+
+### add_choice
+
+Add a choice button to a scene; it becomes one of the scene's outputs. Optionally connect it to a target node.
+
+Available in read-only mode: **no**.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "node_id": {
+      "type": "string",
+      "description": "Scene"
+    },
+    "text": {
+      "type": "string",
+      "description": "Choice text"
+    },
+    "target_node_id": {
+      "type": "string",
+      "description": "Node this choice leads to"
+    }
+  },
+  "required": [
+    "node_id",
+    "text"
+  ],
+  "additionalProperties": false
+}
+```
+
+### import_script
+
+Create scenes, dialogue and choices from a screenplay in one step (faster than many add_* calls for a whole story). Format, one item per line: "## Scene name" starts a scene; "# Chapter" starts a chapter; "Name: text" or "Name (portrait): text" is a line; other lines (or "> text") are narration; "* Choice text -> Scene name" adds a choice; "-> Scene name" or "-> END" says where the scene continues; "[bg: #hex or image asset name]", "[music: asset]", "[voice: asset]" (next line); "//" comments. Scenes without choices or "->" continue to the next scene. Missing characters are created.
+
+Available in read-only mode: **no**.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "script": {
+      "type": "string",
+      "description": "The screenplay text"
+    },
+    "chapter_id": {
+      "type": "string",
+      "description": "Chapter for scenes outside a \"#\" chapter (default: the one shown)"
+    },
+    "make_chapters": {
+      "type": "boolean",
+      "description": "Create chapters for \"#\" headings (default true)"
+    }
+  },
+  "required": [
+    "script"
+  ],
+  "additionalProperties": false
+}
+```
+
+### generate_image
+
+Draft an image with the image service set up in Settings → Image generation and add it to the assets. kind "background" makes a stage-sized scene background (set use_as_background_of to put it behind a scene); "character" makes a full-body sprite sketch (add portraits to a character in the Characters panel). Generating can cost money: only do it when the user asked for images. Returns the asset id.
+
+Available in read-only mode: **no**.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "prompt": {
+      "type": "string",
+      "description": "What to draw (subject, setting, style, light, mood)"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "background",
+        "character",
+        "other"
+      ],
+      "description": "background (default), character or other"
+    },
+    "name": {
+      "type": "string",
+      "description": "Asset name (default: from the prompt)"
+    },
+    "negative": {
+      "type": "string",
+      "description": "Things to avoid"
+    },
+    "use_as_background_of": {
+      "type": "string",
+      "description": "Scene to use the image as background"
+    }
+  },
+  "required": [
+    "prompt"
+  ],
+  "additionalProperties": false
+}
+```
+
+### add_element
+
+Add an element (layer) to a scene: text, image, shape, button, character sprite, free dialogue box, audio… props uses the type's property keys (see list_element_types). Position x/y is the anchor point in stage pixels. Returns the element id.
+
+Available in read-only mode: **no**.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "node_id": {
+      "type": "string",
+      "description": "Scene"
+    },
+    "type": {
+      "type": "string",
+      "description": "Element type, e.g. core.text, core.shape, core.image, core.freeDialogue"
+    },
+    "name": {
+      "type": "string",
+      "description": "Element name"
+    },
+    "props": {
+      "description": "Property values, e.g. {\"text\":\"Hello\",\"x\":640,\"y\":120,\"fontSize\":48}"
+    }
+  },
+  "required": [
+    "node_id",
+    "type"
+  ],
+  "additionalProperties": false
+}
+```
+
+### set_element_props
+
+Change an element's properties (base values), visibility or name. To animate, use add_keyframes instead.
+
+Available in read-only mode: **no**.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "node_id": {
+      "type": "string",
+      "description": "Scene"
+    },
+    "element_id": {
+      "type": "string",
+      "description": "Element id or name"
+    },
+    "props": {
+      "description": "Property values to set"
+    },
+    "name": {
+      "type": "string",
+      "description": "New name"
+    },
+    "visible": {
+      "type": "boolean",
+      "description": "Visible at the start of the scene"
+    }
+  },
+  "required": [
+    "node_id",
+    "element_id"
+  ],
+  "additionalProperties": false
+}
+```
+
+### delete_elements
+
+Remove elements from a scene (with their keyframes). Use only when the user asked.
+
+Available in read-only mode: **no**.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "node_id": {
+      "type": "string",
+      "description": "Scene"
+    },
+    "element_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Element ids"
+    }
+  },
+  "required": [
+    "node_id",
+    "element_ids"
+  ],
+  "additionalProperties": false
+}
+```
+
+### set_element_parent
+
+Make an element follow another element's position, rotation and scale (After Effects-style parent). parent_id null removes the link. The element stays where it is.
+
+Available in read-only mode: **no**.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "node_id": {
+      "type": "string",
+      "description": "Scene"
+    },
+    "element_id": {
+      "type": "string",
+      "description": "Child element"
+    },
+    "parent_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Parent element id, or null"
+    }
+  },
+  "required": [
+    "node_id",
+    "element_id",
+    "parent_id"
+  ],
+  "additionalProperties": false
+}
+```
+
+### add_keyframes
+
+Animate a property of an element with keyframes (time in seconds from the animation start). Eases: linear, easeIn, easeOut, easeInOut, backOut, bounce, elastic, step. Creates the scene's animation if needed.
+
+Available in read-only mode: **no**.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "node_id": {
+      "type": "string",
+      "description": "Scene"
+    },
+    "element_id": {
+      "type": "string",
+      "description": "Element"
+    },
+    "prop": {
+      "type": "string",
+      "description": "Animatable property, e.g. x, y, opacity, scaleX, rotation"
+    },
+    "keys": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "time": {
+            "type": "number",
+            "description": "Seconds"
+          },
+          "value": {
+            "description": "Value"
+          },
+          "ease": {
+            "type": "string",
+            "description": "Ease to the next key"
+          }
+        },
+        "required": [
+          "time",
+          "value"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Keyframes"
+    },
+    "animation_id": {
+      "type": "string",
+      "description": "Animation (default: the first one)"
+    },
+    "replace": {
+      "type": "boolean",
+      "description": "Remove the property's other keys first"
+    }
+  },
+  "required": [
+    "node_id",
+    "element_id",
+    "prop",
+    "keys"
+  ],
+  "additionalProperties": false
+}
+```
+
+### apply_animation_preset
+
+Apply a built-in animation preset. Existing keys for its properties in the affected interval can be replaced.
+
+Available in read-only mode: **no**.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "node_id": {
+      "type": "string",
+      "description": "Scene"
+    },
+    "element_id": {
+      "type": "string",
+      "description": "Element"
+    },
+    "preset": {
+      "type": "string",
+      "enum": [
+        "fadeIn",
+        "slideInLeft",
+        "slideInRight",
+        "slideInUp",
+        "popIn",
+        "zoomIn",
+        "dropIn",
+        "pulse",
+        "shake",
+        "bounce",
+        "float",
+        "wobble",
+        "spin",
+        "flash",
+        "fadeOut",
+        "slideOutLeft",
+        "slideOutRight",
+        "shrinkOut"
+      ]
+    },
+    "start": {
+      "type": "number",
+      "description": "Start time in seconds (default 0)"
+    },
+    "duration": {
+      "type": "number",
+      "description": "Length in seconds (default 0.6)"
+    }
+  },
+  "required": [
+    "node_id",
+    "element_id",
+    "preset"
+  ],
+  "additionalProperties": false
+}
+```
+
+### apply_look
+
+Apply a built-in type-specific look or a picture effect. Inspect the source for available look/effect IDs.
+
+Available in read-only mode: **no**.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "node_id": {
+      "type": "string",
+      "description": "Scene"
+    },
+    "element_id": {
+      "type": "string",
+      "description": "Element"
+    },
+    "look": {
+      "type": "string",
+      "description": "Look id"
+    },
+    "effect": {
+      "type": "string",
+      "description": "Effect id"
+    }
+  },
+  "required": [
+    "node_id",
+    "element_id"
+  ],
+  "additionalProperties": false
+}
+```
+
+### add_text_box
+
+Add a text box, optionally with per-click steps, portraits, sound and event messages.
+
+Available in read-only mode: **no**.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "node_id": {
+      "type": "string",
+      "description": "Scene"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "basic",
+        "adv",
+        "nvl",
+        "bubble",
+        "thought",
+        "shout",
+        "caption",
+        "chat",
+        "note",
+        "ribbon",
+        "toast"
+      ]
+    },
+    "name": {
+      "type": "string",
+      "description": "Element name"
+    },
+    "text": {
+      "type": "string",
+      "description": "Text when there are no steps"
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "description": "A step"
+      },
+      "description": "Steps, in order"
+    },
+    "props": {
+      "description": "Other text box properties"
+    }
+  },
+  "required": [
+    "node_id"
+  ],
+  "additionalProperties": false
+}
+```
+
+### add_bones
+
+Give any visible element bones so it bends like a puppet. Each bone: { name, x, y (start point; for a root bone in the element's own box, 0..width × 0..height, y down; for a child bone in its parent bone's space, where x = parent length is the parent's tip), rotation (degrees, clockwise, 0 = pointing right, -90 = up), length, parent (name of an earlier bone in this list, or of an existing bone) }. bind: true (default) makes this pose the rest pose; then turning a bone (set_element_props or add_keyframes on the bone's rotation / x / y / scaleX) bends the element. Returns the bone ids.
+
+Available in read-only mode: **no**.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "node_id": {
+      "type": "string",
+      "description": "Scene"
+    },
+    "element_id": {
+      "type": "string",
+      "description": "Element to bend"
+    },
+    "bones": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Bone name"
+          },
+          "x": {
+            "type": "number",
+            "description": "Start x"
+          },
+          "y": {
+            "type": "number",
+            "description": "Start y"
+          },
+          "rotation": {
+            "type": "number",
+            "description": "Degrees"
+          },
+          "length": {
+            "type": "number",
+            "description": "Length in px"
+          },
+          "parent": {
+            "type": "string",
+            "description": "Parent bone name"
+          }
+        },
+        "required": [
+          "x",
+          "y"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Bones, parents first"
+    },
+    "bind": {
+      "type": "boolean",
+      "description": "Bind after adding (default true)"
+    }
+  },
+  "required": [
+    "node_id",
+    "element_id",
+    "bones"
+  ],
+  "additionalProperties": false
+}
+```
+
+### set_geometry_nodes
+
+Replace an element's geometry graph using a preset or a full graph, or remove it.
+
+Available in read-only mode: **no**.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "node_id": {
+      "type": "string",
+      "description": "Scene"
+    },
+    "element_id": {
+      "type": "string",
+      "description": "Element"
+    },
+    "preset": {
+      "type": "string",
+      "enum": [
+        "empty",
+        "float",
+        "ring",
+        "gridWave",
+        "jelly",
+        "flag",
+        "swirl"
+      ]
+    },
+    "graph": {
+      "description": "A geometry graph"
+    },
+    "remove": {
+      "type": "boolean",
+      "description": "Remove the geometry nodes"
+    }
+  },
+  "required": [
+    "node_id",
+    "element_id"
+  ],
+  "additionalProperties": false
+}
+```
+
+### team_overview
+
+The team (1.4): people and roles, who is assigned to each chapter and scene, task status (todo, doing, review, done) and open comments. In a shared project, changes outside your role or assignments are refused.
+
+Available in read-only mode: **no**.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "include_resolved": {
+      "type": "boolean",
+      "description": "Also list resolved comments"
+    }
+  },
+  "required": [],
+  "additionalProperties": false
+}
+```
+
+### add_comment
+
+Leave a comment for the team on the project, a story node, an element or a dialogue line (give node_id, plus element_id or line_id). Comments are notes for people, not part of the game.
+
+Available in read-only mode: **no**.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "text": {
+      "type": "string",
+      "description": "The comment"
+    },
+    "node_id": {
+      "type": "string",
+      "description": "Story node"
+    },
+    "element_id": {
+      "type": "string",
+      "description": "Element in that scene"
+    },
+    "line_id": {
+      "type": "string",
+      "description": "Dialogue line in that scene"
+    }
+  },
+  "required": [
+    "text"
+  ],
+  "additionalProperties": false
+}
+```
+
+### set_task
+
+Set scene task status/note or scene/chapter assignees. Assignment changes are owner-only.
+
+Available in read-only mode: **no**.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "node_id": {
+      "type": "string",
+      "description": "Scene (story node)"
+    },
+    "chapter_id": {
+      "type": "string",
+      "description": "Chapter (assignees only)"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "todo",
+        "doing",
+        "review",
+        "done"
+      ]
+    },
+    "note": {
+      "type": "string",
+      "description": "Task note"
+    },
+    "assignees": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "description": "Name"
+      },
+      "description": "People to assign (replaces the list)"
+    }
+  },
+  "required": [],
+  "additionalProperties": false
+}
+```
+
+### add_script
+
+Add an interaction script to a scene: a trigger block and the blocks it runs, as JSON ({type, args, body?, else?}). Element arguments take element ids; expression arguments take a value. Check ids with list_blocks.
+
+Available in read-only mode: **no**.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "node_id": {
+      "type": "string",
+      "description": "Scene"
+    },
+    "trigger": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "description": "Hat block id, e.g. core.whenSceneStarts, core.whenLayerClicked"
+        },
+        "args": {
+          "description": "Arguments"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "blocks": {
+      "type": "array",
+      "items": {
+        "description": "{ \"type\": \"core.wait\", \"args\": { \"seconds\": 1 } }"
+      },
+      "description": "Blocks in order"
+    }
+  },
+  "required": [
+    "node_id",
+    "trigger",
+    "blocks"
+  ],
+  "additionalProperties": false
+}
+```
+
+### set_variable
+
+Create or change a story variable (number, boolean or string).
+
+Available in read-only mode: **no**.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Variable name"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "number",
+        "boolean",
+        "string"
+      ]
+    },
+    "initial": {
+      "description": "Starting value"
+    },
+    "description": {
+      "type": "string",
+      "description": "Notes"
+    }
+  },
+  "required": [
+    "name"
+  ],
+  "additionalProperties": false
+}
+```
+
+### get_manuscript
+
+Read the manuscript (1.5): the whole story written as a script, one paragraph per block (## scene headings, "Name: line", "* Choice -> Scene", "-> Scene", (asides), // notes). Each block says what it is and whether it is linked to a scene, line or choice and still matches the game ("ok"), differs ("changed") or is not linked ("none").
+
+Available in read-only mode: **yes**.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "from": {
+      "type": "number",
+      "description": "First block index (default 0)"
+    },
+    "count": {
+      "type": "number",
+      "description": "How many blocks (default 400)"
+    }
+  },
+  "required": [],
+  "additionalProperties": false
+}
+```
+
+### write_manuscript
+
+Write in the manuscript. action "append" adds text at the end; "insert_after" adds it after block_id; "replace" replaces block_id's text (several lines become several blocks); "delete" removes block_id. Text uses the script format: "# Chapter", "## Scene", "Name: line", "Name (portrait): line", narration as plain text, "* Choice -> Scene", "-> Scene" or "-> END", "(stage direction)", "// note". The game does not change until make_scenes_from_manuscript or sync_manuscript.
+
+Available in read-only mode: **no**.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "action": {
+      "type": "string",
+      "enum": [
+        "append",
+        "insert_after",
+        "replace",
+        "delete"
+      ]
+    },
+    "block_id": {
+      "type": "string",
+      "description": "Block to insert after, replace or delete"
+    },
+    "text": {
+      "type": "string",
+      "description": "Text (one paragraph per line)"
+    }
+  },
+  "required": [
+    "action"
+  ],
+  "additionalProperties": false
+}
+```
+
+### make_scenes_from_manuscript
+
+Turn manuscript text into scenes, dialogue lines and choices, linked to the paragraphs they came from. scope "all" makes every scene section not made yet; "section" the scene section containing block_id; "chapter" every section under the chapter heading block_id. Sections already linked are skipped (use sync_manuscript).
+
+Available in read-only mode: **no**.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "scope": {
+      "type": "string",
+      "enum": [
+        "all",
+        "section",
+        "chapter"
+      ]
+    },
+    "block_id": {
+      "type": "string",
+      "description": "A block of the section, or the chapter heading"
+    }
+  },
+  "required": [
+    "scope"
+  ],
+  "additionalProperties": false
+}
+```
+
+### sync_manuscript
+
+For a scene heading block that is linked to a scene: "to_game" writes changed paragraphs into the scene and adds paragraphs that are not in it yet; "to_manuscript" writes the scene's current lines and choices back into the manuscript. "link_all" (no block_id) links unlinked paragraphs to matching existing scenes and lines.
+
+Available in read-only mode: **no**.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "direction": {
+      "type": "string",
+      "enum": [
+        "to_game",
+        "to_manuscript",
+        "link_all"
+      ]
+    },
+    "block_id": {
+      "type": "string",
+      "description": "Scene heading block"
+    }
+  },
+  "required": [
+    "direction"
+  ],
+  "additionalProperties": false
+}
+```
+
+### test_routes
+
+Route tester (1.5): play every branch of the story from Start, following choices, conditions and variables, and report scenes no route reaches, choices never offered, condition branches never taken, places where the story stops without an ending, endless loops, and the shortest route to each ending.
+
+Available in read-only mode: **yes**.
+
+```json
+{
+  "type": "object",
+  "properties": {},
+  "required": [],
+  "additionalProperties": false
+}
+```
+
+### voice_status
+
+Voice manager (1.5): every dialogue line with its voice file name, speaker, text, whether it has a recording, and the note for the actor. Lines match recordings whose file name is their file name.
+
+Available in read-only mode: **yes**.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "character": {
+      "type": "string",
+      "description": "Only this character (name)"
+    },
+    "missing_only": {
+      "type": "boolean",
+      "description": "Only lines without a recording"
+    }
+  },
+  "required": [],
+  "additionalProperties": false
+}
+```
+
+### set_extras
+
+The Extras menu on the title screen (1.5): turn it and its parts on or off (gallery of images tagged "CG", music room of audio tagged "BGM", replay of scenes marked replayable, endings, route map), tag assets, and mark scenes replayable.
+
+Available in read-only mode: **no**.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "enabled": {
+      "type": "boolean",
+      "description": "Show Extras on the title screen"
+    },
+    "gallery": {
+      "type": "boolean",
+      "description": "Gallery"
+    },
+    "music": {
+      "type": "boolean",
+      "description": "Music room"
+    },
+    "replay": {
+      "type": "boolean",
+      "description": "Scene replay"
+    },
+    "endings": {
+      "type": "boolean",
+      "description": "Endings list"
+    },
+    "route_map": {
+      "type": "boolean",
+      "description": "Route map"
+    },
+    "locked": {
+      "type": "string",
+      "enum": [
+        "mystery",
+        "hide"
+      ]
+    },
+    "cg_asset_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "description": "Image asset id"
+      },
+      "description": "Images to tag \"CG\""
+    },
+    "bgm_asset_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "description": "Audio asset id"
+      },
+      "description": "Audio to tag \"BGM\""
+    },
+    "replay_node_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "description": "Scene node id"
+      },
+      "description": "Scenes to mark replayable"
+    }
+  },
+  "required": [],
+  "additionalProperties": false
+}
+```
+
+### set_project_settings
+
+Change project settings: title, resolution, text speed (characters per second), auto-advance delay, text box colors and font size.
+
+Available in read-only mode: **no**.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "Game title"
+    },
+    "width": {
+      "type": "number",
+      "description": "Stage width"
+    },
+    "height": {
+      "type": "number",
+      "description": "Stage height"
+    },
+    "text_speed": {
+      "type": "number",
+      "description": "Characters per second (0 = instant)"
+    },
+    "auto_delay": {
+      "type": "number",
+      "description": "Seconds"
+    },
+    "textbox": {
+      "type": "object",
+      "properties": {
+        "background": {
+          "type": "string",
+          "description": "Color"
+        },
+        "textColor": {
+          "type": "string",
+          "description": "Color"
+        },
+        "nameColor": {
+          "type": "string",
+          "description": "Color"
+        },
+        "fontSize": {
+          "type": "number",
+          "description": "px"
+        },
+        "position": {
+          "type": "string",
+          "enum": [
+            "bottom",
+            "top",
+            "center"
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  "required": [],
+  "additionalProperties": false
+}
+```
+
+### open_in_editor
+
+Show a node to the user: opens a scene in the scene editor (optionally selecting an element), or the story graph.
+
+Available in read-only mode: **yes**.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "node_id": {
+      "type": "string",
+      "description": "Node to open (omit for the story graph)"
+    },
+    "element_id": {
+      "type": "string",
+      "description": "Element to select"
+    }
+  },
+  "required": [],
+  "additionalProperties": false
+}
+```
+
+## Implementation sources
+
+- [tools.ts](../../packages/editor/src/ai/tools.ts): definitions, lookups, execution, read-only filtering, truncation.
+- [agent.ts](../../packages/editor/src/ai/agent.ts): system context, rounds, cancellation, transcript and undo.
+- [snapshot.ts](../../packages/editor/src/ai/snapshot.ts): scene screenshots.
+- [host ai.ts](../../packages/host/src/ai.ts): provider requests, message conversion, timeout and configuration.
+- [server.ts](../../packages/host/src/server.ts): browser host transport.
+- [desktop main.ts](../../packages/desktop/src/main.ts): desktop host transport.
+- [Developing](../ai/DEVELOPING.md): repository development.
+- [Using](../ai/USING.md): full authoring workflow and data model.
+
+When tools change, update this reference, its schema snapshot, read-only inventory and the human guide together.

@@ -15,6 +15,7 @@
 <p align="center">
   <a href="https://github.com/D4eee/Visual-Novel-Editor/releases/latest">下载编辑器</a> ·
   <a href="docs/user-guide/README.zh-CN.md">使用指南</a> ·
+  <a href="docs/mcp/README.md">MCP / AI 工具指南</a> ·
   <a href="docs/release-notes/v1.5.0.md#简体中文">更新说明</a> ·
   <a href="community/README.zh-CN.md">模组与预设</a> ·
   <a href="docs/modding/getting-started.zh-CN.md">模块开发入门</a>
@@ -105,6 +106,7 @@ codesign --force --deep --sign - "/Applications/Visual Novel Editor.app"
 | --- | --- |
 | 制作第一个故事 | [快速上手](docs/user-guide/getting-started.zh-CN.md) |
 | 了解编辑器各个工作区 | [使用指南](docs/user-guide/README.zh-CN.md) |
+| 查看 MCP / AI 工具指南 | [独立入口](docs/mcp/README.md) · [给人看](docs/mcp/HUMAN.md) · [给 AI 看（英文）](docs/mcp/AI.md) |
 | 让 AI 帮我编辑项目 | [AI 助手（英文）](docs/user-guide/ai-assistant.md) |
 | 修改颜色、字体等设置 | [设置（英文）](docs/user-guide/settings.md) |
 | 学习跨页继承、背包与收集物 | [游戏模块指南](docs/user-guide/game-module.zh-CN.md) |

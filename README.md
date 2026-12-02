@@ -15,6 +15,7 @@
 <p align="center">
   <a href="https://github.com/D4eee/Visual-Novel-Editor/releases/latest">Download</a> ·
   <a href="docs/user-guide/README.md">User guide</a> ·
+  <a href="docs/mcp/README.md">MCP / AI tools</a> ·
   <a href="docs/release-notes/v1.5.0.md">Release notes</a> ·
   <a href="community/README.md">Mods & presets</a> ·
   <a href="docs/modding/README.md">Module development</a>
@@ -105,6 +106,7 @@ Read the [complete release notes](docs/release-notes/v1.5.0.md). The README desc
 | --- | --- |
 | Make my first story | [Getting started](docs/user-guide/getting-started.md) |
 | Learn the editor | [User guide](docs/user-guide/README.md) |
+| Read the MCP / AI tool guides | [Guide hub](docs/mcp/README.md) · [Human guide / 中文](docs/mcp/HUMAN.md) · [AI reference](docs/mcp/AI.md) |
 | Let AI work on my project | [AI assistant](docs/user-guide/ai-assistant.md) |
 | Change colors, fonts, and other settings | [Settings](docs/user-guide/settings.md) |
 | Export a playable game | [Export guide](docs/user-guide/export.md) |

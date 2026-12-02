@@ -32,6 +32,10 @@ Chinese translations are available for [Getting started](user-guide/getting-star
 | [Collaboration protocol](collab/PROTOCOL.md) | How rooms work over HTTP: for tunnel, virtual-LAN and proxy tools |
 | [Community mods and presets](../community/README.md) | Download mods and effect presets, or share your own |
 
+## MCP / AI editor tools
+
+[Open the guide hub](mcp/README.md) for the [human guide / 中文](mcp/HUMAN.md) and [AI agent reference](mcp/AI.md), including all 40 tool schemas. These are built-in assistant tools; the current editor does not expose a standalone MCP server.
+
 ## For AI agents
 
 | Guide | Contents |
