@@ -10,6 +10,7 @@ import { call, joinPath, baseName } from '../host';
 import { Modal } from '../ui/Modal';
 import { Button, Field, TextInput, Kbd, cx, shortcut } from '../ui/controls';
 import { Icon } from '../ui/Icon';
+import { openUIDesigner } from '../systems/UIDesigner';
 
 export function DialogHost() {
   const st = useStore();
@@ -196,6 +197,9 @@ function paletteCommands(s: NonNullable<ReturnType<typeof useStore>['session']>,
     ...(getPrefs().manuscript ? [{ label: t(s.ui.manuscript ? 'ms.hide' : 'ms.show'), icon: 'manuscript', shortcut: 'Mod+Shift+M', keywords: 'manuscript script screenplay write writing draft word document 剧本 写作', run: () => s.setUI({ manuscript: s.ui.manuscript ? null : 'split' }) }] : [{ label: t('ms.turnOn'), icon: 'manuscript', keywords: 'manuscript script screenplay 剧本', run: () => { setPrefs({ manuscript: true }); s.setUI({ manuscript: 'split' }); } }]),
     { label: t('routes.title'), icon: 'routes', keywords: 'route tester branches endings dead end loop unreachable test playthrough 路线', run: () => store.open({ kind: 'routes' }) },
     { label: t('voice.title'), icon: 'mic', keywords: 'voice acting recordings audio lines actor script lip sync 配音', run: () => store.open({ kind: 'voice' }) },
+    { label: t('ui.title'), icon: 'uiDesign', keywords: 'system ui screens title menu save load settings theme preset designer 界面 主题', run: () => openUIDesigner(s) },
+    { label: t('mixer.title'), icon: 'mixer', keywords: 'mixer audio bus volume effects reverb ducking vst3 plugin 混音', run: () => store.open({ kind: 'mixer' }) },
+    { label: t('publish.title'), icon: 'rocket', keywords: 'publish itch.io butler steam steampipe upload achievements 发布', run: () => store.open({ kind: 'publish' }) },
     { label: t('team.title'), icon: 'kanban', keywords: 'team board tasks comments roles people assign status review', run: () => store.open({ kind: 'team' }) },
     { label: t('team.tab.comments'), icon: 'comment', keywords: 'comments notes review feedback', run: () => store.open({ kind: 'team', tab: 'comments' }) },
     ...(s.isGuest ? [] : [{ label: s.collab ? t('collab.manage') : t('collab.share'), icon: 'users', keywords: 'share collaborate team room together lan', run: () => store.open({ kind: 'share' }) }]),

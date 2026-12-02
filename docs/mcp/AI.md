@@ -4,7 +4,7 @@
 
 ## Scope and connection contract
 
-Verified against engine **1.5.0**, commit [1103c6e](https://github.com/D4eee/Visual-Novel-Editor/commit/1103c6e4bfb811cddaa9ac063db79f5dea820f58). This is an operating reference for the **built-in assistant's 40 editor tools**.
+Verified against engine **1.6.0** ([v1.6.0](https://github.com/D4eee/Visual-Novel-Editor/tree/v1.6.0)). This is an operating reference for the **built-in assistant's 48 editor tools**.
 
 **This repository does not currently expose a standalone MCP server.** Tool descriptions use MCP-shaped `name`, `description`, and JSON Schema `inputSchema`, but the built-in agent receives provider tool calls and executes them inside the editor. There is no documented MCP stdio launcher, initialization handshake, `tools/list` or `tools/call` transport, SSE/Streamable HTTP endpoint, or working external `mcpServers` configuration.
 
@@ -24,7 +24,7 @@ If you are an external agent, do not claim these tools are available just becaus
 8. Use `generate_image` only when the user requests image generation. It uses a separately configured provider and can cost money.
 9. Report what changed and what remains unverified. Do not claim a project was saved, previewed or exported without evidence.
 
-There are **no dedicated tools for saving, exporting, importing arbitrary asset files, creating arbitrary logic-node types, or changing arbitrary node data** in this table. `update_node` only exposes name, graph position and scene background. Use supported authoring tools or the UI for other tasks.
+There are **no dedicated tools for saving, exporting, uploading to itch.io or Steam, importing arbitrary asset files, creating arbitrary logic-node types, or changing arbitrary node data** in this table. `update_node` only exposes name, graph position and scene background. Use supported authoring tools or the UI for other tasks.
 
 ## Execution, results and limits
 
@@ -44,9 +44,9 @@ There are **no dedicated tools for saving, exporting, importing arbitrary asset 
 
 ### Read-only mode
 
-Only these 9 tools are marked read-only in the source:
+Only these 11 tools are marked read-only in the source:
 
-`get_project_overview`, `get_scene`, `view_scene`, `list_element_types`, `list_blocks`, `get_manuscript`, `test_routes`, `voice_status`, `open_in_editor`.
+`get_project_overview`, `get_scene`, `view_scene`, `list_element_types`, `list_blocks`, `get_manuscript`, `test_routes`, `voice_status`, `ui_presets`, `export_size_report`, `open_in_editor`.
 
 `open_in_editor` can change the visible selection but not story content. **`team_overview` is not marked read-only**, despite being a query, so it is omitted and refused in read-only mode. Do not infer read-only availability from a tool name.
 
@@ -168,6 +168,14 @@ Writing manuscript text alone does not change playable scenes. Already-linked se
 | [`test_routes`](#test_routes) | Yes | — | — |
 | [`voice_status`](#voice_status) | Yes | — | `character`, `missing_only` |
 | [`set_extras`](#set_extras) | No | — | `enabled`, `gallery`, `music`, `replay`, `endings`, `route_map`, `locked`, `cg_asset_ids`, `bgm_asset_ids`, `replay_node_ids` |
+| [`ui_presets`](#ui_presets) | Yes | — | `screen` |
+| [`design_ui`](#design_ui) | No | — | `preset`, `preset_screen`, `theme`, `screen`, `background`, `title_music_asset_id`, `add`, `update`, `remove`, `use_builtin` |
+| [`set_codex`](#set_codex) | No | — | `entries`, `remove`, `underline` |
+| [`set_achievements`](#set_achievements) | No | — | `achievements`, `remove` |
+| [`set_mixer`](#set_mixer) | No | — | `buses`, `remove_buses`, `duck` |
+| [`export_size_report`](#export_size_report) | Yes | — | — |
+| [`set_export_compression`](#set_export_compression) | No | — | `images`, `quality`, `max_size`, `audio`, `bitrate`, `keep_original_asset_ids` |
+| [`set_publishing`](#set_publishing) | No | — | `itch_target`, `itch_channels`, `steam_app_id`, `steam_depots`, `steam_description` |
 | [`set_project_settings`](#set_project_settings) | No | — | `title`, `width`, `height`, `text_speed`, `auto_delay`, `textbox` |
 | [`open_in_editor`](#open_in_editor) | Yes | — | `node_id`, `element_id` |
 
@@ -183,8 +191,12 @@ Writing manuscript text alone does not change playable scenes. Already-linked se
 - `add_keyframes`: `replace: true` clears other keys for that property track. Built-in animation presets also replace affected property keys in their time interval.
 - `add_dialogue_lines`: absent or narrator speaker means narration. A named speaker must exist first; `import_script` can create missing characters.
 - `set_extras`: CG/BGM inputs add tags; replay inputs mark scenes replayable. These are not replacement lists and do not remove existing tags or replay flags.
+- `design_ui`: `preset` without `preset_screen` replaces **every** designed screen and the theme. Editing a screen that is not designed first creates it from the current preset. `screen` names: title, menu, save, load, settings, log, confirm, extras, codex, inventory, achievements; read `ui_presets({screen})` for element ids, types and allowed button actions. Element positions are stage pixels.
+- `set_codex` / `set_achievements`: entries without `id` are added (a `name` is needed); entries with `id` are changed field by field; `remove` deletes. `ending_node_id` must be an Ending node and sets its `achievementId`.
+- `set_mixer`: `effects` replaces a bus's effect chain; volumes are linear 0–2; the four default buses cannot be removed. Use `master` as the bus id for the master bus.
+- `set_export_compression` and `set_publishing` only store settings; compression happens during an export started by the user, and uploads happen in the Publish dialog.
 - `generate_image`: only on explicit image requests. Setting a generated image as a background changes the project; generation also creates an asset file and can incur a provider charge. Undo does not refund charges.
-- No tool here directly implements arbitrary shader editing, character rig authoring, translation-table edits or game export; do not infer unsupported features from the general authoring manual.
+- No tool here directly implements arbitrary shader editing, character rig authoring, translation-table edits, VST3 processing, uploads or game export; do not infer unsupported features from the general authoring manual.
 
 ## Input schema reference
 
@@ -1552,6 +1564,608 @@ Available in read-only mode: **no**.
         "description": "Scene node id"
       },
       "description": "Scenes to mark replayable"
+    }
+  },
+  "required": [],
+  "additionalProperties": false
+}
+```
+
+### ui_presets
+
+System screens (1.6): the screens that can be designed (title, menu, save, load, settings, log, confirm, extras, codex, inventory, achievements), which are designed now, the theme, and the built-in presets.
+
+Available in read-only mode: **yes**.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "screen": {
+      "type": "string",
+      "description": "Also list the elements of this screen"
+    }
+  },
+  "required": [],
+  "additionalProperties": false
+}
+```
+
+### design_ui
+
+System screens (1.6): apply a preset (minimal, classic, scifi, pixel) to all screens or one screen, change the theme (font, colors, corner radius, button colors and size), change a screen's background, and add, change or remove its elements (panel, text, image, button with an action, and the screen's widget: saveSlots, settings, backlog, inventory, extras, codex, achievements). Positions are stage pixels. Text may use {title}. Screens that are not designed use the built-in look in the theme.
+
+Available in read-only mode: **no**.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "preset": {
+      "type": "string",
+      "enum": [
+        "minimal",
+        "classic",
+        "scifi",
+        "pixel"
+      ]
+    },
+    "preset_screen": {
+      "type": "string",
+      "description": "Apply the preset to this screen only (default: all screens)"
+    },
+    "theme": {
+      "type": "object",
+      "properties": {
+        "font": {
+          "type": "string",
+          "description": "CSS font family"
+        },
+        "text": {
+          "type": "string",
+          "description": "Color"
+        },
+        "muted": {
+          "type": "string",
+          "description": "Color"
+        },
+        "accent": {
+          "type": "string",
+          "description": "Color"
+        },
+        "panel": {
+          "type": "string",
+          "description": "Color"
+        },
+        "panelBorder": {
+          "type": "string",
+          "description": "Color"
+        },
+        "radius": {
+          "type": "number",
+          "description": "px"
+        },
+        "overlay": {
+          "type": "string",
+          "description": "Color"
+        },
+        "heading": {
+          "type": "number",
+          "description": "px"
+        },
+        "button": {
+          "type": "object",
+          "properties": {
+            "bg": {
+              "type": "string",
+              "description": "Color"
+            },
+            "text": {
+              "type": "string",
+              "description": "Color"
+            },
+            "border": {
+              "type": "string",
+              "description": "Color"
+            },
+            "hover": {
+              "type": "string",
+              "description": "Color"
+            },
+            "radius": {
+              "type": "number",
+              "description": "px"
+            },
+            "size": {
+              "type": "number",
+              "description": "px"
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "screen": {
+      "type": "string",
+      "description": "The screen to edit (title, menu, save, load, settings, log, confirm, extras, codex, inventory, achievements)"
+    },
+    "background": {
+      "type": "object",
+      "properties": {
+        "color": {
+          "type": "string",
+          "description": "Color"
+        },
+        "asset_id": {
+          "type": "string",
+          "description": "Image asset id (empty: none)"
+        },
+        "dim": {
+          "type": "number",
+          "description": "0–1"
+        },
+        "blur": {
+          "type": "boolean",
+          "description": "Blur the game behind"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "title_music_asset_id": {
+      "type": "string",
+      "description": "Title screen music"
+    },
+    "add": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "Element type"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name"
+          },
+          "x": {
+            "type": "number",
+            "description": "px"
+          },
+          "y": {
+            "type": "number",
+            "description": "px"
+          },
+          "w": {
+            "type": "number",
+            "description": "px"
+          },
+          "h": {
+            "type": "number",
+            "description": "px"
+          },
+          "props": {
+            "type": "object",
+            "description": "Properties (button: label, action, style; text: text, size, color, align …)"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "description": "Elements to add"
+    },
+    "update": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Element id"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name"
+          },
+          "x": {
+            "type": "number",
+            "description": "px"
+          },
+          "y": {
+            "type": "number",
+            "description": "px"
+          },
+          "w": {
+            "type": "number",
+            "description": "px"
+          },
+          "h": {
+            "type": "number",
+            "description": "px"
+          },
+          "hidden": {
+            "type": "boolean",
+            "description": "Hidden"
+          },
+          "props": {
+            "type": "object"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "description": "Elements to change"
+    },
+    "remove": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "description": "Element id"
+      },
+      "description": "Elements to remove"
+    },
+    "use_builtin": {
+      "type": "boolean",
+      "description": "Remove the design of this screen (the built-in screen is used)"
+    }
+  },
+  "required": [],
+  "additionalProperties": false
+}
+```
+
+### set_codex
+
+Codex (1.6): add, change or remove encyclopedia entries players can read in the game. Names and aliases found in dialogue are underlined (click to read) and unlock the entry when said (unlock "mention"); "manual" entries unlock only with the "Unlock codex entry" block (core.unlockCodex); "always" are open from the start.
+
+Available in read-only mode: **no**.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Existing entry id (omit to add)"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name"
+          },
+          "aliases": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "Other name"
+            },
+            "description": "Other names"
+          },
+          "category": {
+            "type": "string",
+            "description": "Category"
+          },
+          "text": {
+            "type": "string",
+            "description": "Text (blank lines make paragraphs)"
+          },
+          "image_asset_id": {
+            "type": "string",
+            "description": "Picture"
+          },
+          "unlock": {
+            "type": "string",
+            "enum": [
+              "mention",
+              "manual",
+              "always"
+            ]
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "description": "Entries to add or change"
+    },
+    "remove": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "description": "Entry id"
+      },
+      "description": "Entries to remove"
+    },
+    "underline": {
+      "type": "boolean",
+      "description": "Underline terms in dialogue"
+    }
+  },
+  "required": [],
+  "additionalProperties": false
+}
+```
+
+### set_achievements
+
+Achievements (1.6): add, change or remove achievements. They unlock with the "Unlock achievement" block (core.unlockAchievement) or when an Ending node with that achievement is reached (ending_node_id). Players see a card and a list; on Steam they unlock by their API name.
+
+Available in read-only mode: **no**.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "achievements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Existing id (omit to add)"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name"
+          },
+          "description": {
+            "type": "string",
+            "description": "Description"
+          },
+          "icon_asset_id": {
+            "type": "string",
+            "description": "Icon"
+          },
+          "hidden": {
+            "type": "boolean",
+            "description": "Hidden until unlocked"
+          },
+          "steam_name": {
+            "type": "string",
+            "description": "Steam API name"
+          },
+          "ending_node_id": {
+            "type": "string",
+            "description": "Unlock when this ending is reached"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "description": "Achievements to add or change"
+    },
+    "remove": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "description": "Achievement id"
+      },
+      "description": "Achievements to remove"
+    }
+  },
+  "required": [],
+  "additionalProperties": false
+}
+```
+
+### set_mixer
+
+Mixer (1.6): bus volumes (linear 0–2, 1 = unchanged), mute, effects per bus or on the master (eq, compressor, reverb, delay, filter, limiter, or module effects), new buses, the player volume slider per bus, and ducking (music lowers while voices play). Returns the mix.
+
+Available in read-only mode: **no**.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "buses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "bgm, sfx, voice, ambient, master, or a new id"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name (new buses)"
+          },
+          "volume": {
+            "type": "number",
+            "description": "0–2"
+          },
+          "muted": {
+            "type": "boolean",
+            "description": "Muted"
+          },
+          "player": {
+            "type": "boolean",
+            "description": "Players get a slider"
+          },
+          "effects": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "description": "Effect type"
+                },
+                "enabled": {
+                  "type": "boolean",
+                  "description": "On"
+                },
+                "params": {
+                  "type": "object"
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            },
+            "description": "Replaces the effect chain"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "description": "Buses to change or add"
+    },
+    "remove_buses": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "description": "Bus id"
+      },
+      "description": "Buses of your own to remove"
+    },
+    "duck": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "On"
+        },
+        "amount": {
+          "type": "number",
+          "description": "dB (negative)"
+        },
+        "release": {
+          "type": "number",
+          "description": "Seconds"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  "required": [],
+  "additionalProperties": false
+}
+```
+
+### export_size_report
+
+Export size (1.6): how big the exported game is by kind, the largest files, unused files, and the compression settings (WebP pictures, Opus audio).
+
+Available in read-only mode: **yes**.
+
+```json
+{
+  "type": "object",
+  "properties": {},
+  "required": [],
+  "additionalProperties": false
+}
+```
+
+### set_export_compression
+
+Export compression (1.6): ship pictures as WebP (quality 0.3–1, optional largest side in px) and audio as Opus (bitrate in bits per second). The project keeps its files; assets tagged "original" are never compressed.
+
+Available in read-only mode: **no**.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "images": {
+      "type": "boolean",
+      "description": "WebP pictures"
+    },
+    "quality": {
+      "type": "number",
+      "description": "0.3–1"
+    },
+    "max_size": {
+      "type": "number",
+      "description": "Largest side, px (0 = keep)"
+    },
+    "audio": {
+      "type": "boolean",
+      "description": "Opus audio"
+    },
+    "bitrate": {
+      "type": "number",
+      "description": "Bits per second, e.g. 96000"
+    },
+    "keep_original_asset_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "description": "Asset id"
+      },
+      "description": "Never compress these"
+    }
+  },
+  "required": [],
+  "additionalProperties": false
+}
+```
+
+### set_publishing
+
+Publishing (1.6): the itch.io page ("user/game") and channel names per platform (web, mac, win), and the Steam app id, depot ids per platform and build description. Uploading itself is done by the user from the Publish dialog.
+
+Available in read-only mode: **no**.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "itch_target": {
+      "type": "string",
+      "description": "user/game"
+    },
+    "itch_channels": {
+      "type": "object",
+      "properties": {
+        "web": {
+          "type": "string",
+          "description": "Channel"
+        },
+        "mac": {
+          "type": "string",
+          "description": "Channel"
+        },
+        "win": {
+          "type": "string",
+          "description": "Channel"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "steam_app_id": {
+      "type": "string",
+      "description": "App id"
+    },
+    "steam_depots": {
+      "type": "object",
+      "properties": {
+        "mac": {
+          "type": "string",
+          "description": "Depot id"
+        },
+        "win": {
+          "type": "string",
+          "description": "Depot id"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "steam_description": {
+      "type": "string",
+      "description": "Build description"
     }
   },
   "required": [],

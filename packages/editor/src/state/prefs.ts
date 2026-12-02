@@ -39,6 +39,11 @@ export interface EditorPrefs {
   manuscript: boolean;
   /** Link hints: the thin bars beside linked paragraphs and the hover cards on nodes and lines. */
   manuscriptHints: boolean;
+  /** External tools (1.6): Plugalyzer runs VST3 plugins offline; butler uploads to itch.io. Empty: found on the PATH. */
+  plugalyzerPath: string;
+  butlerPath: string;
+  /** Extra folders searched for .vst3 plugins. */
+  vst3Folders: string[];
 }
 
 export const DEFAULT_PREFS: EditorPrefs = {
@@ -46,6 +51,7 @@ export const DEFAULT_PREFS: EditorPrefs = {
   canvasBackdrop: 'checker', canvasColor: '#2a2d39', reduceMotion: false,
   autoSave: false, autoSaveSeconds: 60, undoLimit: 300, defaultEase: 'easeInOut', timeDisplay: 'seconds', fps: 30, snap: true,
   timelineWaveforms: true, aiMode: 'edit', manuscript: true, manuscriptHints: true,
+  plugalyzerPath: '', butlerPath: '', vst3Folders: [],
 };
 
 export const THEMES: Record<ThemeName, { bg: string; label: string }> = {

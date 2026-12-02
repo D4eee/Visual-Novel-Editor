@@ -25,6 +25,7 @@ const MAP: Record<string, IconType> = {
   bot: L.LuBot, send: L.LuSend, stopwatch: L.LuTimer, graph: L.LuChartSpline, marker: L.LuMapPin, path: L.LuRoute, parent: L.LuLink2,
   stepForward: L.LuStepForward, stepBack: L.LuStepBack, sparkle: L.LuSparkle, chat: L.LuMessagesSquare, key: L.LuKeyRound, sun: L.LuSun, moon: L.LuMoon,
   boxSelect: L.LuSquareDashedMousePointer, pointer: L.LuMousePointer2, plug: L.LuPlug, textSize: L.LuALargeSmall, brush: L.LuPaintbrush,
+  mixer: L.LuSlidersVertical, uiDesign: L.LuLayoutTemplate, rocket: L.LuRocket, gauge: L.LuGauge, codex: L.LuBookA,
   manuscript: L.LuNotebookPen, routes: L.LuRoute, mic: L.LuMicVocal, gallery: L.LuGalleryVerticalEnd, trophy: L.LuTrophy, map: L.LuMap,
   bold: L.LuBold, italic: L.LuItalic, focus: L.LuFocus, columns: L.LuColumns2, replace: L.LuReplace, fileIn: L.LuFileInput, fileOut: L.LuFileOutput,
   compare: L.LuGitCompare, shrink: L.LuShrink, penLine: L.LuPenLine,

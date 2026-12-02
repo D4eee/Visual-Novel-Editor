@@ -16,7 +16,7 @@
   <a href="https://github.com/D4eee/Visual-Novel-Editor/releases/latest">下载编辑器</a> ·
   <a href="docs/user-guide/README.zh-CN.md">使用指南</a> ·
   <a href="docs/mcp/README.md">MCP / AI 工具指南</a> ·
-  <a href="docs/release-notes/v1.5.0.md#简体中文">更新说明</a> ·
+  <a href="docs/release-notes/v1.6.0.md#简体中文">更新说明</a> ·
   <a href="community/README.zh-CN.md">模组与预设</a> ·
   <a href="docs/modding/getting-started.zh-CN.md">模块开发入门</a>
 </p>
@@ -47,7 +47,10 @@ Visual Novel Editor 是一款独立运行的视觉小说与互动叙事创作工
 | **多语言作品** | 一个项目发布多种语言：对白、选项、角色名和文字的翻译表，AI 批量翻译，CSV 导出导入；玩家在游戏里切换语言。 |
 | **测试** | 路线测试会走遍每条分支，列出到不了的场景、从不出现的选项、停住的地方和走不出去的循环，并给出到达每个结局的最短路线。 |
 | **配音** | 每句台词都有文件名、录音和给配音演员的说明；按文件名批量导入录音，按角色导出台本。角色说话时会对口型，还会自动眨眼。 |
-| **预览与导出** | 从当前场景、章节或完整故事（或标题画面）开始预览，查看变量与执行日志；预览和导出作品共用运行时，导出时仅包含作品使用的素材与运行时模块。导出的游戏自带存档/读档、快速存档、可重播语音的对白回看、自动模式、在未读文字处停下的快进，还可以加入鉴赏模式：CG、音乐、场景回放、结局列表和路线图。 |
+| **系统界面** | 像编辑页面一样设计标题、菜单、存读档、设置、回顾、百科、物品和成就界面，可以从四个预设或自己的预设开始。主题统一改变所有界面；用不了的按钮会自动隐藏。 |
+| **百科与成就** | 游戏内百科：台词中的名词带下划线，出现时自动解锁；成就由积木或结局解锁，有提示卡、成就列表并支持 Steam。 |
+| **混音器** | 总线音量、静音、效果和玩家音量滑块，语音时音乐自动闪避，还可以用 VST3 插件处理音频文件。 |
+| **预览与导出** | 从当前场景、章节或完整故事（或标题画面）开始预览，查看变量与执行日志；预览和导出作品共用运行时，导出时仅包含作品使用的素材与运行时模块，还可以把图片转为 WebP、音频转为 Opus。可以直接推送到 itch.io，或生成 Steam 上传包。导出的游戏自带存档/读档、快速存档、可重播语音的对白回看、自动模式、在未读文字处停下的快进，还可以加入鉴赏模式：CG、音乐、场景回放、结局列表和路线图。 |
 
 项目还支持**自动保存、异常恢复、备份、撤销与重做，以及版本化数据迁移**。编辑过程中的校验会提示断开的剧情路线、缺失素材等问题，帮助你在导出前定位并修复。
 
@@ -88,17 +91,17 @@ codesign --force --deep --sign - "/Applications/Visual Novel Editor.app"
 
 [快速上手教程](docs/user-guide/getting-started.zh-CN.md) 会带你完成一个拥有两条路线的小故事。
 
-## 1.5.0 更新亮点
+## 1.6.0 更新亮点
 
-- **剧本：**先写完整个故事，可以和剧情图并排或铺满工作区（Ctrl/⌘+Shift+M 显示或隐藏，也可以在设置中关闭）。可以从剧本生成场景、关联已有场景，并导入导出 .docx、.md、.txt 和 .fountain。
-- **不打扰的关联提示：**已关联的段落在页边有一条细线（两边文字不同时变成虚线）；指针停在细线、剧情图节点或对白上会出现小卡片，可以选择用剧本覆盖、写回剧本或保留两边。
-- **路线测试：**带着变量走遍每条分支，列出到不了的场景、从不出现的选项、不走的分支、停住的地方和死循环，并给出到达每个结局的最短路线。
-- **鉴赏模式：**CG（标为 CG 的图片）、音乐（BGM）、场景回放、结局列表和路线图，随玩家游玩逐步解锁。
-- **配音管理：**为每句台词分配文件名、按文件名匹配录音、导出台本；角色支持**口型与眨眼**。
-- **AI 助手：**新增剧本、路线测试、配音和鉴赏模式相关工具。
-- 项目格式 10 / 模组 API 1.10。
+- **系统界面：** 像编辑页面一样设计标题、菜单、存读档、设置、回顾、确认框、鉴赏、百科、物品和成就界面。四个预设（极简、古典、科幻、像素）一键设计全部界面；主题可以统一改变所有界面；可以保存自己的预设，并以 `.vneui` 文件分享。
+- **游戏内百科：** 台词中出现的名词带下划线，首次出现即解锁，玩家点击即可查看。
+- **成就：** 由积木或结局解锁，游戏中弹出提示并有成就界面；通过 steamworks.js 同步到 Steam。
+- **混音器：** 总线可调音量、静音、效果（均衡、压缩、混响、回声、滤波、限制及模组效果）和玩家音量滑块；语音播放时音乐自动闪避。可以通过 Plugalyzer 用 **VST3 插件** 处理音频文件。
+- **发布：** 导出体积报告与 WebP / Opus 压缩；用 butler 推送到 itch.io；生成含 SteamPipe 脚本和成就列表的 Steam 上传包。
+- 窄窗口下更简洁的剧情图工具栏、更清爽的配音表格；以上功能均有对应的 AI 工具。
+- 项目格式 11 / 模组 API 1.11。
 
-查看[完整更新说明](docs/release-notes/v1.5.0.md#简体中文)。首页介绍以当前源码为准；更新说明记录对应已发布版本的变化。之前的版本：[1.4.0](docs/release-notes/v1.4.0.md#简体中文)、[1.3.1](docs/release-notes/v1.3.1.md#简体中文)、[1.3.0](docs/release-notes/v1.3.0.md#简体中文)、[1.2.0](docs/release-notes/v1.2.0.md#简体中文)、[1.1.1](docs/release-notes/v1.1.1.md#简体中文)、[1.1.0](docs/release-notes/v1.1.0.md#简体中文)、[1.0.0](docs/release-notes/v1.0.0.md#简体中文)、[0.3.1](docs/release-notes/v0.3.1.md#简体中文)。
+查看[完整更新说明](docs/release-notes/v1.6.0.md#简体中文)。首页介绍以当前源码为准；更新说明记录对应已发布版本的变化。之前的版本：[1.5.0](docs/release-notes/v1.5.0.md#简体中文)、[1.4.0](docs/release-notes/v1.4.0.md#简体中文)、[1.3.1](docs/release-notes/v1.3.1.md#简体中文)、[1.3.0](docs/release-notes/v1.3.0.md#简体中文)、[1.2.0](docs/release-notes/v1.2.0.md#简体中文)、[1.1.1](docs/release-notes/v1.1.1.md#简体中文)、[1.1.0](docs/release-notes/v1.1.0.md#简体中文)、[1.0.0](docs/release-notes/v1.0.0.md#简体中文)、[0.3.1](docs/release-notes/v0.3.1.md#简体中文)。
 
 ## 文档导航
 
@@ -114,6 +117,9 @@ codesign --force --deep --sign - "/Applications/Visual Novel Editor.app"
 | 先写完整个故事 | [剧本](docs/user-guide/manuscript.zh-CN.md) |
 | 检查每条分支 | [路线测试](docs/user-guide/route-tester.zh-CN.md) |
 | 配音、加入 CG 鉴赏 | [配音与鉴赏模式](docs/user-guide/voice-and-extras.zh-CN.md) |
+| 设计标题、菜单和存档界面 | [系统界面、百科与成就](docs/user-guide/system-screens.zh-CN.md) |
+| 调整声音混音 | [混音器与 VST3 处理](docs/user-guide/mixer.zh-CN.md) |
+| 发布到 itch.io 或 Steam | [体积、itch.io 与 Steam](docs/user-guide/publishing.zh-CN.md) |
 | 弯曲和复制元素 | [骨骼与几何节点](docs/user-guide/geometry.zh-CN.md) |
 | 下载模组和预设 | [社区](community/README.zh-CN.md) |
 | 开发扩展模块 | [模块开发入门](docs/modding/getting-started.zh-CN.md) |

@@ -13,7 +13,7 @@ import { call } from '../host';
 import { sceneImage } from '../ai/snapshot';
 import { elementUsage, ensureClip, forEachBlock, sceneOf, updateScene } from '../scene/sceneOps';
 
-export type LibraryKind = 'scene' | 'character';
+export type LibraryKind = 'scene' | 'character' | 'ui';
 export interface LibraryEntry<D = any> { id: string; kind: LibraryKind; name: string; savedAt: string; thumbnail?: string; data: D; assets: { id: string; name: string; kind: string; file: string }[] }
 
 export interface ScenePresetData {
@@ -53,12 +53,12 @@ export function useLibrary(kind: LibraryKind): LibraryEntry[] | null {
 
 /* ---------------------------------------------------------------- helpers */
 
-const assetIdsIn = (value: unknown, project: { assets: Asset[] }): Asset[] => {
+export const assetIdsIn = (value: unknown, project: { assets: Asset[] }): Asset[] => {
   const json = JSON.stringify(value);
   return project.assets.filter((a) => json.includes(`"${a.id}"`));
 };
 
-const rewrite = <T,>(value: T, map: Record<string, string>): T => {
+export const rewrite = <T,>(value: T, map: Record<string, string>): T => {
   const walk = (v: any): any => {
     if (typeof v === 'string') return map[v] ?? v;
     if (Array.isArray(v)) return v.map(walk);
@@ -125,7 +125,7 @@ export async function saveScenePreset(session: ProjectSession, nodeId: string, l
 }
 
 /** Bring an entry's files into the project; returns the asset id map (one history step for new assets). */
-async function bringAssets(session: ProjectSession, kind: LibraryKind, id: string): Promise<{ entry: LibraryEntry; map: Record<string, string> } | null> {
+export async function bringAssets(session: ProjectSession, kind: LibraryKind, id: string): Promise<{ entry: LibraryEntry; map: Record<string, string> } | null> {
   const t = session.i18n.t;
   try {
     const r = await call('library.load', { kind, id, path: session.path, existing: session.project.assets });

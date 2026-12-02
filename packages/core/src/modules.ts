@@ -26,6 +26,8 @@ export interface ModuleManifest {
     effects?: string[];
     /** Geometry nodes (API 1.8). */
     geometry?: string[];
+    /** Mixer effects (API 1.11). */
+    audio?: string[];
     components?: string[];
     properties?: string[];
     interpolators?: string[];

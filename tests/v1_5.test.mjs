@@ -221,7 +221,7 @@ test('extras, unlocks, lip sync; format 10 and export', async () => {
   old.formatVersion = 9;
   delete old.manuscript;
   const loaded = V.loadProject(old);
-  assert.equal(loaded.project.formatVersion, 10);
+  assert.equal(loaded.project.formatVersion, V.PROJECT_FORMAT_VERSION);
   assert.deepEqual(loaded.project.manuscript, { blocks: [] });
   const withText = V.createProject('Ship');
   withText.manuscript.blocks.push({ id: 'b', text: 'secret draft' });

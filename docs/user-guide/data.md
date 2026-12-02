@@ -20,6 +20,10 @@ A character has a name, a color (used for the speaker name), a description and *
 
 **Character studio** (in an open character) adds a skeleton of image parts, motions and expressions, or imports them from Spine — see [Characters](characters.md). The library button (📚) next to **+** adds a character saved in your library; **Save to library** saves one.
 
+## Codex and achievements
+
+The **Codex** and **Achievements** sections (1.6) hold the entries of the in-game encyclopedia and the achievements players unlock: see [System screens, codex and achievements](system-screens.md).
+
 ## Reusable behaviors and compositions
 
 See [Interactions](scripting.md#reusable-behaviors) and [Scenes](scenes.md#reusable-compositions).

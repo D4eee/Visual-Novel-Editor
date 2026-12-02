@@ -5,7 +5,7 @@ import './styles.css';
 import { installTooltips } from './ui/Tooltip';
 import { applyPrefs } from './state/prefs';
 import { call } from './host';
-import { runTool } from './ai/tools';
+import { runTool, mcpTools, TOOL_NAMES } from './ai/tools';
 
 // Used by module mount contexts and a few non-React helpers.
 (globalThis as any).__vneStore = store;
@@ -14,6 +14,8 @@ import { runTool } from './ai/tools';
 (globalThis as any).__vneCall = call;
 // The AI assistant's editor tools on the open project (for automated tests).
 (globalThis as any).__vneRunTool = (name: string, input: any) => (store.session ? runTool(store.session, name, input, 'Test') : Promise.reject(new Error('No project is open')));
+// Their MCP-shaped definitions (for documentation snapshots, see docs/mcp/AI.md).
+(globalThis as any).__vneTools = (readOnly = false) => mcpTools(readOnly).map((t) => ({ ...t, readOnly: TOOL_NAMES.find((x) => x.name === t.name)?.readOnly || false }));
 
 installTooltips();
 applyPrefs();

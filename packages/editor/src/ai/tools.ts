@@ -27,6 +27,9 @@ import { addGeneratedImage, errorText, generateImages, useAsBackground } from '.
 import { parseScript, manuscriptOf, parseBlock, linkState, manuscriptStats, textToBlocks, sections, exploreRoutes, voiceLines, extrasOf, galleryAssets, musicAssets, replayScenes, endingNodes, choiceLayers as choicesOf } from '@vne/core';
 import { generate as msGenerate, pushSection, pullSection, autoLink as msAutoLink } from '../manuscript/msOps';
 import { getPrefs } from '../state/prefs';
+import { UI_PRESETS, UI_SCREEN_KINDS, UI_ACTIONS, uiOf, themeOf, customScreen, elementTypesFor, defaultProps, buildPreset, presetScreen, codexOf, achievementsOf, steamApiName, mixerOf, BUILTIN_FX } from '@vne/core';
+import { runtimeStrings } from '@vne/runtime';
+import { sizeReport, compressOf } from '../export/compress';
 
 /** An MCP tool definition. */
 export interface McpTool { name: string; description: string; inputSchema: Record<string, any>; readOnly?: boolean }
@@ -61,6 +64,10 @@ function nodeOf(p: Project, id: string): StoryNode {
 function sceneNode(p: Project, id: string): StoryNode<SceneData> {
   const n = nodeOf(p, id);
   return hasSceneData(n) ? (n as StoryNode<SceneData>) : fail(`Node "${n.name}" (${n.type}) is not a scene.`);
+}
+function assetOf(p: Project, id: string) {
+  const a = p.assets.find((x) => x.id === id) || p.assets.find((x) => x.name.toLowerCase() === String(id || '').toLowerCase());
+  return a || fail(`No asset "${id}". Use get_project_overview to see asset ids.`);
 }
 function layerOf(scene: SceneData, id: string): Layer {
   const l = scene.layers.find((x) => x.id === id) || scene.layers.find((x) => x.name.toLowerCase() === String(id || '').toLowerCase());
@@ -158,8 +165,11 @@ const TOOLS: (McpTool & { run: Run })[] = [
         characters: p.characters.map((c) => ({ id: c.id, name: c.name, color: c.color })),
         variables: p.variables.map((v) => ({ id: v.id, name: v.name, type: v.type, initial: v.initial })),
         items: (p.items || []).map((i: any) => i.name),
+        codex: codexOf(p).entries.map((e) => ({ id: e.id, name: e.name })),
+        achievements: achievementsOf(p).map((x) => ({ id: x.id, name: x.name })),
+        designed_screens: UI_SCREEN_KINDS.filter((k) => customScreen(p, k)),
         assets: p.assets.slice(0, 80).map((a: any) => ({ id: a.id, name: a.name, kind: a.kind })),
-        open: tab?.kind === 'node' ? tab.nodeId : 'story graph',
+        open: tab?.kind === 'node' ? tab.nodeId : tab?.kind === 'custom' && tab.id === 'ui' ? 'system screens' : 'story graph',
         selectedNodes: session.ui.selection.nodes,
         selectedElements: tab?.kind === 'node' ? session.sceneUI(tab.nodeId).selectedLayers : [],
       };
@@ -806,6 +816,230 @@ const TOOLS: (McpTool & { run: Run })[] = [
       });
       const p = session.project;
       return { extras: extrasOf(p), gallery: galleryAssets(p).length, music: musicAssets(p).length, replay: replayScenes(p).length, endings: endingNodes(p).length };
+    },
+  },
+  {
+    name: 'ui_presets', readOnly: true,
+    description: 'System screens (1.6): the screens that can be designed (title, menu, save, load, settings, log, confirm, extras, codex, inventory, achievements), which are designed now, the theme, and the built-in presets.',
+    inputSchema: S.obj({ screen: S.str('Also list the elements of this screen') }),
+    run: (session, i) => {
+      const p = session.project;
+      const ui = uiOf(p);
+      const s = i.screen ? customScreen(p, i.screen) : null;
+      return {
+        presets: UI_PRESETS.map((x) => x.id), current_preset: ui?.preset || null, theme: themeOf(p),
+        screens: UI_SCREEN_KINDS.map((k) => ({ screen: k, designed: !!customScreen(p, k) })),
+        ...(s ? { elements: s.elements.map((e) => ({ id: e.id, type: e.type, name: e.name, x: e.x, y: e.y, w: e.w, h: e.h, props: e.props, hidden: !!e.hidden })), background: s.background } : {}),
+        element_types: i.screen ? elementTypesFor(i.screen) : undefined,
+        button_actions: UI_ACTIONS,
+      };
+    },
+  },
+  {
+    name: 'design_ui',
+    description: 'System screens (1.6): apply a preset (minimal, classic, scifi, pixel) to all screens or one screen, change the theme (font, colors, corner radius, button colors and size), change a screen\'s background, and add, change or remove its elements (panel, text, image, button with an action, and the screen\'s widget: saveSlots, settings, backlog, inventory, extras, codex, achievements). Positions are stage pixels. Text may use {title}. Screens that are not designed use the built-in look in the theme.',
+    inputSchema: S.obj({
+      preset: { type: 'string', enum: ['minimal', 'classic', 'scifi', 'pixel'] },
+      preset_screen: S.str('Apply the preset to this screen only (default: all screens)'),
+      theme: S.obj({ font: S.str('CSS font family'), text: S.str('Color'), muted: S.str('Color'), accent: S.str('Color'), panel: S.str('Color'), panelBorder: S.str('Color'), radius: S.num('px'), overlay: S.str('Color'), heading: S.num('px'),
+        button: S.obj({ bg: S.str('Color'), text: S.str('Color'), border: S.str('Color'), hover: S.str('Color'), radius: S.num('px'), size: S.num('px') }) }),
+      screen: S.str('The screen to edit (title, menu, save, load, settings, log, confirm, extras, codex, inventory, achievements)'),
+      background: S.obj({ color: S.str('Color'), asset_id: S.str('Image asset id (empty: none)'), dim: S.num('0–1'), blur: S.bool('Blur the game behind') }),
+      title_music_asset_id: S.str('Title screen music'),
+      add: S.arr(S.obj({ type: S.str('Element type'), name: S.str('Name'), x: S.num('px'), y: S.num('px'), w: S.num('px'), h: S.num('px'), props: { type: 'object', description: 'Properties (button: label, action, style; text: text, size, color, align …)' } }), 'Elements to add'),
+      update: S.arr(S.obj({ id: S.str('Element id'), name: S.str('Name'), x: S.num('px'), y: S.num('px'), w: S.num('px'), h: S.num('px'), hidden: S.bool('Hidden'), props: { type: 'object' } }), 'Elements to change'),
+      remove: S.arr(S.str('Element id'), 'Elements to remove'),
+      use_builtin: S.bool('Remove the design of this screen (the built-in screen is used)'),
+    }),
+    run: (session, i, label) => {
+      const rt = (k: string) => { const loc = session.i18n.locale.startsWith('zh') ? 'zh-CN' : 'en'; return runtimeStrings[loc]?.[k] ?? runtimeStrings.en[k] ?? k; };
+      const kinds = UI_SCREEN_KINDS as string[];
+      if (i.preset_screen && !kinds.includes(i.preset_screen)) fail(`Unknown screen ${i.preset_screen}. Screens: ${kinds.join(', ')}`);
+      if (i.screen && !kinds.includes(i.screen)) fail(`Unknown screen ${i.screen}. Screens: ${kinds.join(', ')}`);
+      const out: string[] = [];
+      if (i.preset) {
+        if (!UI_PRESETS.some((x) => x.id === i.preset)) fail(`Unknown preset ${i.preset}`);
+        session.update(label(`screens: ${i.preset}`), (d) => {
+          if (!i.preset_screen) { (d as any).ui = buildPreset(i.preset, d, rt); return; }
+          const ui = uiOf(d) ? (d as any).ui : ((d as any).ui = { preset: i.preset, theme: JSON.parse(JSON.stringify(UI_PRESETS.find((x) => x.id === i.preset)!.theme)), screens: {} });
+          const { width: W, height: H } = d.settings.resolution;
+          ui.screens[i.preset_screen] = presetScreen(i.preset, i.preset_screen, W, H, rt);
+        });
+        out.push(`applied ${i.preset}`);
+      }
+      if (i.theme || i.screen) {
+        session.update(label('screens'), (d) => {
+          const ui = uiOf(d) ? (d as any).ui : ((d as any).ui = buildPreset('minimal', d, rt, []));
+          if (i.theme) { const th = { ...themeOf(d), ...i.theme, button: { ...themeOf(d).button, ...(i.theme.button || {}) } }; ui.theme = th; }
+          if (!i.screen) return;
+          if (i.use_builtin) { delete ui.screens[i.screen]; return; }
+          let s = ui.screens[i.screen];
+          if (!s) { const { width: W, height: H } = d.settings.resolution; s = ui.screens[i.screen] = presetScreen(ui.preset || 'minimal', i.screen, W, H, rt); }
+          if (i.background) {
+            if (typeof i.background.color === 'string') s.background.color = i.background.color;
+            if ('asset_id' in i.background) s.background.assetId = i.background.asset_id ? assetOf(d, i.background.asset_id).id : null;
+            if (typeof i.background.dim === 'number') s.background.dim = i.background.dim;
+            if (typeof i.background.blur === 'boolean') s.background.blur = i.background.blur;
+          }
+          if ('title_music_asset_id' in i) s.musicAssetId = i.title_music_asset_id ? assetOf(d, i.title_music_asset_id).id : null;
+          for (const a of i.add || []) {
+            const types = elementTypesFor(i.screen);
+            if (!types.includes(a.type)) fail(`A ${i.screen} screen can have: ${types.join(', ')}`);
+            const props = { ...defaultProps(a.type), ...(a.props || {}) };
+            if (a.type === 'button' && props.action && !UI_ACTIONS.includes(props.action)) fail(`Unknown action ${props.action}. Actions: ${UI_ACTIONS.join(', ')}`);
+            const e = { id: newId(`uie_${i.screen}`), type: a.type, ...(a.name ? { name: a.name } : {}), x: Math.round(a.x ?? 100), y: Math.round(a.y ?? 100), w: Math.round(a.w ?? 300), h: Math.round(a.h ?? 60), props };
+            s.elements.push(e);
+            out.push(`added ${e.type} ${e.id}`);
+          }
+          for (const u of i.update || []) {
+            const e = s.elements.find((x: any) => x.id === u.id) || fail(`No element ${u.id} on ${i.screen}`);
+            for (const k of ['x', 'y', 'w', 'h'] as const) if (typeof u[k] === 'number') e[k] = Math.round(u[k]);
+            if (typeof u.name === 'string') e.name = u.name || undefined;
+            if (typeof u.hidden === 'boolean') e.hidden = u.hidden || undefined;
+            if (u.props) e.props = { ...e.props, ...u.props };
+          }
+          if (i.remove?.length) s.elements = s.elements.filter((e: any) => !i.remove.includes(e.id));
+        });
+        out.push('updated');
+      }
+      return out.join('; ') || 'nothing to do';
+    },
+  },
+  {
+    name: 'set_codex',
+    description: 'Codex (1.6): add, change or remove encyclopedia entries players can read in the game. Names and aliases found in dialogue are underlined (click to read) and unlock the entry when said (unlock "mention"); "manual" entries unlock only with the "Unlock codex entry" block (core.unlockCodex); "always" are open from the start.',
+    inputSchema: S.obj({
+      entries: S.arr(S.obj({ id: S.str('Existing entry id (omit to add)'), name: S.str('Name'), aliases: S.arr(S.str('Other name'), 'Other names'), category: S.str('Category'), text: S.str('Text (blank lines make paragraphs)'), image_asset_id: S.str('Picture'), unlock: { type: 'string', enum: ['mention', 'manual', 'always'] } }), 'Entries to add or change'),
+      remove: S.arr(S.str('Entry id'), 'Entries to remove'),
+      underline: S.bool('Underline terms in dialogue'),
+    }),
+    run: (session, i, label) => {
+      const ids: string[] = [];
+      session.update(label('codex'), (d) => {
+        const c = codexOf(d);
+        const entries = [...c.entries.map((e) => ({ ...e }))];
+        for (const x of i.entries || []) {
+          let e = x.id ? entries.find((y) => y.id === x.id) : undefined;
+          if (x.id && !e) fail(`No codex entry ${x.id}`);
+          if (!e) { if (!x.name) fail('A new entry needs a name'); e = { id: newId('cdx'), name: x.name, aliases: [], category: '', text: '', unlock: 'mention' }; entries.push(e); }
+          if (x.name) e.name = x.name;
+          if (Array.isArray(x.aliases)) e.aliases = x.aliases.map(String);
+          if (typeof x.category === 'string') e.category = x.category;
+          if (typeof x.text === 'string') e.text = x.text;
+          if ('image_asset_id' in x) e.assetId = x.image_asset_id ? assetOf(d, x.image_asset_id).id : null;
+          if (x.unlock) e.unlock = x.unlock;
+          ids.push(e.id);
+        }
+        (d as any).codex = { underline: typeof i.underline === 'boolean' ? i.underline : c.underline, entries: entries.filter((e) => !(i.remove || []).includes(e.id)) };
+      });
+      return { ids, entries: codexOf(session.project).entries.map((e) => ({ id: e.id, name: e.name, category: e.category, unlock: e.unlock })) };
+    },
+  },
+  {
+    name: 'set_achievements',
+    description: 'Achievements (1.6): add, change or remove achievements. They unlock with the "Unlock achievement" block (core.unlockAchievement) or when an Ending node with that achievement is reached (ending_node_id). Players see a card and a list; on Steam they unlock by their API name.',
+    inputSchema: S.obj({
+      achievements: S.arr(S.obj({ id: S.str('Existing id (omit to add)'), name: S.str('Name'), description: S.str('Description'), icon_asset_id: S.str('Icon'), hidden: S.bool('Hidden until unlocked'), steam_name: S.str('Steam API name'), ending_node_id: S.str('Unlock when this ending is reached') }), 'Achievements to add or change'),
+      remove: S.arr(S.str('Achievement id'), 'Achievements to remove'),
+    }),
+    run: (session, i, label) => {
+      const ids: string[] = [];
+      session.update(label('achievements'), (d) => {
+        const list = achievementsOf(d).map((a) => ({ ...a }));
+        for (const x of i.achievements || []) {
+          let a = x.id ? list.find((y) => y.id === x.id) : undefined;
+          if (x.id && !a) fail(`No achievement ${x.id}`);
+          if (!a) { if (!x.name) fail('A new achievement needs a name'); a = { id: newId('ach'), name: x.name, description: '', hidden: false }; list.push(a); }
+          if (x.name) a.name = x.name;
+          if (typeof x.description === 'string') a.description = x.description;
+          if ('icon_asset_id' in x) a.assetId = x.icon_asset_id ? assetOf(d, x.icon_asset_id).id : null;
+          if (typeof x.hidden === 'boolean') a.hidden = x.hidden;
+          if (typeof x.steam_name === 'string') a.steamName = x.steam_name || undefined;
+          if (x.ending_node_id) { const n = d.nodes[x.ending_node_id]; if (!n || n.type !== 'core.ending') fail(`${x.ending_node_id} is not an Ending node`); (n.data as any).achievementId = a.id; }
+          ids.push(a.id);
+        }
+        d.achievements = list.filter((a) => !(i.remove || []).includes(a.id));
+      });
+      return { ids, achievements: achievementsOf(session.project).map((a) => ({ id: a.id, name: a.name, steam: steamApiName(a), hidden: a.hidden })) };
+    },
+  },
+  {
+    name: 'set_mixer',
+    description: 'Mixer (1.6): bus volumes (linear 0–2, 1 = unchanged), mute, effects per bus or on the master (eq, compressor, reverb, delay, filter, limiter, or module effects), new buses, the player volume slider per bus, and ducking (music lowers while voices play). Returns the mix.',
+    inputSchema: S.obj({
+      buses: S.arr(S.obj({ id: S.str('bgm, sfx, voice, ambient, master, or a new id'), name: S.str('Name (new buses)'), volume: S.num('0–2'), muted: S.bool('Muted'), player: S.bool('Players get a slider'),
+        effects: S.arr(S.obj({ type: S.str('Effect type'), enabled: S.bool('On'), params: { type: 'object' } }), 'Replaces the effect chain') }), 'Buses to change or add'),
+      remove_buses: S.arr(S.str('Bus id'), 'Buses of your own to remove'),
+      duck: S.obj({ enabled: S.bool('On'), amount: S.num('dB (negative)'), release: S.num('Seconds') }),
+    }),
+    run: (session, i, label) => {
+      const known = [...BUILTIN_FX.map((f) => f.type), ...session.engine.audioEffects.list().map((x) => x.id)];
+      session.update(label('mixer'), (d) => {
+        const m = JSON.parse(JSON.stringify(mixerOf(d)));
+        for (const b of i.buses || []) {
+          const target = b.id === 'master' ? m.master : (m.buses.find((x: any) => x.id === b.id) || (() => { const nb = { id: String(b.id).replace(/[^\w-]/g, '_'), name: b.name || b.id, volume: 1, muted: false, effects: [], player: true }; m.buses.push(nb); return nb; })());
+          if (typeof b.volume === 'number') target.volume = Math.max(0, Math.min(2, b.volume));
+          if (typeof b.muted === 'boolean' && b.id !== 'master') target.muted = b.muted;
+          if (typeof b.player === 'boolean' && b.id !== 'master') target.player = b.player;
+          if (b.name && b.id !== 'master') target.name = b.name;
+          if (Array.isArray(b.effects)) target.effects = b.effects.map((f: any) => {
+            if (!known.includes(f.type)) fail(`Unknown effect ${f.type}. Effects: ${known.join(', ')}`);
+            const def = BUILTIN_FX.find((x) => x.type === f.type);
+            return { id: newId('fx'), type: f.type, enabled: f.enabled !== false, params: { ...Object.fromEntries((def?.params || []).map((p) => [p.key, p.options ? p.options[p.default] : p.default])), ...(f.params || {}) } };
+          });
+        }
+        if (i.remove_buses?.length) m.buses = m.buses.filter((b: any) => !i.remove_buses.includes(b.id) || ['bgm', 'sfx', 'voice', 'ambient'].includes(b.id));
+        if (i.duck) m.duck = { ...m.duck, ...i.duck };
+        (d as any).mixer = m;
+      });
+      return mixerOf(session.project);
+    },
+  },
+  {
+    name: 'export_size_report', readOnly: true,
+    description: 'Export size (1.6): how big the exported game is by kind, the largest files, unused files, and the compression settings (WebP pictures, Opus audio).',
+    inputSchema: S.obj({}),
+    run: async (session) => {
+      const r = await sizeReport(session);
+      return {
+        shipped_bytes: r.shipped, unused_bytes: r.unused, by_kind: r.byKind,
+        largest: r.rows.filter((x) => x.used).slice(0, 12).map((x) => ({ id: x.asset.id, name: x.asset.name, kind: x.asset.kind, bytes: x.size, keep_original: (x.asset.tags || []).includes('original') })),
+        unused: r.rows.filter((x) => !x.used).slice(0, 40).map((x) => ({ id: x.asset.id, name: x.asset.name, bytes: x.size })),
+        compression: compressOf(session.project),
+      };
+    },
+  },
+  {
+    name: 'set_export_compression',
+    description: 'Export compression (1.6): ship pictures as WebP (quality 0.3–1, optional largest side in px) and audio as Opus (bitrate in bits per second). The project keeps its files; assets tagged "original" are never compressed.',
+    inputSchema: S.obj({ images: S.bool('WebP pictures'), quality: S.num('0.3–1'), max_size: S.num('Largest side, px (0 = keep)'), audio: S.bool('Opus audio'), bitrate: S.num('Bits per second, e.g. 96000'), keep_original_asset_ids: S.arr(S.str('Asset id'), 'Never compress these') }),
+    run: (session, i, label) => {
+      session.update(label('compression'), (d) => {
+        const pub = ((d.settings as any).publish ||= {});
+        const c = { ...compressOf(d) };
+        if (typeof i.images === 'boolean') c.images = i.images;
+        if (typeof i.quality === 'number') c.quality = Math.max(0.3, Math.min(1, i.quality));
+        if (typeof i.max_size === 'number') c.maxSize = Math.max(0, Math.round(i.max_size));
+        if (typeof i.audio === 'boolean') c.audio = i.audio;
+        if (typeof i.bitrate === 'number') c.bitrate = Math.max(24000, Math.min(256000, Math.round(i.bitrate)));
+        pub.compress = c;
+        for (const id of i.keep_original_asset_ids || []) { const a = assetOf(d, id); if (!a.tags.includes('original')) a.tags.push('original'); }
+      });
+      return compressOf(session.project);
+    },
+  },
+  {
+    name: 'set_publishing',
+    description: 'Publishing (1.6): the itch.io page ("user/game") and channel names per platform (web, mac, win), and the Steam app id, depot ids per platform and build description. Uploading itself is done by the user from the Publish dialog.',
+    inputSchema: S.obj({ itch_target: S.str('user/game'), itch_channels: S.obj({ web: S.str('Channel'), mac: S.str('Channel'), win: S.str('Channel') }), steam_app_id: S.str('App id'), steam_depots: S.obj({ mac: S.str('Depot id'), win: S.str('Depot id') }), steam_description: S.str('Build description') }),
+    run: (session, i, label) => {
+      session.update(label('publishing'), (d) => {
+        const pub = ((d.settings as any).publish ||= {});
+        if (i.itch_target !== undefined || i.itch_channels) pub.itch = { target: i.itch_target ?? pub.itch?.target ?? '', channels: { ...(pub.itch?.channels || {}), ...(i.itch_channels || {}) } };
+        if (i.steam_app_id !== undefined || i.steam_depots || i.steam_description !== undefined) pub.steam = { appId: String(i.steam_app_id ?? pub.steam?.appId ?? ''), depots: { ...(pub.steam?.depots || {}), ...(i.steam_depots || {}) }, ...(i.steam_description !== undefined || pub.steam?.description ? { description: i.steam_description ?? pub.steam?.description } : {}) };
+      });
+      const pub = (session.project.settings as any).publish || {};
+      return { itch: pub.itch || null, steam: pub.steam || null };
     },
   },
   {

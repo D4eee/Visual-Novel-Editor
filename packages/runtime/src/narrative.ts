@@ -1,4 +1,5 @@
-import type { TextboxStyle } from '@vne/core';
+import type { TextboxStyle, CodexEntry } from '@vne/core';
+import { findTerms } from '@vne/core';
 import { parseRich, RichToken } from './text';
 
 export interface LineView {
@@ -32,6 +33,8 @@ export class NarrativeUI {
   readonly choices: HTMLDivElement;
   private typing: { chars: HTMLElement[]; index: number; waits: Map<number, number>; speeds: number[]; acc: number; hold: number; resolve: () => void; finished: boolean } | null = null;
   visible = true;
+  /** Codex terms (1.6): marked in shown lines; a click opens the entry. */
+  terms: { entries: CodexEntry[]; underline: boolean; mention(ids: string[]): void; open(id: string): void } | null = null;
 
   constructor(readonly overlay: HTMLElement) {
     this.box = el('div', 'vne-textbox pos-bottom');
@@ -48,6 +51,14 @@ export class NarrativeUI {
     this.choices = el('div', 'vne-choices');
     this.choices.setAttribute('role', 'menu');
     overlay.append(this.box, this.choices);
+    this.textEl.addEventListener('pointerdown', (e) => {
+      const t = (e.target as HTMLElement).closest?.('.vne-term') as HTMLElement | null;
+      if (!t || !this.terms || !t.classList.contains('on')) return;
+      if (this.isTyping) return;
+      e.stopPropagation();
+      e.preventDefault();
+      this.terms.open(t.dataset.term!);
+    });
     this.setBoxVisible(false);
   }
 
@@ -160,7 +171,24 @@ export class NarrativeUI {
         speeds.push(r.speed || 1);
       }
     }
+    if (this.terms?.entries.length && chars.length) this.markTerms(chars);
     return { chars, waits, speeds };
+  }
+
+  private markTerms(chars: HTMLElement[]): void {
+    const t = this.terms!;
+    const starts: number[] = [];
+    let text = '';
+    for (const c of chars) { starts.push(text.length); text += c.textContent || ''; }
+    const hits = findTerms(text, t.entries);
+    if (!hits.length) return;
+    t.mention([...new Set(hits.map((h) => h.entryId))]);
+    if (!t.underline) return;
+    let i = 0;
+    for (const h of hits) {
+      while (i < chars.length && starts[i] < h.start) i++;
+      for (let j = i; j < chars.length && starts[j] < h.end; j++) { chars[j].classList.add('vne-term'); chars[j].dataset.term = h.entryId; }
+    }
   }
 
   /** Static rendering for the editor (no typewriter). */

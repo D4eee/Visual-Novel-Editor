@@ -1,9 +1,10 @@
-import { projectLanguages, languageName, extrasOf, extrasHaveContent, galleryAssets, musicAssets, replayScenes, endingNodes } from '@vne/core';
-import type { EndingData, StoryNode } from '@vne/core';
+import { projectLanguages, languageName, extrasOf, extrasHaveContent, galleryAssets, musicAssets, replayScenes, endingNodes, customScreen, themeOf, themeVars, uiOf, presetScreen, codexOf, achievementsOf, mixerOf } from '@vne/core';
+import type { EndingData, StoryNode, UIScreenKind, UIScreen, UIAction } from '@vne/core';
+import { renderScreen, type UIRenderCtx, type SettingView } from './uiRender';
 import type { GameRuntime } from './game';
 import { sceneLinks, sceneTitle } from './unlocks';
 
-type Screen = 'save' | 'load' | 'log' | 'settings' | 'menu' | 'confirm' | 'extras';
+type Screen = 'save' | 'load' | 'log' | 'settings' | 'menu' | 'confirm' | 'extras' | 'codex' | 'inventory' | 'achievements';
 export type ExtrasTab = 'gallery' | 'music' | 'replay' | 'endings' | 'map';
 
 /** Title screen, quick menu and system screens (save/load, backlog, settings). */
@@ -21,6 +22,10 @@ export class SystemUI {
     this.quick.className = 'vne-quick';
     this.quick.addEventListener('pointerdown', (e) => e.stopPropagation());
     rt.stage.overlay.append(this.quick);
+    // The project's UI theme restyles the built-in screens too.
+    if (uiOf(rt.project)) for (const [k, v] of Object.entries(themeVars(themeOf(rt.project), ''))) if (v) rt.stage.overlay.style.setProperty(k, v);
+    rt.stage.overlay.style.removeProperty('--ui-font');
+    if (themeOf(rt.project).font && uiOf(rt.project)) rt.stage.overlay.style.setProperty('--ui-font', themeOf(rt.project).font);
     this.refreshQuick();
     rt.i18n.subscribe(() => { this.refreshQuick(); if (this.current) this.open(this.current); if (this.title) this.showTitle(); });
   }
@@ -108,6 +113,12 @@ export class SystemUI {
 
   open(which: Screen, sub?: ExtrasTab): void {
     const rt = this.rt;
+    // Screens designed in the editor (1.6); codex, inventory and achievements always use a designed layout.
+    const designed = which !== 'confirm' ? customScreen(rt.project, which as UIScreenKind) : null;
+    if (designed || which === 'codex' || which === 'inventory' || which === 'achievements') {
+      this.openDesigned(which as UIScreenKind, designed || this.fallbackScreen(which as UIScreenKind), { extrasTab: sub });
+      return;
+    }
     if (which === 'extras') { this.openExtras(sub); this.current = 'extras'; return; }
     if (which === 'save' || which === 'load') {
       const s = this.makeScreen(this.t(which === 'save' ? 'rt.save' : 'rt.load'));
@@ -234,6 +245,9 @@ export class SystemUI {
         this.button(this.t('rt.save'), () => this.open('save')),
         this.button(this.t('rt.load'), () => this.open('load')),
         this.button(this.t('rt.settings'), () => this.open('settings')),
+        ...(this.available('codex') ? [this.button(this.t('rt.codex'), () => this.open('codex'))] : []),
+        ...(this.available('inventory') ? [this.button(this.t('rt.inventory'), () => this.open('inventory'))] : []),
+        ...(this.available('achievements') ? [this.button(this.t('rt.achievements'), () => this.open('achievements'))] : []),
         this.button(this.t('rt.title'), () => this.confirm(this.t('rt.returnTitle'), () => { this.closeAll(); rt.toTitle(); })),
       );
       if (rt.opts.onQuit) col.append(this.button(this.t('rt.quit'), () => rt.opts.onQuit!()));
@@ -248,7 +262,13 @@ export class SystemUI {
 
   private extrasTab: ExtrasTab | null = null;
 
-  private openExtras(sub?: ExtrasTab): void {
+  private restoreTitleMusic(): void {
+    const rt = this.rt;
+    const m = customScreen(rt.project, 'title')?.musicAssetId ?? rt.project.settings.titleScreen.musicAssetId;
+    if (this.title) { if (m) rt.audio.playMusic(m); else rt.audio.stopMusic(); }
+  }
+
+  private openExtras(sub?: ExtrasTab, into?: HTMLElement, reopenInto?: (id?: ExtrasTab) => void): void {
     const rt = this.rt;
     const x = extrasOf(rt.project);
     const u = rt.unlocks;
@@ -261,15 +281,20 @@ export class SystemUI {
     if (x.routeMap) tabs.push({ id: 'map', label: this.t('rt.routeMap'), ids: [], kind: null });
     const tab = tabs.find((t) => t.id === (sub || this.extrasTab)) || tabs[0];
     this.extrasTab = tab?.id || null;
-    const s = this.makeScreen(this.t('rt.extras'));
-    s.classList.add('vne-extras');
-    // Leaving the music room brings back the title music.
-    const close = s.querySelector('.vne-close') as HTMLButtonElement | null;
-    close?.addEventListener('click', () => { const m = rt.project.settings.titleScreen.musicAssetId; if (this.title) { if (m) rt.audio.playMusic(m); else rt.audio.stopMusic(); } });
+    let s: HTMLElement;
+    if (into) s = into;
+    else {
+      s = this.makeScreen(this.t('rt.extras'));
+      s.classList.add('vne-extras');
+      // Leaving the music room brings back the title music.
+      const close = s.querySelector('.vne-close') as HTMLButtonElement | null;
+      close?.addEventListener('click', () => this.restoreTitleMusic());
+    }
+    const reopen = (id?: ExtrasTab) => (into ? reopenInto!(id) : this.openExtras(id));
     const bar = document.createElement('div');
     bar.className = 'vne-tabs';
     for (const t of tabs) {
-      const b = this.button(t.kind ? `${t.label} ${u.count(t.kind, t.ids)}/${t.ids.length}` : t.label, () => this.openExtras(t.id), t.id === tab?.id ? 'on' : '');
+      const b = this.button(t.kind ? `${t.label} ${u.count(t.kind, t.ids)}/${t.ids.length}` : t.label, () => reopen(t.id), t.id === tab?.id ? 'on' : '');
       bar.append(b);
     }
     s.append(bar);
@@ -293,6 +318,7 @@ export class SystemUI {
         img.src = rt.assets.url(a.id) || '';
         img.alt = a.name;
         v.append(img);
+        if (into) { v.style.zIndex = '40'; }
         v.addEventListener('pointerdown', (e) => {
           e.stopPropagation();
           v.remove();
@@ -300,7 +326,7 @@ export class SystemUI {
           if (open.length > 1 && e.clientX > r.left + r.width * 0.7) view((i + 1) % open.length);
           else if (open.length > 1 && e.clientX < r.left + r.width * 0.3) view((i - 1 + open.length) % open.length);
         });
-        s.append(v);
+        (into ? rt.stage.overlay : s).append(v);
       };
       for (const a of list) {
         const unlocked = u.has('cg', a.id);
@@ -326,7 +352,7 @@ export class SystemUI {
         const playing = rt.audio.musicAssetId === a.id;
         const b = this.button(unlocked ? `${playing ? '■' : '▶'}  ${a.name.replace(/\.[a-z0-9]+$/i, '')}` : '???', () => {
           if (rt.audio.musicAssetId === a.id) rt.audio.stopMusic(); else rt.audio.playMusic(a.id);
-          this.openExtras('music');
+          reopen('music');
         }, playing ? 'row on' : 'row');
         b.disabled = !unlocked;
         list.append(b);
@@ -358,7 +384,10 @@ export class SystemUI {
     } else if (tab.id === 'map') {
       body.append(this.routeMap(hide));
     }
+    this.reopenExtras = reopen;
   }
+
+  private reopenExtras: (id?: ExtrasTab) => void = (id) => this.openExtras(id);
 
   private mapChapter: string | null = null;
 
@@ -378,7 +407,7 @@ export class SystemUI {
         // Chapters the player has not entered stay unnamed.
         const known = Object.values(p.nodes).some((n) => n.chapterId === c.id && u.has('nodes', n.id));
         if (!known && hide) continue;
-        bar.append(this.button(known ? c.name : '???', () => { this.mapChapter = c.id; this.openExtras('map'); }, c.id === cid ? 'on' : ''));
+        bar.append(this.button(known ? c.name : '???', () => { this.mapChapter = c.id; this.reopenExtras('map'); }, c.id === cid ? 'on' : ''));
       }
       wrap.append(bar);
     }
@@ -422,6 +451,8 @@ export class SystemUI {
   }
 
   private confirm(message: string, yes: () => void): void {
+    const designed = customScreen(this.rt.project, 'confirm');
+    if (designed) { this.openDesigned('confirm', designed, { message, yes, no: () => this.open('menu') }); return; }
     const s = this.makeScreen('');
     const p = document.createElement('p');
     p.style.fontSize = '24px';
@@ -434,9 +465,190 @@ export class SystemUI {
     this.current = 'confirm';
   }
 
+  /* ----------------------------------------------------------------- */
+  /* Designed screens (1.6)                                             */
+  /* ----------------------------------------------------------------- */
+
+  private fallbackScreen(kind: UIScreenKind): UIScreen {
+    const { width: W, height: H } = this.rt.project.settings.resolution;
+    return presetScreen(uiOf(this.rt.project)?.preset || 'minimal', kind, W, H, (k) => this.t(k));
+  }
+
+  /** Whether a button's action can do something now (buttons that cannot are not shown). */
+  available(a: UIAction): boolean {
+    const rt = this.rt;
+    const game = rt.opts.mode === 'game';
+    const anySave = !!rt.readSave('auto') || !!rt.readSave('quick') || Array.from({ length: 30 }, (_, i) => String(i + 1)).some((s) => rt.readSave(s));
+    switch (a) {
+      case 'continue': return game && !!rt.readSave('auto') && !!this.title;
+      case 'load': return game && (!this.title || anySave);
+      case 'save': case 'quickSave': return game && !this.title && !rt.replaying;
+      case 'quickLoad': return game && !!rt.readSave('quick');
+      case 'quit': return !!rt.opts.onQuit;
+      case 'extras': return extrasHaveContent(rt.project);
+      case 'codex': return codexOf(rt.project).entries.length > 0;
+      case 'inventory': return rt.project.items.length > 0 && !this.title;
+      case 'achievements': return achievementsOf(rt.project).length > 0;
+      case 'menu': return game && !this.title;
+      case 'title': return !this.title;
+      case 'resume': return !this.title;
+      case 'start': return !!this.title || !rt.currentNodeId;
+      default: return true;
+    }
+  }
+
+  private act(a: UIAction, extra: { yes?: () => void; no?: () => void } = {}): void {
+    const rt = this.rt;
+    switch (a) {
+      case 'start': this.closeAll(); this.hideTitle(); rt.newGame(); break;
+      case 'continue': this.closeAll(); this.hideTitle(); rt.loadGame('auto'); break;
+      case 'load': case 'save': case 'settings': case 'log': case 'extras': case 'codex': case 'inventory': case 'achievements': case 'menu': this.open(a); break;
+      case 'title': this.confirm(this.t('rt.returnTitle'), () => { this.closeAll(); rt.toTitle(); }); break;
+      case 'back': case 'resume': this.closeAll(); if (this.title) this.restoreTitleMusic(); break;
+      case 'quit': rt.opts.onQuit?.(); break;
+      case 'quickSave': this.closeAll(); rt.quickSave(); break;
+      case 'quickLoad': this.closeAll(); rt.quickLoad(); break;
+      case 'yes': extra.yes?.(); break;
+      case 'no': if (extra.no) extra.no(); else this.closeAll(); break;
+    }
+  }
+
+  private ctx(kind: UIScreenKind, state: any, extra: { message?: string; yes?: () => void; no?: () => void; extrasTab?: ExtrasTab } = {}): UIRenderCtx {
+    const rt = this.rt;
+    const p = rt.project;
+    const ps = rt.playerSettings;
+    const pct = (v: number) => `${Math.round(v * 100)}%`;
+    const story = projectLanguages(rt.sourceProject);
+    const busName = (id: string) => mixerOf(p).buses.find((b) => b.id === id)?.name || id;
+    return {
+      t: (k, q) => this.t(k, q),
+      theme: themeOf(p),
+      font: p.settings.textbox.fontFamily || 'system-ui, sans-serif',
+      url: (id) => (id ? rt.assets.url(id) : null),
+      tokens: { title: p.settings.title || '', message: extra.message || '' },
+      available: (a) => this.available(a),
+      act: (a) => this.act(a, extra),
+      slots: (mode) => {
+        const n = Array.from({ length: 30 }, (_, i) => String(i + 1));
+        return mode === 'load' ? ['auto', 'quick', ...n] : n;
+      },
+      slot: (slot, mode) => {
+        const d = rt.readSave(slot);
+        const label = slot === 'auto' ? this.t('rt.autosave') : slot === 'quick' ? this.t('rt.quicksave') : this.t('rt.slot', { n: slot });
+        return { slot, label, meta: d ? `${new Date(d.time).toLocaleString()} · ${d.nodeName}` : '', thumb: d?.thumb || null, empty: !d, disabled: mode === 'load' && !d };
+      },
+      pickSlot: (slot, mode) => {
+        if (mode === 'save') { if (rt.saveGame(slot)) { this.toast(this.t('rt.saved')); state.rerender?.(); } }
+        else if (rt.readSave(slot)) { this.closeAll(); this.hideTitle(); rt.loadGame(slot); }
+      },
+      settings: (items) => {
+        const out: SettingView[] = [];
+        for (const k of items) {
+          if (k === 'textSpeed') out.push({ key: k, label: this.t('rt.textSpeed'), kind: 'range', value: ps.textSpeed, min: 0, max: 120, step: 5, format: (v) => (v === 0 ? this.t('rt.instant') : String(v)) });
+          else if (k === 'autoDelay') out.push({ key: k, label: this.t('rt.autoDelay'), kind: 'range', value: ps.autoDelay, min: 0.3, max: 6, step: 0.1, format: (v) => `${v.toFixed(1)}s` });
+          else if (k === 'master' || k === 'bgm' || k === 'sfx' || k === 'voice' || k === 'ambient') out.push({ key: k, label: this.t(`rt.${k}`), kind: 'range', value: ps.volumes[k] ?? 1, min: 0, max: 1, step: 0.05, format: pct });
+          else if (k === 'skipUnread') out.push({ key: k, label: this.t('rt.skipUnread'), kind: 'check', value: !!ps.skipUnread });
+          else if (k === 'autoWaitVoice') out.push({ key: k, label: this.t('rt.autoWaitVoice'), kind: 'check', value: ps.autoWaitVoice !== false });
+          else if (k === 'language') {
+            const opts: [string, string][] = story.length ? story.map((c) => [c, languageName(c)]) : [['en', 'English'], ['zh-CN', '简体中文']];
+            out.push({ key: k, label: this.t('rt.language'), kind: 'select', value: story.length ? ps.storyLocale || story[0] : ps.locale, options: opts });
+          } else if (k === 'fullscreen') { if (p.settings.window.allowFullscreenToggle && document.fullscreenEnabled) out.push({ key: k, label: this.t('rt.fullscreen'), kind: 'check', value: !!document.fullscreenElement }); }
+          else if (mixerOf(p).buses.some((b) => b.id === k)) out.push({ key: k, label: busName(k), kind: 'range', value: ps.volumes[k] ?? 1, min: 0, max: 1, step: 0.05, format: pct });
+        }
+        return out;
+      },
+      setSetting: (k, v) => {
+        if (k === 'textSpeed' || k === 'autoDelay') rt.updateSettings({ [k]: v } as any);
+        else if (k === 'skipUnread' || k === 'autoWaitVoice') rt.updateSettings({ [k]: v } as any);
+        else if (k === 'language') rt.updateSettings(story.length ? { storyLocale: String(v) } : { locale: String(v) });
+        else if (k === 'fullscreen') { if (v) document.documentElement.requestFullscreen().catch(() => {}); else document.exitFullscreen().catch(() => {}); rt.updateSettings({ fullscreen: !!v }); }
+        else rt.updateSettings({ volumes: { ...rt.playerSettings.volumes, [k]: Number(v) } });
+      },
+      backlog: () => rt.backlog.map((e) => ({ name: e.name, text: e.kind === 'choice' ? e.text : stripTags(e.text), choice: e.kind === 'choice', voice: !!e.voice })),
+      replayVoice: (i) => { const e = rt.backlog[i]; if (e?.voice) rt.playVoice(e.voice); },
+      items: () => {
+        const counts = new Map<string, number>();
+        for (const k of rt.items.list()) counts.set(k.toLowerCase(), (counts.get(k.toLowerCase()) || 0) + 1);
+        return p.items.filter((it) => counts.has(it.name.toLowerCase()) || counts.has(it.id.toLowerCase())).map((it) => ({ id: it.id, name: it.name, description: it.description || '', icon: it.assetId ? rt.assets.url(it.assetId) : null, count: counts.get(it.name.toLowerCase()) || counts.get(it.id.toLowerCase()) || 1 }));
+      },
+      achievements: () => achievementsOf(p).map((a) => ({ a, unlocked: rt.unlocks.has('achievements', a.id), icon: a.assetId ? rt.assets.url(a.assetId) : null })),
+      codex: () => codexOf(p).entries.map((e) => ({ e, unlocked: e.unlock === 'always' || rt.unlocks.has('codex', e.id), image: e.assetId ? rt.assets.url(e.assetId) : null })),
+      extras: (container) => this.openExtras(extra.extrasTab, container, (id) => { extra.extrasTab = id; state.rerender?.(); }),
+    };
+  }
+
+  private openDesigned(kind: UIScreenKind, screen: UIScreen, extra: { message?: string; yes?: () => void; no?: () => void; extrasTab?: ExtrasTab } = {}): void {
+    const rt = this.rt;
+    this.closeAll();
+    const state: any = {};
+    const draw = () => {
+      this.screen?.remove();
+      const root = renderScreen(screen, this.ctx(kind, state, extra), state);
+      root.addEventListener('pointerdown', (e) => e.stopPropagation());
+      rt.stage.overlay.append(root);
+      this.screen = root;
+    };
+    state.rerender = draw;
+    draw();
+    this.current = kind as Screen;
+  }
+
+  private closeCodexPop: (() => void) | null = null;
+
+  /** The codex entry popup (clicking a term in dialogue). */
+  showCodexEntry(id: string): void {
+    const rt = this.rt;
+    const e = codexOf(rt.project).entries.find((x) => x.id === id);
+    if (!e) return;
+    rt.unlocks.add('codex', e.id);
+    this.closeCodexPop?.();
+    const pop = document.createElement('div');
+    pop.className = 'vne-codex-pop';
+    if (e.category) { const c = document.createElement('div'); c.className = 'cat'; c.textContent = e.category; pop.append(c); }
+    const h = document.createElement('div'); h.className = 'title'; h.textContent = e.name; pop.append(h);
+    const img = e.assetId ? rt.assets.url(e.assetId) : null;
+    if (img) { const im = document.createElement('img'); im.src = img; im.alt = ''; pop.append(im); }
+    for (const para of e.text.split(/\n{2,}/)) { const p = document.createElement('p'); p.textContent = para; pop.append(p); }
+    // Any click closes it (and does not advance the dialogue).
+    const off = () => { pop.remove(); rt.stage.overlay.removeEventListener('pointerdown', close, true); this.closeCodexPop = null; };
+    const close = (ev: Event) => { ev.stopPropagation(); ev.preventDefault(); off(); };
+    this.closeCodexPop = off;
+    rt.stage.overlay.addEventListener('pointerdown', close, true);
+    rt.stage.overlay.append(pop);
+  }
+
+  /** "Achievement unlocked" card. */
+  achievementToast(name: string, icon: string | null): void {
+    const el = document.createElement('div');
+    el.className = 'vne-ach-toast';
+    const ic = document.createElement('div'); ic.className = 'icon';
+    if (icon) ic.style.backgroundImage = `url("${icon}")`; else ic.textContent = '★';
+    const tx = document.createElement('div');
+    const k = document.createElement('div'); k.className = 'k'; k.textContent = this.t('rt.achievementUnlocked');
+    const n = document.createElement('div'); n.className = 'n'; n.textContent = name;
+    tx.append(k, n);
+    el.append(ic, tx);
+    this.rt.stage.overlay.append(el);
+    setTimeout(() => el.remove(), 3600);
+  }
+
   showTitle(): void {
     const rt = this.rt;
     this.title?.remove();
+    const designed = customScreen(rt.project, 'title');
+    if (designed) {
+      const st: any = {};
+      const root = renderScreen(designed, this.ctx('title', st), st);
+      root.style.zIndex = '15';
+      root.classList.remove('blur');
+      root.addEventListener('pointerdown', (e) => e.stopPropagation());
+      rt.stage.overlay.append(root);
+      this.title = root;
+      const music = designed.musicAssetId;
+      if (music) rt.audio.playMusic(music);
+      this.refreshQuick();
+      return;
+    }
     const t = document.createElement('div');
     t.className = 'vne-title';
     t.addEventListener('pointerdown', (e) => e.stopPropagation());

@@ -49,6 +49,10 @@ export function findReferences(project: Project, ids: Set<string>): Map<string, 
   walk(project.behaviors, 'behaviors', { where: 'behavior' });
   walk(project.extensions, 'extensions', { where: 'extension' });
   walk(project.items || [], 'items', { where: 'item' });
+  // 1.6: system screens, codex pictures, achievement icons.
+  walk((project as any).ui, 'ui', { where: 'settings' });
+  walk((project as any).codex, 'codex', { where: 'settings' });
+  walk((project as any).achievements, 'achievements', { where: 'settings' });
   return out;
 }
 

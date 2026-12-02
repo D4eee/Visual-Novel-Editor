@@ -109,6 +109,16 @@ Hide the manuscript again with the same shortcut, or turn it off in **Settings �
 
 More: [Manuscript](manuscript.md), [Route tester](route-tester.md), [Voice acting and the Extras menu](voice-and-extras.md).
 
+## 10. Give the game its own look (1.6)
+
+1. Click **🎮** in the top bar › **System screens**, and pick a style, for example **Classic**. Every screen — title, menu, save and load, settings, log — is designed at once.
+2. Pick **Title** on the left. Drag the buttons somewhere else, select the game title and make it bigger in the inspector. With nothing selected, change the theme's **Accent** color: the whole game follows.
+3. In **Variables & characters › Codex**, add an entry named after a character, with a few lines of text. In **Achievements**, add one and pick it on an Ending node (**Unlock achievement**).
+4. **▶** plays from the title screen: the character's name is underlined in dialogue (click it), and reaching the ending shows the achievement card.
+5. In **🎮 › Mixer**, turn on **Lower music while voices play**. In **Export › Size and compression**, try **Size report** and **Pictures as WebP**.
+
+More: [System screens, codex and achievements](system-screens.md), [Mixer](mixer.md), [Size, itch.io and Steam](publishing.md).
+
 ## Next steps
 
 - Add animation on the [Timeline](animation.md)

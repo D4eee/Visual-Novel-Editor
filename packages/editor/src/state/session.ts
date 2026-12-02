@@ -60,6 +60,8 @@ export interface SessionUI {
   manuscript?: 'split' | 'full' | null;
   /** A manuscript block to scroll to and highlight (from "Open in manuscript"). */
   manuscriptFocus?: { blockId: string; key: number } | null;
+  /** System UI designer (1.6): the screen being edited and the selected elements. */
+  uiDesign?: { kind: string; sel: string[] };
 }
 
 export interface InstalledModuleInfo {

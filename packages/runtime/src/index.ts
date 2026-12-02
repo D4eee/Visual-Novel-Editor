@@ -48,3 +48,7 @@ export { varNameFn } from './builtins/nodes';
 export { runtimeStrings } from './strings';
 export { Faces, facePortrait, loudness } from './face';
 export { Unlocks, sceneLinks } from './unlocks';
+export { renderScreen, UI_CSS } from './uiRender';
+export type { UIRenderCtx, UIRenderState, SlotView, BacklogView, ItemView, SettingView } from './uiRender';
+export { MixGraph, BUILTIN_EFFECTS, createEffect } from './mixer';
+export { ensureRuntimeStyles } from './styles';

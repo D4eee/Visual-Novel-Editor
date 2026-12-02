@@ -62,3 +62,13 @@
 | Preview | 预览 | Playing the story inside the editor |
 | Export | 导出 | Building the standalone game |
 | Problems list | 问题列表 | Validation errors and warnings |
+| System screens | 系统界面 | The title, menu, save, load, settings, log, confirm, Extras, codex, items and achievements screens; designed in the System screens tab or built in |
+| Theme | 主题 | Font and colors shared by every system screen, built-in ones included |
+| Screen preset | 界面预设 | A whole set of designed screens and a theme; built-in (Minimal, Classic, Sci-fi, Pixel) or saved by you (`.vneui` to share) |
+| Codex | 百科 | The in-game encyclopedia; entries unlock when their name is said, by a block, or from the start |
+| Achievement | 成就 | A goal players unlock with a block or by reaching an ending; can unlock on Steam too |
+| Mixer / bus | 混音器 / 总线 | Volume, mute and effects per sound group (music, effects, voice, ambience, your own) |
+| Ducking | 闪避（Ducking） | Music turns down while a voice plays |
+| VST3 processing | VST3 处理 | Running VST3 plugins over a sound file in the editor (through Plugalyzer) and keeping the result |
+| Compression | 压缩 | Exported games can ship pictures as WebP and audio as Opus; the project keeps its files |
+| butler / SteamPipe | butler / SteamPipe | itch.io's uploader / Steam's upload system |

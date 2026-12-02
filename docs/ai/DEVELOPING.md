@@ -2,7 +2,7 @@
 
 > **中文说明：**本文写给要修改或扩展本程序的 AI（以及开发者）。读完后应能知道代码在哪里、数据怎么流动、加一个新功能要改哪些文件，以及提交前必须跑哪些检查。使用软件制作作品，请看 [USING.md](USING.md)。
 
-This document describes Visual Novel Editor **1.5.0** (project format 10, module API 1.10, collaboration protocol 2). It is written so that an AI coding agent can start changing the program safely within one read: where things live, how data flows, the recipes for common changes, and the checks to run before committing.
+This document describes Visual Novel Editor **1.6.0** (project format 11, module API 1.11, collaboration protocol 2). It is written so that an AI coding agent can start changing the program safely within one read: where things live, how data flows, the recipes for common changes, and the checks to run before committing.
 
 For how to *use* the editor to make a game, read [USING.md](USING.md). Longer background: [architecture](../architecture/README.md), [build and release](../architecture/build-and-release.md), [modding guide](../modding/README.md), [API reference](../api/README.md).
 
@@ -98,7 +98,8 @@ Path aliases: `@vne/core`, `@vne/runtime` (see `tsconfig.json`). Build output go
 | Inspector fields | `editor/src/inspect/PropEditor.tsx` | Renders a `PropDef` by its `type` |
 | Character studio | `editor/src/character/CharacterStudio.tsx` | Skeleton, motions, expressions, import (Spine, image sequences, layered images); opened with `store.openStudio({ characterId, tab })` |
 | Collaboration | `host/src/collab/room.ts`, `host/src/collab/server.ts`, `editor/src/collab/*` | `Room` (shared state, change log, members, presence, long polling), `CollabServer` (HTTP, serves the editor to browsers), `CollabClient` (confirmed state + pending changes, rebase, reconnect), transports, `CollabUI.tsx` (share / join dialogs, members bar, presence on graph and canvas). Protocol: `docs/collab/PROTOCOL.md` |
-| Preset library | `host/src/library.ts`, `editor/src/library/*` | User-folder library of scene and character presets (`library.ts` save/load/merge, `LibraryPanels.tsx` UI) |
+| Preset library | `host/src/library.ts`, `editor/src/library/*` | User-folder library of scene, character and system-screen (`ui`, 1.6) presets (`library.ts` save/load/merge, `LibraryPanels.tsx` UI); `library.export` / `library.importFiles` share one entry as a file |
+| Game systems (1.6) | `editor/src/systems/*`, `editor/src/export/compress.ts`, `host/src/tools.ts`, `host/src/publish.ts` | System screens designer, codex and achievements editors, mixer and VST3 dialog, Publish dialog, the 🎮 menu (`menu.ts`); export compression; Plugalyzer and butler; Steam folder and export cache |
 | AI assistant | `editor/src/ai/*` | `tools.ts` (MCP-style tools), `agent.ts` (loop), `ChatPanel.tsx`, `snapshot.ts` (scene picture) |
 | i18n | `editor/src/i18n/en.ts`, `zh-CN.ts` | Every UI string, both languages |
 | Styles | `editor/src/styles.css` | One stylesheet; CSS variables for theme |
@@ -112,6 +113,7 @@ Path aliases: `@vne/core`, `@vne/runtime` (see `tsconfig.json`). Build output go
 - `characters`, `variables`, `assets`, `compositions`, `effectGraphs`, `behaviors`, `items`.
 - `localization`, `settings` (with `extras`).
 - `team` (1.4) and `manuscript` (1.5): editor-only, removed by `stripForExport`.
+- 1.6: `ui` (theme and designed system screens, `core/src/uiScreens.ts`), `codex` (`core/src/codex.ts`), `mixer` (`core/src/mixer.ts`), `achievements` and `settings.publish` (`core/src/publish.ts`); Ending nodes may have `achievementId`. All four ship in games; `findReferences` walks them so their assets are exported.
 
 **Story graph.**
 - Every node belongs to a chapter. Edges connect `{node, port}` → `{node, port}`.
@@ -285,7 +287,7 @@ Add the kind to the `dialog` union in `editor/src/state/store.ts`, render it in 
 ```bash
 npm install                 # once
 node scripts/build.mjs      # or npm run build → dist/
-node --test tests/*.test.mjs          # all tests (87 in 1.5.0)
+node --test tests/*.test.mjs          # all tests (95 in 1.6.0)
 npx tsc -p tsconfig.offline.json      # type check (no network type packages needed)
 node scripts/check-i18n.mjs           # en/zh string parity
 node scripts/gen-api-docs.mjs         # regenerate docs/api/README.md after SDK changes
@@ -325,6 +327,12 @@ node dist/server.js --port 5199       # browser editor at http://127.0.0.1:5199
 | Manuscript editing, links, hints | `editor/src/manuscript/*`, `core/src/manuscript.ts` (tests in `tests/v1_5.test.mjs`) |
 | A route finding is wrong | `core/src/routes.ts` (`unknownVariables`, `tri`, the node `switch`) |
 | Extras menu, unlocks, replay | `runtime/src/ui.ts` (`openExtras`), `runtime/src/unlocks.ts`, `GameRuntime.replayScene` |
+| Designed system screens in games | `runtime/src/uiRender.ts` (`renderScreen`, widgets, `closeUp` for hidden buttons, `UI_CSS`), `SystemUI.open` / `openDesigned` / `ctx` / `available` / `act` in `runtime/src/ui.ts` |
+| The System screens designer | `editor/src/systems/UIDesigner.tsx` (canvas draws with `renderScreen` and sample data; `UIInspector` replaces the inspector for the `ui` tab), presets in `core/src/uiScreens.ts` (`presetScreen`, `buildPreset`) |
+| Codex terms in dialogue, achievements | `NarrativeUI.terms` / `markTerms` in `runtime/src/narrative.ts`, `GameRuntime.unlockAchievement` / `unlockCodex` / `openScreen`, `SystemUI.showCodexEntry` / `achievementToast`; editors in `editor/src/systems/GameData.tsx` |
+| Mixer in games / editor | `runtime/src/mixer.ts` (`MixGraph`, `BUILTIN_EFFECTS`), `AudioManager.useMixer` / `route` in `runtime/src/assets.ts`; `editor/src/systems/Mixer.tsx` (dialog, audition, `VstDialog`) |
+| VST3, butler, Steam folder | `host/src/tools.ts` (Plugalyzer, butler), `host/src/publish.ts` (`steamPackage`, `ExportCache`); `editor/src/systems/Publish.tsx`; Steam bridge in `desktop/src/player-main.ts` / `player-preload.ts` (`vneSteam`) |
+| Export compression | `editor/src/export/compress.ts` (WebP, Opus via WebCodecs in `systems/audioCodec.ts` with an Ogg writer), `ExportOptions.overrides` in `host/src/exporter.ts` |
 | Character skeletons, motions | `runtime/src/rig.ts` (pose and drawing), `core.character` in `builtins/layers.ts`, `editor/src/character/CharacterStudio.tsx` |
 | Spine import | `core/src/spine.ts` (pure; tested in `tests/v1_2.test.mjs`), `ImportPanel` in `CharacterStudio.tsx` |
 | Collaboration (sync, presence, locks) | `editor/src/collab/client.ts` (`receive`, `lockedBy`), `host/src/collab/room.ts`; two-browser test: share in one page (`session.startSharing`), open `http://127.0.0.1:5280/#code=…` in another |

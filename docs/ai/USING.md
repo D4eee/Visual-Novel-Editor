@@ -2,7 +2,7 @@
 
 > **中文说明：**本文写给要用这个软件制作作品的 AI（也适合人快速上手）。读完后应能独立完成：搭建剧情流程图、编排场景画面、写对白和选项、做动画、加音乐/音效/配音、做交互、翻译和导出。要修改程序本身，请看 [DEVELOPING.md](DEVELOPING.md)。
 
-This document describes Visual Novel Editor **1.5.0**. It tells an AI agent (or a new user) how to make a visual novel with the editor: the story graph, scenes and visuals, dialogue and choices, animation, sound, interactions, translations, testing and export. Each section gives the quickest way first, then the details.
+This document describes Visual Novel Editor **1.6.0**. It tells an AI agent (or a new user) how to make a visual novel with the editor: the story graph, scenes and visuals, dialogue and choices, animation, sound, interactions, translations, testing and export. Each section gives the quickest way first, then the details.
 
 How you can operate the editor:
 
@@ -217,6 +217,8 @@ Draft images: Assets → **Generate images** (needs an image service key in *Set
 
 Players set music, sound and voice volumes in the game's Settings.
 
+**Mixer (1.6)** (🎮 › Mixer): buses (music, sound effects, voice, ambience and your own) with volume, mute, effects (EQ, compressor, reverb, echo, filter, limiter, module effects) and a player slider each; **ducking** lowers music while voices play. Audio elements pick their bus with *Category*. VST3 plugins can be baked into a new sound file (right-click audio › *Process with VST3…*, needs Plugalyzer set in Settings › Tools).
+
 ---
 
 ## 9. Animation
@@ -325,6 +327,9 @@ When [Mika] is clicked
   - Platforms: macOS (Apple silicon / Intel), Windows, and web (a folder for any web host).
   - Only used assets and modules are included.
 - **Extras menu** (Project settings › Extras menu): a title-screen menu with a gallery (images tagged `CG`), music room (audio tagged `BGM`; right-click an asset to tag it), scene replay (scenes with *Replayable in Extras*), endings and a route map. Players unlock entries by seeing, hearing and reaching them.
+- **System screens (1.6)** (🎮 › System screens): pick a preset (Minimal, Classic, Sci-fi, Pixel) to design the title, menu, save, load, settings, log, confirm, Extras, codex, items and achievements screens; move and resize elements; buttons have actions and hide when they cannot be used; a theme restyles every screen including built-in ones; save your own presets and share `.vneui` files.
+- **Codex and achievements (1.6)** (Variables & characters panel): codex entries unlock when their name is said (underlined in dialogue, click to read), by the *Unlock codex entry* block, or from the start. Achievements unlock with the *Unlock achievement* block or on an Ending node, show a card, and reach Steam through steamworks.js.
+- **Publish (1.6)** (🎮 › Publish): export and push to itch.io with butler; make a Steam upload folder (SteamPipe scripts, a folder per platform, achievements.csv). **Export › Size and compression**: a size report, WebP pictures, Opus audio.
 - **Voice** (Ctrl/⌘+K → "Voice manager"): every line with a file name (`c1-s3-012`, fixed with *Assign file names*), its recording and an actor note; *Import recordings* matches audio files by name; *Actor script* exports CSV or text. **Lip sync and blinking:** Character studio › Expressions › Face (rig part images or portrait pairs).
 
 ---
@@ -344,6 +349,10 @@ The assistant (✦ AI, Ctrl/⌘+J; set a Claude or OpenAI-compatible key in *Set
 | `add_element`, `set_element_props`, `delete_elements`, `set_element_parent` | Elements |
 | `get_manuscript`, `write_manuscript` | Read the manuscript (blocks with kind, link and whether it matches the game) and write in it (append, insert after, replace, delete) |
 | `make_scenes_from_manuscript`, `sync_manuscript` | Make linked scenes from all / a section / a chapter; move changes from a scene heading's section to the game or back, or link to existing scenes (`link_all`) |
+| `ui_presets`, `design_ui` | System screens: the screens, presets and theme; apply a preset to all screens or one, change the theme, a screen's background and its elements (add / update / remove, button actions) |
+| `set_codex`, `set_achievements` | Codex entries (unlock: mention / manual / always); achievements, and the Ending nodes that unlock them |
+| `set_mixer` | Bus volumes, mute, effect chains, new buses, player sliders, ducking |
+| `export_size_report`, `set_export_compression`, `set_publishing` | Export size by kind, largest and unused files; WebP / Opus compression; itch.io and Steam settings |
 | `test_routes`, `voice_status`, `set_extras` | Route tester report; lines to record; Extras menu, CG/BGM tags and replayable scenes |
 | `team_overview`, `add_comment`, `set_task` | The team (people, roles, assignments, status, comments); comments on the project, a node, an element or a line; a scene's status and note, or who is assigned to a scene or chapter (names, or `owner`) |
 | `add_text_box` | A ready-made text box (adv, nvl, bubble, thought, shout, caption, chat, note, ribbon, toast, basic) with optional steps: strings or `{ text, speaker, color, effect, speed, image: { asset, side }, event, sound }` |

@@ -165,6 +165,16 @@ export function registerBuiltinBlocks(engine: Engine): void {
     run: (ctx: ScriptContext, a) => { ctx.runtime.audio.playMusic(a.asset, Number(a.volume)); } });
   B({ id: 'core.stopMusic', category: 'sound', shape: 'statement', label: 'block.stopMusic', args: [], run: (ctx: ScriptContext) => { ctx.runtime.audio.stopMusic(); } });
 
+  /* Game systems (1.6) ------------------------------------------------------- */
+  B({ id: 'core.unlockAchievement', category: 'story', shape: 'statement', label: 'block.unlockAchievement', args: [{ id: 'achievement', type: 'achievement' }],
+    run: (ctx: ScriptContext, a) => { if (a.achievement) ctx.runtime.achievements?.unlock(String(a.achievement)); } });
+  B({ id: 'core.unlockCodex', category: 'story', shape: 'statement', label: 'block.unlockCodex', args: [{ id: 'entry', type: 'codex' }],
+    run: (ctx: ScriptContext, a) => { if (a.entry) ctx.runtime.codex?.unlock(String(a.entry)); } });
+  B({ id: 'core.openScreen', category: 'story', shape: 'statement', label: 'block.openScreen', args: [{ id: 'screen', type: 'screen', default: 'menu' }],
+    run: (ctx: ScriptContext, a) => { if (a.screen) ctx.runtime.openScreen?.(a.screen); } });
+  B({ id: 'core.achievementUnlocked', category: 'sensing', shape: 'boolean', label: 'block.achievementUnlocked', args: [{ id: 'achievement', type: 'achievement' }],
+    report: (ctx: ScriptContext, a) => !!a.achievement && !!ctx.runtime.achievements?.has(String(a.achievement)) });
+
   /* Variables ---------------------------------------------------------------- */
   B({ id: 'core.setVar', category: 'variables', shape: 'statement', label: 'block.setVar', args: [{ id: 'variable', type: 'variable' }, { id: 'value', type: 'expr', default: { k: 'lit', v: 0 } }],
     run: (ctx: ScriptContext, a) => { if (a.variable) ctx.vars.set(a.variable, a.value); } });

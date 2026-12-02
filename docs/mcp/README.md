@@ -2,12 +2,12 @@
 
 [项目首页](../../README.zh-CN.md) · [Documentation](../README.md)
 
-让 AI 读取剧情、编排场景、制作动画，并检查故事分支。根据你的使用方式选择下面的指南。
+让 AI 读取剧情、编排场景、制作动画、设计系统界面，并检查故事分支。根据你的使用方式选择下面的指南。
 
 | 给谁看 / Audience | 入口 / Guide | 内容 / Contents |
 | --- | --- | --- |
 | **使用软件的人** | [用户指南 · 中文](HUMAN.md) | 配置模型、开始创作、示例指令、撤销、常见问题 |
-| **操作编辑器的 AI** | [AI agent reference · English](AI.md) | 工作流程、全部 40 个工具、参数、结果、限制与调用示例 |
+| **操作编辑器的 AI** | [AI agent reference · English](AI.md) | 工作流程、全部 48 个工具、参数、结果、限制与调用示例 |
 
 > **当前支持范围 / Current support**
 >
@@ -23,11 +23,11 @@
 
 ## 源码依据 / Source baseline
 
-按 `main` 上 **1.5.0** 源码核对，基准提交 [1103c6e](https://github.com/D4eee/Visual-Novel-Editor/commit/1103c6e4bfb811cddaa9ac063db79f5dea820f58)。安装包中的功能可能随版本不同。
+按 **1.6.0** 源码核对（[v1.6.0](https://github.com/D4eee/Visual-Novel-Editor/tree/v1.6.0)）。安装包中的功能可能随版本不同。
 
 | Source | Responsibility |
 | --- | --- |
-| [Editor tools](../../packages/editor/src/ai/tools.ts) | 40 个工具的定义、参数与执行 |
+| [Editor tools](../../packages/editor/src/ai/tools.ts) | 48 个工具的定义、参数与执行 |
 | [Agent loop](../../packages/editor/src/ai/agent.ts) | 上下文、模型循环、只读模式、撤销 |
 | [Model service](../../packages/host/src/ai.ts) | Anthropic / OpenAI-compatible 请求转换 |
 | [Browser host](../../packages/host/src/server.ts) | 编辑器 HTTP 服务；不是 MCP transport |
