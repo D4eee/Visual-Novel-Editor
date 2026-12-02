@@ -14,8 +14,9 @@ import {
   createProject, createSceneData, createLayer, I18n, ensureGlobalNode, validateProject, serializeProject, loadProject,
   sceneLines, choiceLayers, lineText, gameBlockText, resolveLink, type MsBlock, type SceneData,
   type Project, type StoryNode, type Layer, type AnimationClip, type Track, type Block, type ScriptStack, type Choice, type Expr, type DialogueLine, type EffectGraph,
+  buildPreset, defaultMixer, type EndingData,
 } from '@vne/core';
-import { createEngine, ModuleHost } from '@vne/runtime';
+import { createEngine, ModuleHost, runtimeStrings } from '@vne/runtime';
 import { EFFECT_PRESETS } from '../../../../packages/editor/src/effects/presets';
 
 const OUT = process.argv[2];
@@ -449,6 +450,23 @@ p.settings.extras = { enabled: true, gallery: true, music: true, replay: true, e
   while (blocks.length && !blocks[blocks.length - 1].text) blocks.pop();
   p.manuscript = { blocks };
 }
+
+/* ---------------------------------------------------------------- 1.6: codex, achievements, sci-fi system screens, ducking */
+p.codex = { underline: true, entries: [
+  { id: 'cdx_mika', name: 'Mika', aliases: [], category: 'People', text: 'The engineer who built most of Seven, and the first voice Seven ever heard.\n\nShe talks to machines as if they could answer. Sometimes they do.', unlock: 'mention' },
+  { id: 'cdx_seven', name: 'Seven', aliases: ['Unit 7'], category: 'People', text: 'Unit 7 of a line of companion androids. Curious, careful, and still learning what a feeling is.', unlock: 'mention' },
+  { id: 'cdx_calibration', name: 'Calibration', aliases: ['calibrate'], category: 'Terms', text: "A test of how well an android reads people. Seven's empathy score decides how it goes.", unlock: 'mention' },
+  { id: 'cdx_sleep', name: 'Sleep mode', aliases: [], category: 'Terms', text: 'When a calibration fails, the unit powers down and waits to be tried again.', unlock: 'mention' },
+] };
+p.achievements = [
+  { id: 'ach_human', name: 'Like Human', description: 'Reach the ending “Like Human”.', hidden: false, steamName: 'ENDING_HUMAN' },
+  { id: 'ach_machine', name: 'Just a Machine', description: 'Reach the ending “Just a Machine”.', hidden: false, steamName: 'ENDING_MACHINE' },
+  { id: 'ach_shutdown', name: 'Sweet Dreams', description: 'Let Seven go back to sleep.', hidden: true, steamName: 'ENDING_SHUTDOWN' },
+];
+for (const [node, ach] of [['nod_end_human', 'ach_human'], ['nod_end_machine', 'ach_machine'], ['nod_end_shutdown', 'ach_shutdown']]) (p.nodes[node].data as EndingData).achievementId = ach;
+p.ui = buildPreset('scifi', p, (k) => runtimeStrings.en[k] || k);
+for (const [k, s] of Object.entries(p.ui.screens)) s!.elements.forEach((e, i) => { e.id = `uie_${k}_${String(i + 1).padStart(2, '0')}`; });
+p.mixer = { ...defaultMixer(), duck: { enabled: true, amount: -8, release: 0.6 } };
 
 /* ---------------------------------------------------------------- validate with modules loaded */
 const i18n = new I18n('en');

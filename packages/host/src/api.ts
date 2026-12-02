@@ -14,6 +14,8 @@ import { exportGame, ExportOptions } from './exporter';
 import { EffectPresetStore } from './effectPresets';
 import { ElementPresetStore } from './elementPresets';
 import { LibraryStore } from './library';
+import { scanVst3, vstParameters, vstProcess, butlerVersion, butlerPush } from './tools';
+import { steamPackage, ExportCache, assetSizes } from './publish';
 import { Room } from './collab/room';
 import { CollabServer } from './collab/server';
 import { AiService, AiSecrets } from './ai';
@@ -57,6 +59,7 @@ export function createHost(cfg: HostConfig) {
   const effectPresets = new EffectPresetStore(path.join(cfg.userDataDir, 'effect-presets'));
   const elementPresets = new ElementPresetStore(path.join(cfg.userDataDir, 'element-presets'));
   const library = new LibraryStore(path.join(cfg.userDataDir, 'library'));
+  const exportCache = new ExportCache(path.join(cfg.userDataDir, 'export-cache'));
   const ai = new AiService(path.join(cfg.userDataDir, 'ai.json'), cfg.secrets);
   const images = new ImageService(path.join(cfg.userDataDir, 'images.json'), cfg.secrets);
   const templates = new TemplateStore(path.join(cfg.userDataDir, 'runtime-templates'), cfg.templateDirs || []);
@@ -207,6 +210,8 @@ export function createHost(cfg: HostConfig) {
     async 'library.load'({ kind, id, path: p, existing }) { return library.load(String(kind), String(id), p, existing || []); },
     async 'library.rename'({ kind, id, name }) { return library.rename(String(kind), String(id), String(name)); },
     async 'library.delete'({ kind, id }) { await library.remove(String(kind), String(id)); return true; },
+    async 'library.export'({ kind, id, dir }) { return library.exportFile(String(kind), String(id), String(dir)); },
+    async 'library.importFiles'({ kind, paths }) { return library.importFiles(String(kind), (paths || []).map(String)); },
     async 'ai.config'() { return ai.getPublic(); },
     async 'ai.configure'({ patch }) { return ai.update(patch); },
     async 'ai.chat'(args) { return ai.chat({ requestId: args?.requestId, system: args?.system, messages: args?.messages || [], tools: args?.tools || [], maxTokens: args?.maxTokens }); },
@@ -275,6 +280,16 @@ export function createHost(cfg: HostConfig) {
     async 'fs.readBase64'({ path: p }) { return (await fsp.readFile(String(p))).toString('base64'); },
 
     async 'export.templates'() { return templates.status(); },
+    async 'export.cacheHas'({ key, ext }) { return exportCache.has(String(key), String(ext)); },
+    async 'export.cacheWrite'({ key, ext, base64 }) { return exportCache.write(String(key), String(ext), String(base64)); },
+    async 'export.cacheClear'() { await exportCache.clear(); return true; },
+    async 'assets.sizes'({ path: p, assets }) { return assetSizes(String(p), (assets || []).map((a: any) => ({ id: String(a.id), path: String(a.path) }))); },
+    async 'publish.steamPackage'({ outDir, json, outputs }) { const { project } = loadProject(json); return steamPackage(String(outDir), project, outputs || []); },
+    async 'publish.butlerVersion'({ tool }) { return butlerVersion(String(tool || 'butler')); },
+    async 'publish.butlerPush'({ tool, pushes, version }) { return butlerPush({ tool: String(tool || 'butler'), pushes: (pushes || []).map((x: any) => ({ dir: String(x.dir), target: String(x.target) })), version: version ? String(version) : undefined }); },
+    async 'vst.scan'({ extra }) { return scanVst3((extra || []).map(String)); },
+    async 'vst.params'({ tool, plugin }) { return vstParameters(String(tool || 'plugalyzer'), String(plugin)); },
+    async 'vst.process'({ tool, path: p, wavBase64, name, chain, existing, sampleRate }) { return vstProcess({ tool: String(tool || 'plugalyzer'), projectDir: String(p), wavBase64: String(wavBase64), name: String(name || 'processed'), chain: chain || [], existing: existing || [], sampleRate: sampleRate ? Number(sampleRate) : undefined }); },
     async 'export.run'({ path: p, json, options }) {
       const logs: string[] = [];
       const { project } = loadProject(json);

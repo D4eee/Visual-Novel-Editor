@@ -215,7 +215,7 @@ export function Section({ title, children, defaultOpen = true, actions, id, tip 
     try { const v = localStorage.getItem(key); return v === null ? defaultOpen : v === '1'; } catch { return defaultOpen; }
   });
   return (
-    <section className={cx('section', open && 'open')}>
+    <section className={cx('section', open && 'open')} data-section={id}>
       <header className="section-head">
         <button type="button" className="section-toggle" title={tip} onClick={() => { setOpen(!open); if (key) try { localStorage.setItem(key, open ? '0' : '1'); } catch { /* ignore */ } }} aria-expanded={open}>
           <Icon name={open ? 'chevronDown' : 'chevronRight'} size={14} />

@@ -82,6 +82,11 @@ export const migrations: { from: number; describe: string; run(p: any): void }[]
     describe: 'Format 10: the manuscript (Project.manuscript), Extras menu settings, lip sync and blinking, voice file names. Nothing to convert.',
     run() { /* new optional fields only; fillDefaults adds an empty manuscript */ },
   },
+  {
+    from: 10,
+    describe: 'Format 11: system screens (ui), codex, mixer, achievements and publishing settings. Nothing to convert.',
+    run() { /* new optional fields only */ },
+  },
 ];
 
 export class ProjectFormatError extends Error {

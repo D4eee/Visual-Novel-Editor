@@ -17,10 +17,13 @@ Find the right guide for creating a story, extending the editor, or working on t
 | [Working together](user-guide/collaboration.md) | Share a project, roles and assignments, task board, comments, change log |
 | [Manuscript](user-guide/manuscript.md) | Write the whole story first and link it to scenes |
 | [Route tester](user-guide/route-tester.md) | Play every branch and find what players can never reach |
+| [System screens, codex and achievements](user-guide/system-screens.md) | Design the title, menu, save and settings screens from presets; an in-game encyclopedia; achievements |
+| [Mixer and VST3 processing](user-guide/mixer.md) | Buses, effects, ducking; bake VST3 plugins into sound files |
+| [Size, itch.io and Steam](user-guide/publishing.md) | Smaller exports, pushing to itch.io, a Steam upload folder |
 | [Voice acting and the Extras menu](user-guide/voice-and-extras.md) | Recordings and actor scripts, lip sync, and the title screen's Extras menu |
 | [Exporting](user-guide/export.md) | Web and desktop game builds, runtime requirements, and signing |
 
-Chinese translations are available for [Getting started](user-guide/getting-started.zh-CN.md), [Game systems](user-guide/game-module.zh-CN.md), [Working together](user-guide/collaboration.zh-CN.md), [Bones and geometry nodes](user-guide/geometry.zh-CN.md), [Manuscript](user-guide/manuscript.zh-CN.md), [Route tester](user-guide/route-tester.zh-CN.md) and [Voice acting and the Extras menu](user-guide/voice-and-extras.zh-CN.md). The [Chinese guide index](user-guide/README.zh-CN.md) clearly labels guides that are currently available only in English.
+Chinese translations are available for [Getting started](user-guide/getting-started.zh-CN.md), [Game systems](user-guide/game-module.zh-CN.md), [Working together](user-guide/collaboration.zh-CN.md), [Bones and geometry nodes](user-guide/geometry.zh-CN.md), [Manuscript](user-guide/manuscript.zh-CN.md), [Route tester](user-guide/route-tester.zh-CN.md), [Voice acting and the Extras menu](user-guide/voice-and-extras.zh-CN.md), [System screens](user-guide/system-screens.zh-CN.md), [Mixer](user-guide/mixer.zh-CN.md) and [Publishing](user-guide/publishing.zh-CN.md). The [Chinese guide index](user-guide/README.zh-CN.md) clearly labels guides that are currently available only in English.
 
 ## Extend the editor
 
@@ -31,6 +34,10 @@ Chinese translations are available for [Getting started](user-guide/getting-star
 | [API reference](api/README.md) | SDK types and extension interfaces |
 | [Collaboration protocol](collab/PROTOCOL.md) | How rooms work over HTTP: for tunnel, virtual-LAN and proxy tools |
 | [Community mods and presets](../community/README.md) | Download mods and effect presets, or share your own |
+
+## MCP / AI editor tools
+
+[Open the guide hub](mcp/README.md) for the [human guide / 中文](mcp/HUMAN.md) and [AI agent reference](mcp/AI.md), including all 40 tool schemas. These are built-in assistant tools; the current editor does not expose a standalone MCP server.
 
 ## For AI agents
 

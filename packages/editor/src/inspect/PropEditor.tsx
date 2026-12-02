@@ -1,6 +1,6 @@
 import { ReactNode } from 'react';
 import type { PropDef, Project, SceneData } from '@vne/core';
-import { sceneChoices } from '@vne/core';
+import { sceneChoices, mixerOf } from '@vne/core';
 import { ExprInput } from '../script/ExprInput';
 import { NumberInput, TextInput, ColorInput, Select, Toggle, Field, Section, IconButton, cx } from '../ui/controls';
 import { AssetPicker } from './AssetPicker';
@@ -89,7 +89,11 @@ export function PropField({ def, value, onChange, ctx, label }: { def: PropDef; 
       control = <TextInput multiline rows={3} value={String(value ?? '')} onChange={(v) => onChange(v)} />;
       break;
     case 'select':
-      control = <Select value={value ?? def.default} options={(def.options || []).map((o) => ({ value: o.value, label: t(o.label) }))} onChange={(v) => onChange(v)} />;
+      control = <Select value={value ?? def.default} options={[
+        ...(def.options || []).map((o) => ({ value: o.value, label: t(o.label) })),
+        // Audio: buses added in the mixer (1.6).
+        ...(def.label === 'prop.audioCategory' ? mixerOf(ctx.project).buses.filter((b) => !(def.options || []).some((o) => o.value === b.id)).map((b) => ({ value: b.id, label: b.name })) : []),
+      ]} onChange={(v) => onChange(v)} />;
       break;
     case 'asset':
       control = <AssetPicker project={ctx.project} kind={def.assetKind} value={value || null} onChange={(v) => onChange(v)} assetUrl={ctx.assetUrl} t={t} />;

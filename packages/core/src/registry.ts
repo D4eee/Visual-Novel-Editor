@@ -232,7 +232,7 @@ export interface BlockArgDef {
   translatable?: boolean;
   type: 'number' | 'string' | 'boolean' | 'layer' | 'animation' | 'variable' | 'asset' | 'choice' | 'line'
     | 'key' | 'select' | 'expr' | 'port' | 'node' | 'character' | 'portrait' | 'behavior' | 'prop' | 'ease' | 'message'
-    | 'item' | 'param' | 'motion' | 'expression';
+    | 'item' | 'param' | 'motion' | 'expression' | 'codex' | 'achievement' | 'screen';
   default?: any;
   options?: { value: string | number; label: string }[];
   assetKind?: 'image' | 'audio' | 'video';
@@ -331,6 +331,14 @@ export interface GeoPortDef {
   inlineOnly?: boolean;
 }
 
+/** An audio effect for the mixer (API 1.11): Web Audio nodes built from its parameters. */
+export interface AudioEffectDef extends Registrable {
+  label: string;
+  params: { key: string; label: string; min: number; max: number; step: number; default: number; unit?: string; options?: string[] }[];
+  /** Runtime: build the nodes. `set` is called when parameters change. */
+  create?(ctx: any, params: Record<string, number | string>): { input: any; output: any; set(params: Record<string, number | string>): void; dispose?(): void };
+}
+
 export interface GeoNodeDef extends Registrable {
   label: string;
   category: 'input' | 'output' | 'instance' | 'transform' | 'deform' | 'value' | 'math' | 'vector' | 'bone' | 'drive' | 'module';
@@ -393,6 +401,7 @@ export class Engine {
   readonly blocks = new Registry<BlockDef>('blocks');
   readonly effectNodes = new Registry<EffectNodeDef>('effectNodes');
   readonly geoNodes = new Registry<GeoNodeDef>('geoNodes');
+  readonly audioEffects = new Registry<AudioEffectDef>('audioEffects');
   readonly transitions = new Registry<TransitionDef>('transitions');
   readonly components = new Registry<ComponentDef>('components');
   readonly systems = new Registry<SystemDef>('systems');
@@ -400,7 +409,7 @@ export class Engine {
 
   all(): Registry<any>[] {
     return [this.portTypes, this.nodeTypes, this.layerTypes, this.properties, this.interpolators, this.blocks,
-      this.effectNodes, this.geoNodes, this.transitions, this.components, this.systems, this.functions];
+      this.effectNodes, this.geoNodes, this.audioEffects, this.transitions, this.components, this.systems, this.functions];
   }
 
   unregisterOwner(owner: string): void {

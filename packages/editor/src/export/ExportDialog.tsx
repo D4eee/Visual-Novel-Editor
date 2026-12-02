@@ -9,7 +9,8 @@ import { Icon } from '../ui/Icon';
 import { AssetPicker } from '../inspect/AssetPicker';
 import { IssueList } from '../problems/Problems';
 import { makeMountContext } from '../modules/editorApi';
-import { serializeProject } from '@vne/core';
+import { runExport } from './runExport';
+import { SizeSection } from './SizeSection';
 
 const TARGETS = [
   { id: 'mac-arm64', icon: 'apple', label: 'export.macArm' },
@@ -18,25 +19,6 @@ const TARGETS = [
   { id: 'web', icon: 'web', label: 'export.web' },
 ];
 const RES = [[1280, 720], [1920, 1080], [1600, 900], [1024, 768], [1080, 1920], [800, 600]];
-
-async function renderIcons(url: string): Promise<Record<number, string>> {
-  const img = new Image();
-  img.crossOrigin = 'anonymous';
-  img.src = url;
-  await img.decode();
-  const out: Record<number, string> = {};
-  for (const s of [16, 24, 32, 48, 64, 128, 256, 512, 1024]) {
-    const c = document.createElement('canvas');
-    c.width = c.height = s;
-    const ctx = c.getContext('2d')!;
-    const k = Math.max(s / img.naturalWidth, s / img.naturalHeight);
-    const w = img.naturalWidth * k, h = img.naturalHeight * k;
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(img, (s - w) / 2, (s - h) / 2, w, h);
-    out[s] = c.toDataURL('image/png').split(',')[1];
-  }
-  return out;
-}
 
 export function ExportDialog({ session, onClose }: { session: ProjectSession; onClose: () => void }) {
   useSession(session);
@@ -70,11 +52,8 @@ export function ExportDialog({ session, onClose }: { session: ProjectSession; on
     try {
       localStorage.setItem(`vne.export.targets.${session.project.id}`, JSON.stringify([...targets]));
       localStorage.setItem(`vne.export.dir.${session.project.id}`, outDir);
-      let icons: Record<number, string> | undefined;
-      const iconAsset = session.project.assets.find((a) => a.id === s.iconAssetId);
-      if (iconAsset) { try { icons = await renderIcons(session.assetUrl(iconAsset)); } catch (err: any) { setLogs((l) => [...l, `${t('export.iconFailed')}: ${err?.message || err}`]); } }
-      const r = await call('export.run', { path: session.path, json: serializeProject(session.project), options: { outputDir: outDir, targets: [...targets], icons, zipWindows: true } });
-      setLogs((l) => [...l, ...r.logs, t('export.done')]);
+      const r = await runExport(session, [...targets], outDir, (line) => setLogs((l) => [...l, line]));
+      setLogs((l) => [...l, t('export.done')]);
       setResult(r);
       store.toast(t('export.success'), 'success');
     } catch (err: any) {
@@ -150,6 +129,7 @@ export function ExportDialog({ session, onClose }: { session: ProjectSession; on
               </div>
             </Field>
           </Section>
+          <SizeSection session={session} />
           <Section id="export.modules" title={t('export.modules', { n: modulesUsed.length })}>
             {!modulesUsed.length && <div className="muted small">{t('export.noModules')}</div>}
             {modulesUsed.map(({ id, rec }) => (

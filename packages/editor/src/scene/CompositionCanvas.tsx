@@ -4,7 +4,7 @@ import { BoneOverlay } from '../geometry/BoneOverlay';
 import { RemotePresence } from '../collab/CollabUI';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Layer, LayerInstance, SceneData, Engine, Project } from '@vne/core';
-import { sceneLines, GLOBAL_NODE_ID, ensureGlobalNode, ensureInventoryVar, newId } from '@vne/core';
+import { sceneLines, GLOBAL_NODE_ID, ensureGlobalNode, ensureInventoryVar, newId, codexOf } from '@vne/core';
 import { Stage, NarrativeUI, createEditView, drawScene, hitTest, regionPoints, worldMatrix, layerCorners, layerSize, CanvasPool, ShaderRunner, invert, apply, VarStore, portraitAsset, interpolateVarsCompat, layerMatrix, parentSpace, sampleTrack, clipEnd, normalizeTrack } from '@vne/runtime';
 import type { ProjectSession } from '../state/session';
 import { useSession, useT, store } from '../state/store';
@@ -124,13 +124,16 @@ export function CompositionCanvas({ session, nodeId }: { session: ProjectSession
     const n = narrRef.current;
     if (!n) return;
     n.applyStyle(project.settings.textbox);
+    // Codex terms are underlined here as in the game (1.6).
+    const cx0 = codexOf(project);
+    n.terms = cx0.entries.length && cx0.underline ? { entries: cx0.entries, underline: true, mention: () => {}, open: () => {} } : null;
     const line = lines.find((l) => l.id === ui.selectedLine) || lines[0];
     if (!ui.showTextbox || scene.hideTextbox) { n.renderStatic(null, null, false); return; }
     if (!line) { n.renderStatic(null, null, false); return; }
     const ch = project.characters.find((c) => c.id === line.speakerId);
     const pa = ch ? portraitAsset(project, ch.id, line.portraitId || null) : null;
     n.renderStatic({ name: line.speakerName || ch?.name || '', nameColor: ch?.color, portraitUrl: pa ? session.assets.url(pa) : null, text: interpolateVarsCompat(line.text, project, varsRef.current!) }, null, true);
-  }, [lines, ui.selectedLine, ui.showTextbox, scene.hideTextbox, project.settings.textbox, project.characters]);
+  }, [lines, ui.selectedLine, ui.showTextbox, scene.hideTextbox, project.settings.textbox, project.characters, project.codex]);
 
   /* --------------------------------------------------------------- */
   /* View: pan / zoom                                                 */

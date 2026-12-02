@@ -1,7 +1,7 @@
 {
   "format": "vne.project",
-  "formatVersion": 10,
-  "engineVersion": "1.5.0",
+  "formatVersion": 11,
+  "engineVersion": "1.6.0",
   "id": "prj_like_human",
   "name": "Like Human",
   "created": "2026-11-19T00:00:00.000Z",
@@ -1418,7 +1418,8 @@
         "label": "Sleep Mode",
         "behavior": "title",
         "message": "Seven went back to sleep. Try being a little more… human.",
-        "unlockVarId": "var_end_shutdown"
+        "unlockVarId": "var_end_shutdown",
+        "achievementId": "ach_shutdown"
       },
       "modules": []
     },
@@ -3005,7 +3006,8 @@
         "label": "Like Human",
         "behavior": "title",
         "message": "Thank you for playing.",
-        "unlockVarId": "var_end_human"
+        "unlockVarId": "var_end_human",
+        "achievementId": "ach_human"
       },
       "modules": []
     },
@@ -3020,7 +3022,8 @@
         "label": "Just a Machine",
         "behavior": "title",
         "message": "Some things take more than one try.",
-        "unlockVarId": "var_end_machine"
+        "unlockVarId": "var_end_machine",
+        "achievementId": "ach_machine"
       },
       "modules": []
     },
@@ -4132,6 +4135,1158 @@
     }
   ],
   "inventoryVarId": "var_inventory",
+  "ui": {
+    "preset": "scifi",
+    "theme": {
+      "font": "\"Orbitron\", \"Rajdhani\", \"Segoe UI\", system-ui, sans-serif",
+      "text": "#d8fbff",
+      "muted": "rgba(160,230,240,0.6)",
+      "accent": "#38e1ff",
+      "panel": "rgba(4,20,32,0.82)",
+      "panelBorder": "rgba(56,225,255,0.6)",
+      "radius": 0,
+      "button": {
+        "bg": "rgba(0,40,60,0.55)",
+        "text": "#d8fbff",
+        "border": "rgba(56,225,255,0.75)",
+        "hover": "rgba(56,225,255,0.25)",
+        "radius": 0,
+        "size": 21
+      },
+      "overlay": "rgba(0,8,16,0.9)",
+      "heading": 38
+    },
+    "screens": {
+      "title": {
+        "kind": "title",
+        "background": {
+          "color": "rgba(2,10,18,1)",
+          "assetId": "ast_bg_title",
+          "dim": 0.25
+        },
+        "musicAssetId": "ast_bgm_lab",
+        "elements": [
+          {
+            "id": "uie_title_01",
+            "type": "text",
+            "x": 128,
+            "y": 115,
+            "w": 1024,
+            "h": 144,
+            "props": {
+              "text": "{title}",
+              "size": 72,
+              "color": "",
+              "align": "center",
+              "weight": "bold",
+              "font": "",
+              "shadow": true
+            }
+          },
+          {
+            "id": "uie_title_02",
+            "type": "button",
+            "x": 487,
+            "y": 317,
+            "w": 307,
+            "h": 39,
+            "props": {
+              "label": "Start",
+              "action": "start",
+              "style": "theme",
+              "size": 0,
+              "align": "center",
+              "color": "",
+              "bg": ""
+            },
+            "name": "Start"
+          },
+          {
+            "id": "uie_title_03",
+            "type": "button",
+            "x": 487,
+            "y": 363,
+            "w": 307,
+            "h": 39,
+            "props": {
+              "label": "Continue",
+              "action": "continue",
+              "style": "theme",
+              "size": 0,
+              "align": "center",
+              "color": "",
+              "bg": ""
+            },
+            "name": "Continue"
+          },
+          {
+            "id": "uie_title_04",
+            "type": "button",
+            "x": 487,
+            "y": 409,
+            "w": 307,
+            "h": 39,
+            "props": {
+              "label": "Load",
+              "action": "load",
+              "style": "theme",
+              "size": 0,
+              "align": "center",
+              "color": "",
+              "bg": ""
+            },
+            "name": "Load"
+          },
+          {
+            "id": "uie_title_05",
+            "type": "button",
+            "x": 487,
+            "y": 455,
+            "w": 307,
+            "h": 39,
+            "props": {
+              "label": "Extras",
+              "action": "extras",
+              "style": "theme",
+              "size": 0,
+              "align": "center",
+              "color": "",
+              "bg": ""
+            },
+            "name": "Extras"
+          },
+          {
+            "id": "uie_title_06",
+            "type": "button",
+            "x": 487,
+            "y": 500,
+            "w": 307,
+            "h": 39,
+            "props": {
+              "label": "Codex",
+              "action": "codex",
+              "style": "theme",
+              "size": 0,
+              "align": "center",
+              "color": "",
+              "bg": ""
+            },
+            "name": "Codex"
+          },
+          {
+            "id": "uie_title_07",
+            "type": "button",
+            "x": 487,
+            "y": 546,
+            "w": 307,
+            "h": 39,
+            "props": {
+              "label": "Achievements",
+              "action": "achievements",
+              "style": "theme",
+              "size": 0,
+              "align": "center",
+              "color": "",
+              "bg": ""
+            },
+            "name": "Achievements"
+          },
+          {
+            "id": "uie_title_08",
+            "type": "button",
+            "x": 487,
+            "y": 592,
+            "w": 307,
+            "h": 39,
+            "props": {
+              "label": "Settings",
+              "action": "settings",
+              "style": "theme",
+              "size": 0,
+              "align": "center",
+              "color": "",
+              "bg": ""
+            },
+            "name": "Settings"
+          },
+          {
+            "id": "uie_title_09",
+            "type": "button",
+            "x": 487,
+            "y": 638,
+            "w": 307,
+            "h": 39,
+            "props": {
+              "label": "Quit",
+              "action": "quit",
+              "style": "theme",
+              "size": 0,
+              "align": "center",
+              "color": "",
+              "bg": ""
+            },
+            "name": "Quit"
+          }
+        ]
+      },
+      "menu": {
+        "kind": "menu",
+        "background": {
+          "color": "rgba(2,10,18,0.9)",
+          "assetId": null,
+          "dim": 0,
+          "blur": true
+        },
+        "elements": [
+          {
+            "id": "uie_menu_01",
+            "type": "panel",
+            "x": 435,
+            "y": 85,
+            "w": 409,
+            "h": 549,
+            "props": {
+              "color": "rgba(4,20,32,0.82)",
+              "border": "rgba(56,225,255,0.6)",
+              "borderWidth": 1,
+              "radius": 0,
+              "assetId": null,
+              "fit": "cover",
+              "opacity": 1
+            }
+          },
+          {
+            "id": "uie_menu_02",
+            "type": "text",
+            "x": 435,
+            "y": 103,
+            "w": 409,
+            "h": 53,
+            "props": {
+              "text": "Menu",
+              "size": 30,
+              "color": "",
+              "align": "center",
+              "weight": "bold",
+              "font": "",
+              "shadow": true
+            }
+          },
+          {
+            "id": "uie_menu_03",
+            "type": "button",
+            "x": 487,
+            "y": 172,
+            "w": 307,
+            "h": 50,
+            "props": {
+              "label": "Resume",
+              "action": "resume",
+              "style": "theme",
+              "size": 0,
+              "align": "center",
+              "color": "",
+              "bg": ""
+            },
+            "name": "Resume"
+          },
+          {
+            "id": "uie_menu_04",
+            "type": "button",
+            "x": 487,
+            "y": 234,
+            "w": 307,
+            "h": 50,
+            "props": {
+              "label": "Save",
+              "action": "save",
+              "style": "theme",
+              "size": 0,
+              "align": "center",
+              "color": "",
+              "bg": ""
+            },
+            "name": "Save"
+          },
+          {
+            "id": "uie_menu_05",
+            "type": "button",
+            "x": 487,
+            "y": 296,
+            "w": 307,
+            "h": 50,
+            "props": {
+              "label": "Load",
+              "action": "load",
+              "style": "theme",
+              "size": 0,
+              "align": "center",
+              "color": "",
+              "bg": ""
+            },
+            "name": "Load"
+          },
+          {
+            "id": "uie_menu_06",
+            "type": "button",
+            "x": 487,
+            "y": 358,
+            "w": 307,
+            "h": 50,
+            "props": {
+              "label": "Settings",
+              "action": "settings",
+              "style": "theme",
+              "size": 0,
+              "align": "center",
+              "color": "",
+              "bg": ""
+            },
+            "name": "Settings"
+          },
+          {
+            "id": "uie_menu_07",
+            "type": "button",
+            "x": 487,
+            "y": 420,
+            "w": 307,
+            "h": 50,
+            "props": {
+              "label": "Log",
+              "action": "log",
+              "style": "theme",
+              "size": 0,
+              "align": "center",
+              "color": "",
+              "bg": ""
+            },
+            "name": "Log"
+          },
+          {
+            "id": "uie_menu_08",
+            "type": "button",
+            "x": 487,
+            "y": 482,
+            "w": 307,
+            "h": 50,
+            "props": {
+              "label": "Title",
+              "action": "title",
+              "style": "theme",
+              "size": 0,
+              "align": "center",
+              "color": "",
+              "bg": ""
+            },
+            "name": "Title"
+          },
+          {
+            "id": "uie_menu_09",
+            "type": "button",
+            "x": 487,
+            "y": 544,
+            "w": 307,
+            "h": 50,
+            "props": {
+              "label": "Quit",
+              "action": "quit",
+              "style": "theme",
+              "size": 0,
+              "align": "center",
+              "color": "",
+              "bg": ""
+            },
+            "name": "Quit"
+          }
+        ]
+      },
+      "save": {
+        "kind": "save",
+        "background": {
+          "color": "rgba(2,10,18,0.9)",
+          "assetId": null,
+          "dim": 0,
+          "blur": true
+        },
+        "elements": [
+          {
+            "id": "uie_save_01",
+            "type": "text",
+            "x": 256,
+            "y": 43,
+            "w": 768,
+            "h": 61,
+            "props": {
+              "text": "Save",
+              "size": 38,
+              "color": "",
+              "align": "center",
+              "weight": "bold",
+              "font": "",
+              "shadow": false
+            }
+          },
+          {
+            "id": "uie_save_02",
+            "type": "button",
+            "x": 1075,
+            "y": 43,
+            "w": 154,
+            "h": 40,
+            "props": {
+              "label": "Close",
+              "action": "back",
+              "style": "theme",
+              "size": 17,
+              "align": "center",
+              "color": "",
+              "bg": ""
+            }
+          },
+          {
+            "id": "uie_save_03",
+            "type": "panel",
+            "x": 77,
+            "y": 144,
+            "w": 1126,
+            "h": 518,
+            "props": {
+              "color": "rgba(4,20,32,0.82)",
+              "border": "rgba(56,225,255,0.6)",
+              "borderWidth": 1,
+              "radius": 0,
+              "assetId": null,
+              "fit": "cover",
+              "opacity": 1
+            }
+          },
+          {
+            "id": "uie_save_04",
+            "type": "saveSlots",
+            "x": 102,
+            "y": 166,
+            "w": 1075,
+            "h": 475,
+            "props": {
+              "columns": 3,
+              "rows": 3,
+              "pages": 3,
+              "thumbs": true,
+              "size": 15
+            }
+          }
+        ]
+      },
+      "load": {
+        "kind": "load",
+        "background": {
+          "color": "rgba(2,10,18,0.9)",
+          "assetId": null,
+          "dim": 0,
+          "blur": true
+        },
+        "elements": [
+          {
+            "id": "uie_load_01",
+            "type": "text",
+            "x": 256,
+            "y": 43,
+            "w": 768,
+            "h": 61,
+            "props": {
+              "text": "Load",
+              "size": 38,
+              "color": "",
+              "align": "center",
+              "weight": "bold",
+              "font": "",
+              "shadow": false
+            }
+          },
+          {
+            "id": "uie_load_02",
+            "type": "button",
+            "x": 1075,
+            "y": 43,
+            "w": 154,
+            "h": 40,
+            "props": {
+              "label": "Close",
+              "action": "back",
+              "style": "theme",
+              "size": 17,
+              "align": "center",
+              "color": "",
+              "bg": ""
+            }
+          },
+          {
+            "id": "uie_load_03",
+            "type": "panel",
+            "x": 77,
+            "y": 144,
+            "w": 1126,
+            "h": 518,
+            "props": {
+              "color": "rgba(4,20,32,0.82)",
+              "border": "rgba(56,225,255,0.6)",
+              "borderWidth": 1,
+              "radius": 0,
+              "assetId": null,
+              "fit": "cover",
+              "opacity": 1
+            }
+          },
+          {
+            "id": "uie_load_04",
+            "type": "saveSlots",
+            "x": 102,
+            "y": 166,
+            "w": 1075,
+            "h": 475,
+            "props": {
+              "columns": 3,
+              "rows": 3,
+              "pages": 3,
+              "thumbs": true,
+              "size": 15
+            }
+          }
+        ]
+      },
+      "settings": {
+        "kind": "settings",
+        "background": {
+          "color": "rgba(2,10,18,0.9)",
+          "assetId": null,
+          "dim": 0,
+          "blur": true
+        },
+        "elements": [
+          {
+            "id": "uie_settings_01",
+            "type": "text",
+            "x": 256,
+            "y": 43,
+            "w": 768,
+            "h": 61,
+            "props": {
+              "text": "Settings",
+              "size": 38,
+              "color": "",
+              "align": "center",
+              "weight": "bold",
+              "font": "",
+              "shadow": false
+            }
+          },
+          {
+            "id": "uie_settings_02",
+            "type": "button",
+            "x": 1075,
+            "y": 43,
+            "w": 154,
+            "h": 40,
+            "props": {
+              "label": "Close",
+              "action": "back",
+              "style": "theme",
+              "size": 17,
+              "align": "center",
+              "color": "",
+              "bg": ""
+            }
+          },
+          {
+            "id": "uie_settings_03",
+            "type": "panel",
+            "x": 230,
+            "y": 144,
+            "w": 819,
+            "h": 518,
+            "props": {
+              "color": "rgba(4,20,32,0.82)",
+              "border": "rgba(56,225,255,0.6)",
+              "borderWidth": 1,
+              "radius": 0,
+              "assetId": null,
+              "fit": "cover",
+              "opacity": 1
+            }
+          },
+          {
+            "id": "uie_settings_04",
+            "type": "settings",
+            "x": 269,
+            "y": 173,
+            "w": 742,
+            "h": 461,
+            "props": {
+              "items": [
+                "textSpeed",
+                "autoDelay",
+                "master",
+                "bgm",
+                "sfx",
+                "voice",
+                "ambient",
+                "skipUnread",
+                "autoWaitVoice",
+                "language",
+                "fullscreen"
+              ],
+              "size": 19,
+              "labelWidth": 240,
+              "columns": 1
+            }
+          }
+        ]
+      },
+      "log": {
+        "kind": "log",
+        "background": {
+          "color": "rgba(2,10,18,0.9)",
+          "assetId": null,
+          "dim": 0,
+          "blur": true
+        },
+        "elements": [
+          {
+            "id": "uie_log_01",
+            "type": "text",
+            "x": 256,
+            "y": 43,
+            "w": 768,
+            "h": 61,
+            "props": {
+              "text": "Log",
+              "size": 38,
+              "color": "",
+              "align": "center",
+              "weight": "bold",
+              "font": "",
+              "shadow": false
+            }
+          },
+          {
+            "id": "uie_log_02",
+            "type": "button",
+            "x": 1075,
+            "y": 43,
+            "w": 154,
+            "h": 40,
+            "props": {
+              "label": "Close",
+              "action": "back",
+              "style": "theme",
+              "size": 17,
+              "align": "center",
+              "color": "",
+              "bg": ""
+            }
+          },
+          {
+            "id": "uie_log_03",
+            "type": "panel",
+            "x": 154,
+            "y": 144,
+            "w": 973,
+            "h": 518,
+            "props": {
+              "color": "rgba(4,20,32,0.82)",
+              "border": "rgba(56,225,255,0.6)",
+              "borderWidth": 1,
+              "radius": 0,
+              "assetId": null,
+              "fit": "cover",
+              "opacity": 1
+            }
+          },
+          {
+            "id": "uie_log_04",
+            "type": "backlog",
+            "x": 192,
+            "y": 166,
+            "w": 896,
+            "h": 475,
+            "props": {
+              "size": 19,
+              "nameColor": "#38e1ff"
+            }
+          }
+        ]
+      },
+      "confirm": {
+        "kind": "confirm",
+        "background": {
+          "color": "rgba(0,0,0,0.55)",
+          "assetId": null,
+          "dim": 0,
+          "blur": true
+        },
+        "elements": [
+          {
+            "id": "uie_confirm_01",
+            "type": "panel",
+            "x": 346,
+            "y": 252,
+            "w": 589,
+            "h": 216,
+            "props": {
+              "color": "rgba(4,20,32,0.82)",
+              "border": "rgba(56,225,255,0.6)",
+              "borderWidth": 1,
+              "radius": 0,
+              "assetId": null,
+              "fit": "cover",
+              "opacity": 1
+            }
+          },
+          {
+            "id": "uie_confirm_02",
+            "type": "text",
+            "x": 371,
+            "y": 284,
+            "w": 538,
+            "h": 76,
+            "props": {
+              "text": "{message}",
+              "size": 23,
+              "color": "",
+              "align": "center",
+              "weight": "normal",
+              "font": "",
+              "shadow": false
+            }
+          },
+          {
+            "id": "uie_confirm_03",
+            "type": "button",
+            "x": 446,
+            "y": 382,
+            "w": 184,
+            "h": 50,
+            "props": {
+              "label": "Yes",
+              "action": "yes",
+              "style": "theme",
+              "size": 0,
+              "align": "center",
+              "color": "",
+              "bg": ""
+            },
+            "name": "Yes"
+          },
+          {
+            "id": "uie_confirm_04",
+            "type": "button",
+            "x": 650,
+            "y": 382,
+            "w": 184,
+            "h": 50,
+            "props": {
+              "label": "No",
+              "action": "no",
+              "style": "theme",
+              "size": 0,
+              "align": "center",
+              "color": "",
+              "bg": ""
+            },
+            "name": "No"
+          }
+        ]
+      },
+      "extras": {
+        "kind": "extras",
+        "background": {
+          "color": "rgba(2,10,18,0.9)",
+          "assetId": null,
+          "dim": 0,
+          "blur": true
+        },
+        "elements": [
+          {
+            "id": "uie_extras_01",
+            "type": "text",
+            "x": 256,
+            "y": 43,
+            "w": 768,
+            "h": 61,
+            "props": {
+              "text": "Extras",
+              "size": 38,
+              "color": "",
+              "align": "center",
+              "weight": "bold",
+              "font": "",
+              "shadow": false
+            }
+          },
+          {
+            "id": "uie_extras_02",
+            "type": "button",
+            "x": 1075,
+            "y": 43,
+            "w": 154,
+            "h": 40,
+            "props": {
+              "label": "Close",
+              "action": "back",
+              "style": "theme",
+              "size": 17,
+              "align": "center",
+              "color": "",
+              "bg": ""
+            }
+          },
+          {
+            "id": "uie_extras_03",
+            "type": "extras",
+            "x": 77,
+            "y": 130,
+            "w": 1126,
+            "h": 533,
+            "props": {
+              "size": 17
+            }
+          }
+        ]
+      },
+      "codex": {
+        "kind": "codex",
+        "background": {
+          "color": "rgba(2,10,18,0.9)",
+          "assetId": null,
+          "dim": 0,
+          "blur": true
+        },
+        "elements": [
+          {
+            "id": "uie_codex_01",
+            "type": "text",
+            "x": 256,
+            "y": 43,
+            "w": 768,
+            "h": 61,
+            "props": {
+              "text": "Codex",
+              "size": 38,
+              "color": "",
+              "align": "center",
+              "weight": "bold",
+              "font": "",
+              "shadow": false
+            }
+          },
+          {
+            "id": "uie_codex_02",
+            "type": "button",
+            "x": 1075,
+            "y": 43,
+            "w": 154,
+            "h": 40,
+            "props": {
+              "label": "Close",
+              "action": "back",
+              "style": "theme",
+              "size": 17,
+              "align": "center",
+              "color": "",
+              "bg": ""
+            }
+          },
+          {
+            "id": "uie_codex_03",
+            "type": "panel",
+            "x": 77,
+            "y": 144,
+            "w": 1126,
+            "h": 518,
+            "props": {
+              "color": "rgba(4,20,32,0.82)",
+              "border": "rgba(56,225,255,0.6)",
+              "borderWidth": 1,
+              "radius": 0,
+              "assetId": null,
+              "fit": "cover",
+              "opacity": 1
+            }
+          },
+          {
+            "id": "uie_codex_04",
+            "type": "codex",
+            "x": 102,
+            "y": 166,
+            "w": 1075,
+            "h": 475,
+            "props": {
+              "size": 18,
+              "listWidth": 307
+            }
+          }
+        ]
+      },
+      "inventory": {
+        "kind": "inventory",
+        "background": {
+          "color": "rgba(2,10,18,0.9)",
+          "assetId": null,
+          "dim": 0,
+          "blur": true
+        },
+        "elements": [
+          {
+            "id": "uie_inventory_01",
+            "type": "text",
+            "x": 256,
+            "y": 43,
+            "w": 768,
+            "h": 61,
+            "props": {
+              "text": "Items",
+              "size": 38,
+              "color": "",
+              "align": "center",
+              "weight": "bold",
+              "font": "",
+              "shadow": false
+            }
+          },
+          {
+            "id": "uie_inventory_02",
+            "type": "button",
+            "x": 1075,
+            "y": 43,
+            "w": 154,
+            "h": 40,
+            "props": {
+              "label": "Close",
+              "action": "back",
+              "style": "theme",
+              "size": 17,
+              "align": "center",
+              "color": "",
+              "bg": ""
+            }
+          },
+          {
+            "id": "uie_inventory_03",
+            "type": "panel",
+            "x": 128,
+            "y": 144,
+            "w": 1024,
+            "h": 518,
+            "props": {
+              "color": "rgba(4,20,32,0.82)",
+              "border": "rgba(56,225,255,0.6)",
+              "borderWidth": 1,
+              "radius": 0,
+              "assetId": null,
+              "fit": "cover",
+              "opacity": 1
+            }
+          },
+          {
+            "id": "uie_inventory_04",
+            "type": "inventory",
+            "x": 166,
+            "y": 173,
+            "w": 947,
+            "h": 461,
+            "props": {
+              "columns": 6,
+              "slot": 94,
+              "size": 18
+            }
+          }
+        ]
+      },
+      "achievements": {
+        "kind": "achievements",
+        "background": {
+          "color": "rgba(2,10,18,0.9)",
+          "assetId": null,
+          "dim": 0,
+          "blur": true
+        },
+        "elements": [
+          {
+            "id": "uie_achievements_01",
+            "type": "text",
+            "x": 256,
+            "y": 43,
+            "w": 768,
+            "h": 61,
+            "props": {
+              "text": "Achievements",
+              "size": 38,
+              "color": "",
+              "align": "center",
+              "weight": "bold",
+              "font": "",
+              "shadow": false
+            }
+          },
+          {
+            "id": "uie_achievements_02",
+            "type": "button",
+            "x": 1075,
+            "y": 43,
+            "w": 154,
+            "h": 40,
+            "props": {
+              "label": "Close",
+              "action": "back",
+              "style": "theme",
+              "size": 17,
+              "align": "center",
+              "color": "",
+              "bg": ""
+            }
+          },
+          {
+            "id": "uie_achievements_03",
+            "type": "panel",
+            "x": 128,
+            "y": 144,
+            "w": 1024,
+            "h": 518,
+            "props": {
+              "color": "rgba(4,20,32,0.82)",
+              "border": "rgba(56,225,255,0.6)",
+              "borderWidth": 1,
+              "radius": 0,
+              "assetId": null,
+              "fit": "cover",
+              "opacity": 1
+            }
+          },
+          {
+            "id": "uie_achievements_04",
+            "type": "achievements",
+            "x": 166,
+            "y": 173,
+            "w": 947,
+            "h": 461,
+            "props": {
+              "columns": 2,
+              "size": 17
+            }
+          }
+        ]
+      }
+    }
+  },
+  "codex": {
+    "underline": true,
+    "entries": [
+      {
+        "id": "cdx_mika",
+        "name": "Mika",
+        "aliases": [],
+        "category": "People",
+        "text": "The engineer who built most of Seven, and the first voice Seven ever heard.\n\nShe talks to machines as if they could answer. Sometimes they do.",
+        "unlock": "mention"
+      },
+      {
+        "id": "cdx_seven",
+        "name": "Seven",
+        "aliases": [
+          "Unit 7"
+        ],
+        "category": "People",
+        "text": "Unit 7 of a line of companion androids. Curious, careful, and still learning what a feeling is.",
+        "unlock": "mention"
+      },
+      {
+        "id": "cdx_calibration",
+        "name": "Calibration",
+        "aliases": [
+          "calibrate"
+        ],
+        "category": "Terms",
+        "text": "A test of how well an android reads people. Seven's empathy score decides how it goes.",
+        "unlock": "mention"
+      },
+      {
+        "id": "cdx_sleep",
+        "name": "Sleep mode",
+        "aliases": [],
+        "category": "Terms",
+        "text": "When a calibration fails, the unit powers down and waits to be tried again.",
+        "unlock": "mention"
+      }
+    ]
+  },
+  "mixer": {
+    "buses": [
+      {
+        "id": "bgm",
+        "name": "Music",
+        "volume": 1,
+        "muted": false,
+        "effects": [],
+        "player": true
+      },
+      {
+        "id": "sfx",
+        "name": "Sound effects",
+        "volume": 1,
+        "muted": false,
+        "effects": [],
+        "player": true
+      },
+      {
+        "id": "voice",
+        "name": "Voice",
+        "volume": 1,
+        "muted": false,
+        "effects": [],
+        "player": true
+      },
+      {
+        "id": "ambient",
+        "name": "Ambience",
+        "volume": 1,
+        "muted": false,
+        "effects": [],
+        "player": false
+      }
+    ],
+    "master": {
+      "volume": 1,
+      "effects": []
+    },
+    "duck": {
+      "enabled": true,
+      "amount": -8,
+      "release": 0.6
+    }
+  },
+  "achievements": [
+    {
+      "id": "ach_human",
+      "name": "Like Human",
+      "description": "Reach the ending “Like Human”.",
+      "hidden": false,
+      "steamName": "ENDING_HUMAN"
+    },
+    {
+      "id": "ach_machine",
+      "name": "Just a Machine",
+      "description": "Reach the ending “Just a Machine”.",
+      "hidden": false,
+      "steamName": "ENDING_MACHINE"
+    },
+    {
+      "id": "ach_shutdown",
+      "name": "Sweet Dreams",
+      "description": "Let Seven go back to sleep.",
+      "hidden": true,
+      "steamName": "ENDING_SHUTDOWN"
+    }
+  ],
   "editor": {
     "views": {},
     "lastChapterId": "chp_awakening"

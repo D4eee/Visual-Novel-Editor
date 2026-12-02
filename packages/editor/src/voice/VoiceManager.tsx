@@ -12,7 +12,6 @@ import { Modal } from '../ui/Modal';
 import { Button, IconButton, Select, cx } from '../ui/controls';
 import { Icon } from '../ui/Icon';
 import { openMenuBelow } from '../ui/Menu';
-import { AssetPicker } from '../inspect/AssetPicker';
 import { importFiles } from '../sidebar/AssetLibrary';
 
 const PAGE = 300;
@@ -117,8 +116,7 @@ export function VoiceManager({ session, onClose }: { session: ProjectSession; on
               <button type="button" className="vm-text" title={`${l.chapterName} · ${l.nodeName} · ${l.index}`} onClick={() => { onClose(); session.openNode(l.nodeId); session.setSceneUI(l.nodeId, { selectedLine: l.lineId }); }}>{l.text || '—'}</button>
               <span className="vm-voice">
                 {l.voiceAssetId && <IconButton icon={playing === rowKey ? 'stop' : 'play'} size={13} title={t('voice.listen')} onClick={() => play(l.voiceAssetId!, rowKey)} />}
-                <AssetPicker project={p} kind="audio" value={l.voiceAssetId} t={t} assetUrl={(id) => { const a = p.assets.find((x) => x.id === id); return a ? session.assetUrl(a) : null; }}
-                  onChange={(v) => upd(l.nodeId, l.lineId, t('dialogue.voice'), (x) => { x.voiceAssetId = v; })} />
+                <VoicePick session={session} value={l.voiceAssetId} onChange={(v) => upd(l.nodeId, l.lineId, t('dialogue.voice'), (x) => { x.voiceAssetId = v; })} />
               </span>
               <input className="input vm-note" value={l.note} placeholder={t('voice.notePlaceholder')} onChange={(e) => upd(l.nodeId, l.lineId, t('voice.note'), (x) => { x.voiceNote = e.target.value || undefined; }, `vn-${l.lineId}`)} />
             </div>
@@ -128,5 +126,29 @@ export function VoiceManager({ session, onClose }: { session: ProjectSession; on
       </div>
       <div className="vm-tip muted small"><Icon name="smile" size={12} /> {t('voice.lipSyncTip')}</div>
     </Modal>
+  );
+}
+
+/**
+ * The recording of a line, kept small (1.6): a "+" when there is none, the file name when there
+ * is. Clicking opens the list of audio files (searchable); audio can also be dropped on it.
+ */
+function VoicePick({ session, value, onChange }: { session: ProjectSession; value: string | null | undefined; onChange: (id: string | null) => void }) {
+  const t = useT();
+  const p = session.project;
+  const ref = useRef<HTMLButtonElement>(null);
+  const asset = value ? p.assets.find((a) => a.id === value) : null;
+  const list = p.assets.filter((a) => a.kind === 'audio');
+  const open = () => openMenuBelow(ref.current!, [
+    ...(value ? [{ label: t('common.none'), icon: 'close', onClick: () => onChange(null) }, { separator: true }] : []),
+    ...list.map((a) => ({ label: a.name, icon: 'music', checked: a.id === value, onClick: () => onChange(a.id) })),
+    ...(list.length ? [] : [{ label: t('assets.noneOfKind'), disabled: true }]),
+  ] as any, { search: list.length > 8 });
+  return (
+    <button ref={ref} type="button" className={cx('vm-pick', !asset && 'empty', value && !asset && 'missing')} onClick={open} title={asset ? asset.path : t('voice.pick')} aria-label={asset ? asset.name : t('voice.pick')}
+      onDragOver={(e) => { if (e.dataTransfer.types.includes('application/x-vne-asset')) { e.preventDefault(); e.dataTransfer.dropEffect = 'link'; } }}
+      onDrop={(e) => { const id = e.dataTransfer.getData('application/x-vne-asset'); if (p.assets.find((x) => x.id === id && x.kind === 'audio')) { e.preventDefault(); onChange(id); } }}>
+      {asset ? <span className="vm-pick-name">{asset.name}</span> : value ? <><Icon name="warning" size={12} /><span className="vm-pick-name">{t('assets.missingRef')}</span></> : <Icon name="plus" size={13} />}
+    </button>
   );
 }

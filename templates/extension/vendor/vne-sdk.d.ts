@@ -76,9 +76,47 @@ export interface Project {
   manuscript?: { blocks: { id: Id; text: string; link?: { chapterId?: Id; nodeId?: Id; item?: Id; accepted?: string } | null }[] };
   /** Collectibles and the list variable holding the inventory (API 1.2). */
   items: ItemDef[]; inventoryVarId: Id | null;
+  /** Designed system screens (API 1.11): a theme and, per screen, its background and elements. */
+  ui?: ProjectUI;
+  /** The in-game encyclopedia (API 1.11). */
+  codex?: { entries: CodexEntry[]; underline: boolean };
+  /** Mixer (API 1.11): buses with volume and effects, the master bus, ducking. */
+  mixer?: MixerSettings;
+  /** Achievements (API 1.11). */
+  achievements?: Achievement[];
   /** Project-level data owned by modules, keyed by module id. */
   extensions: Record<string, unknown>;
   [k: string]: unknown;
+}
+
+/* ------------------------------------------------------------------ */
+/* System screens, codex, mixer, achievements (API 1.11)                */
+/* ------------------------------------------------------------------ */
+
+export type UIScreenKind = 'title' | 'menu' | 'save' | 'load' | 'settings' | 'log' | 'confirm' | 'extras' | 'codex' | 'inventory' | 'achievements';
+export type UIElementType = 'panel' | 'text' | 'image' | 'button' | 'saveSlots' | 'settings' | 'backlog' | 'inventory' | 'extras' | 'codex' | 'achievements';
+export type UIAction = 'start' | 'continue' | 'load' | 'save' | 'settings' | 'log' | 'extras' | 'codex' | 'inventory' | 'achievements' | 'menu' | 'title' | 'back' | 'resume' | 'quit' | 'quickSave' | 'quickLoad' | 'yes' | 'no' | 'none';
+/** An element of a screen, in stage pixels. Buttons have `props.action`; text may use {title} and {message}. */
+export interface UIElement { id: Id; type: UIElementType; name?: string; x: number; y: number; w: number; h: number; props: Record<string, any>; hidden?: boolean }
+export interface UIScreen { kind: UIScreenKind; background: { color: string; assetId?: Id | null; dim?: number; blur?: boolean }; musicAssetId?: Id | null; elements: UIElement[] }
+export interface UITheme { font: string; text: string; muted: string; accent: string; panel: string; panelBorder: string; radius: number; button: { bg: string; text: string; border: string; hover: string; radius: number; size: number }; overlay: string; heading: number }
+/** Screens not listed use the built-in screen in the theme. The runtime sets the theme as CSS variables `--ui-*` on the stage overlay. */
+export interface ProjectUI { preset?: string; theme: UITheme; screens: Partial<Record<UIScreenKind, UIScreen>> }
+export interface CodexEntry { id: Id; name: string; aliases: string[]; category: string; assetId?: Id | null; text: string; unlock: 'mention' | 'manual' | 'always' }
+export interface AudioFx { id: Id; type: string; enabled: boolean; params: Record<string, number | string> }
+export interface MixBus { id: string; name: string; volume: number; muted: boolean; effects: AudioFx[]; player: boolean }
+export interface MixerSettings { buses: MixBus[]; master: { volume: number; effects: AudioFx[] }; duck: { enabled: boolean; amount: number; release: number } }
+export interface Achievement { id: Id; name: string; description: string; assetId?: Id | null; hidden: boolean; steamName?: string }
+
+/**
+ * An audio effect for the mixer (API 1.11), e.g. a distortion or a radio filter. `create` builds
+ * Web Audio nodes when a game starts; `set` gets new parameters. Effects run in exported games.
+ */
+export interface AudioEffectDef {
+  id: string;
+  label: string;
+  params: { key: string; label: string; min: number; max: number; step: number; default: number; unit?: string; options?: string[] }[];
+  create?(ctx: AudioContext, params: Record<string, number | string>): { input: AudioNode; output: AudioNode; set(params: Record<string, number | string>): void; dispose?(): void };
 }
 
 export interface Issue { severity: 'error' | 'warning' | 'info'; code: string; message: string; params?: Record<string, string | number>; target?: { nodeId?: Id; layerId?: Id } }
@@ -156,6 +194,12 @@ export interface GameApi {
   save(slot: string): unknown;
   load(slot: string): boolean;
   toast(message: string): void;
+  /** Achievements (API 1.11): by id or name. Unlocking shows a card once and tells Steam when the game runs there. */
+  readonly achievements: { unlock(id: string): void; has(id: string): boolean };
+  /** Codex (API 1.11): unlock an entry, whether it is open, show it. */
+  readonly codex: { unlock(id: string): void; has(id: string): boolean; open(id: string): void };
+  /** Open a system screen (API 1.11). */
+  openScreen(kind: Exclude<UIScreenKind, 'title' | 'confirm'>): void;
   debugLog(message: string): void;
   evaluate(expr: Expr): VarValue;
   sleep(seconds: number): Promise<void>;
@@ -369,7 +413,9 @@ export interface InterpolatorDef { id: string; label: string; ease(t: number, ke
 export interface BlockArgDef {
   id: string;
   type: 'number' | 'string' | 'boolean' | 'layer' | 'animation' | 'variable' | 'asset' | 'choice' | 'line' | 'key' | 'select' | 'expr' | 'port' | 'node' | 'character' | 'portrait' | 'behavior' | 'prop' | 'ease' | 'message'
-    | 'item' | 'param' | 'motion' | 'expression';
+    | 'item' | 'param' | 'motion' | 'expression'
+    /** API 1.11: a codex entry, an achievement, a system screen (menu, codex, inventory …). */
+    | 'codex' | 'achievement' | 'screen';
   default?: any;
   options?: { value: string | number; label: string }[];
   assetKind?: 'image' | 'audio' | 'video';
@@ -528,6 +574,8 @@ export interface RuntimeApi {
   effects: Registrar<EffectNodeDef>;
   /** Geometry nodes (API 1.8). */
   geometry: Registrar<GeoNodeDef>;
+  /** Mixer effects (API 1.11). */
+  audio: Registrar<AudioEffectDef>;
   transitions: Registrar<TransitionDef>;
   components: Registrar<ComponentDef>;
   systems: Registrar<SystemDef>;
@@ -611,7 +659,7 @@ export interface ModuleManifest {
   api?: string;
   dependencies?: Record<string, string>;
   kind?: 'editor' | 'runtime' | 'combined';
-  provides?: Partial<Record<'nodes' | 'layers' | 'blocks' | 'effects' | 'components' | 'properties' | 'interpolators' | 'transitions' | 'portTypes' | 'systems' | 'panels' | 'inspectors' | 'nodeWorkspaces' | 'workspaces' | 'toolbar' | 'importers' | 'exporters', string[]>>;
+  provides?: Partial<Record<'nodes' | 'layers' | 'blocks' | 'effects' | 'audio' | 'components' | 'properties' | 'interpolators' | 'transitions' | 'portTypes' | 'systems' | 'panels' | 'inspectors' | 'nodeWorkspaces' | 'workspaces' | 'toolbar' | 'importers' | 'exporters', string[]>>;
   runtime?: string;
   editor?: string;
   locales?: string;

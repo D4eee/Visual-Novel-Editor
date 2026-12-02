@@ -25,9 +25,12 @@ Start with the [getting-started tutorial](getting-started.md), then explore the 
 | Extend | [Modules](modules.md) | Installing and using extensions |
 | Test | [Preview and debugging](preview.md) | Preview scopes and debugging tools |
 | Test | [Route tester](route-tester.md) | Play every branch: unreachable scenes, never-offered choices, dead ends, loops, routes to endings |
+| Finish | [System screens, codex and achievements](system-screens.md) | Design the title, menu, save, settings and other screens from presets; an in-game encyclopedia; achievements (also on Steam) |
+| Finish | [Mixer and VST3 processing](mixer.md) | Buses, effects, ducking, player volume sliders; bake VST3 plugins into sound files |
 | Finish | [Voice acting and the Extras menu](voice-and-extras.md) | Voice file names, recordings and actor scripts; lip sync and blinking; gallery, music room, scene replay, endings, route map |
 | Translate | [Translations](translations.md) | Ship one project in several languages; translate with AI or a spreadsheet |
 | Publish | [Exporting your game](export.md) | Web, macOS, and Windows output |
+| Publish | [Size, itch.io and Steam](publishing.md) | Size report, WebP and Opus compression, pushing to itch.io, a Steam upload folder and Steam achievements |
 | Save | [Projects and recovery](projects.md) | Project files, saving, backups, and recovery |
 | Get help from AI | [AI assistant](ai-assistant.md) | Connect Claude or an OpenAI-compatible model and let it edit your project |
 | Personalize | [Settings](settings.md) | Language, theme and colors, font size, editing, AI and image generation settings |
@@ -37,7 +40,7 @@ Start with the [getting-started tutorial](getting-started.md), then explore the 
 
 | Area | Purpose |
 | --- | --- |
-| **Top bar** | Project tabs, the ✦ AI assistant, undo/redo, preview scope and language, translations, export, modules, Settings, and interface language |
+| **Top bar** | Project tabs, the ✦ AI assistant, undo/redo, preview scope and language, 🎮 game systems (system screens, codex, achievements, mixer, publishing), translations, export, modules, Settings, and interface language |
 | **Left rail** | Story outline, assets, variables, characters, and module panels |
 | **Center workspace** | Chapter graphs, scene composition, and node logic, opened in separate tabs. The manuscript (**Ctrl/⌘+Shift+M**) opens beside them or fills them |
 | **Bottom dock** | Scene timelines and visual scripting; use Test to trace scripts |
@@ -52,4 +55,4 @@ Use **Ctrl/⌘+Z** to undo and **Ctrl/⌘+Shift+Z** to redo. The 🕘 button nex
 
 In a narrow window (or with the AI assistant open) the left panel and then the inspector tuck away so the work area keeps its room; their buttons then open them over the work area (**Esc** closes). While a preview runs, the inspector makes room for the game, and the preview's debug panel can be folded away.
 
-Chinese translations are available for [Getting started](getting-started.zh-CN.md) and [Game module](game-module.zh-CN.md). See the [Chinese index](README.zh-CN.md) for the current translation coverage.
+Chinese translations are available for [Getting started](getting-started.zh-CN.md), [Game module](game-module.zh-CN.md), [System screens](system-screens.zh-CN.md), [Mixer](mixer.zh-CN.md) and [Publishing](publishing.zh-CN.md). See the [Chinese index](README.zh-CN.md) for the current translation coverage.

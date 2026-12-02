@@ -10,6 +10,7 @@ import { openMenu } from '../ui/Menu';
 import { VariableModal, ItemModal, newItem, initialFor } from '../script/GameEditors';
 import { CharacterLibraryButton } from '../library/LibraryPanels';
 import { saveCharacterPreset } from '../library/library';
+import { CodexSection, AchievementsSection } from '../systems/GameData';
 
 export function DataPanel({ session }: { session: ProjectSession }) {
   useSession(session);
@@ -17,6 +18,8 @@ export function DataPanel({ session }: { session: ProjectSession }) {
     <div className="data-panel">
       <VariablesSection session={session} />
       <ItemsSection session={session} />
+      <CodexSection session={session} />
+      <AchievementsSection session={session} />
       <CharactersSection session={session} />
       <BehaviorsSection session={session} />
       <CompositionsSection session={session} />

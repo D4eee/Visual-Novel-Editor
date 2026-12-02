@@ -16,6 +16,8 @@ An exported game contains the game player (`player.js`), the project data (`game
 | Platforms | macOS Apple Silicon, macOS Intel, Windows x64, Web |
 | Output folder | Defaults to `exports/` in the project folder |
 
+**Size and compression** shows how big the game is and can ship pictures as WebP and audio as Opus: see [Size, itch.io and Steam](publishing.md). The same page explains pushing to itch.io and making a Steam upload folder.
+
 The **Checks** section runs validation first. Errors (for example a missing asset, a jump without destination, a missing runtime module) block the export and link to the problem. The **Runtime modules** section lists the modules that will be included.
 
 ## What you get
@@ -27,6 +29,8 @@ The **Checks** section runs validation first. Errors (for example a missing asse
 | Web | `<Title>-web/` — upload to any static web host (itch.io, GitHub Pages…) |
 
 Games include the usual player features: **save / load** (9 slots with thumbnails, plus an autosave), **quick save / quick load** (Q.Save / Q.Load, F5 / F9), the **log** of past lines (▶ replays a line's voice), **auto** mode (waits for voice lines to finish), **skip** (Ctrl held or the Skip button; it stops at text the player has not read yet unless they choose *Skip unread text too* in Settings), and settings for text speed, volumes (music, sound, voice) and, in [multi-language games](translations.md), the language.
+
+The title, menu, save, load, settings and log screens can be designed in **🎮 › System screens**, and games can have a codex, an item screen and achievements: see [System screens, codex and achievements](system-screens.md). The sound goes through the [mixer](mixer.md) when you have set one up.
 
 With the **Extras menu** turned on (Project settings), the title screen also offers a gallery, music room, scene replay, endings list and route map that fill in as the player plays: see [Voice acting and the Extras menu](voice-and-extras.md#extras-menu).
 

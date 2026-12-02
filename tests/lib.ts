@@ -16,3 +16,6 @@ export { TemplateStore, templateName } from '../packages/host/src/templates';
 export { importAssets, missingAssets } from '../packages/host/src/assets';
 export { createHost } from '../packages/host/src/api';
 export { stripForExport } from '../packages/host/src/exporter';
+export { steamPackage, ExportCache, assetSizes } from '../packages/host/src/publish';
+export { scanVst3, vst3Folders } from '../packages/host/src/tools';
+export { runtimeStrings } from '@vne/runtime';

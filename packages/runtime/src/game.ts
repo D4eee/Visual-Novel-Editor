@@ -16,7 +16,8 @@ import { resolveFontFamily } from './assets';
 import { spriteFrames } from './builtins/layers';
 import { Faces } from './face';
 import { Unlocks } from './unlocks';
-import { galleryAssets, sceneAssetIds } from '@vne/core';
+import { galleryAssets, sceneAssetIds, mixerActive, mixerOf, codexOf, achievementsOf, steamApiName } from '@vne/core';
+import type { UIScreenKind } from '@vne/core';
 
 export interface GameOptions {
   project: Project;
@@ -194,12 +195,24 @@ export class GameRuntime {
     this.i18n.setLocale(this.playerSettings.locale);
     this.settings = { textSpeed: this.playerSettings.textSpeed, autoDelay: this.playerSettings.autoDelay };
     this.audio.setVolumes(this.playerSettings.volumes);
+    if (mixerActive(this.project)) this.audio.useMixer(mixerOf(this.project), (type) => this.engine.audioEffects.get(type));
     // Music heard unlocks it in the music room.
     const playMusic = this.audio.playMusic.bind(this.audio);
     this.audio.playMusic = (assetId: string, ...rest: any[]) => { this.unlocks.add('music', assetId); (playMusic as any)(assetId, ...rest); };
 
     this.api = this.createApi();
     this.ui = new SystemUI(this);
+    // Codex terms in dialogue (1.6).
+    const codex = codexOf(this.project);
+    if (codex.entries.length) {
+      const rt = this;
+      this.narrative.terms = {
+        get entries() { return codex.entries.filter((e) => e.unlock !== 'manual' || rt.unlocks.has('codex', e.id)); },
+        underline: codex.underline,
+        mention: (ids) => { for (const id of ids) { const e = codex.entries.find((x) => x.id === id); if (e && e.unlock === 'mention') this.unlocks.add('codex', id); } },
+        open: (id) => this.ui.showCodexEntry(id),
+      };
+    }
 
     this.stage.overlay.addEventListener('pointerdown', (e) => this.onPointerDown(e));
     this.stage.overlay.addEventListener('pointermove', (e) => this.onPointerMove(e));
@@ -252,6 +265,19 @@ export class GameRuntime {
       save: (slot: string) => rt.saveGame(slot),
       load: (slot: string) => rt.loadGame(slot),
       toast: (msg: string) => rt.ui.toast(msg),
+      /** Achievements (1.6). */
+      achievements: {
+        unlock: (id: string) => rt.unlockAchievement(id),
+        has: (id: string) => { const a = achievementsOf(rt.project).find((x) => x.id === id || x.name === id); return !!a && rt.unlocks.has('achievements', a.id); },
+      },
+      /** Codex (1.6). */
+      codex: {
+        unlock: (id: string) => rt.unlockCodex(id),
+        has: (id: string) => { const e = codexOf(rt.project).entries.find((x) => x.id === id || x.name === id); return !!e && (e.unlock === 'always' || rt.unlocks.has('codex', e.id)); },
+        open: (id: string) => rt.ui.showCodexEntry(id),
+      },
+      /** Open a system screen: menu, save, load, settings, log, extras, codex, inventory, achievements. */
+      openScreen: (kind: UIScreenKind) => rt.openScreen(kind),
       debugLog: (msg: string) => rt.debugLog(msg),
       evaluate: (e: Expr) => evaluate(e, rt.vars, rt.functions),
       sleep: (s: number) => rt.sleepPlain(s),
@@ -589,8 +615,34 @@ export class GameRuntime {
     await this.showEnding({ label: error ? this.i18n.t('rt.error') : this.i18n.t('rt.end'), behavior: 'title', message: error ? this.i18n.t('rt.errorMsg') : '', unlockVarId: null });
   }
 
+  /** Unlock an achievement (1.6): shows a card the first time and tells Steam when the game runs there. */
+  unlockAchievement(id: string): void {
+    const a = achievementsOf(this.project).find((x) => x.id === id || x.name === id);
+    if (!a) return;
+    if (this.unlocks.add('achievements', a.id)) {
+      if (!this.replaying) this.ui.achievementToast(a.name, a.assetId ? this.assets.url(a.assetId) : null);
+      this.debug.emit('event', { type: 'achievement', id: a.id, name: a.name, time: this.clock } as any);
+    }
+    if (this.opts.mode === 'game') {
+      try { (globalThis as any).vneSteam?.unlockAchievement?.(steamApiName(a)); } catch { /* the Steam bridge is optional */ }
+    }
+  }
+
+  /** Unlock a codex entry (1.6). */
+  unlockCodex(id: string): void {
+    const e = codexOf(this.project).entries.find((x) => x.id === id || x.name === id);
+    if (e) this.unlocks.add('codex', e.id);
+  }
+
+  /** Open a system screen (menu, codex, inventory, achievements …). */
+  openScreen(kind: UIScreenKind): void {
+    if (kind === 'title' || kind === 'confirm') return;
+    this.ui.open(kind as any);
+  }
+
   async showEnding(d: EndingData): Promise<void> {
     if (d.unlockVarId) this.vars.set(d.unlockVarId, true);
+    if (d.achievementId) this.unlockAchievement(d.achievementId);
     this.narrative.setBoxVisible(false);
     this.narrative.hideChoices();
     await this.ui.showEnding(d.label, d.message);

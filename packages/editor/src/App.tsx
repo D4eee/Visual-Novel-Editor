@@ -40,6 +40,10 @@ import { ManuscriptPanel, ManuscriptToggle } from './manuscript/ManuscriptPanel'
 import { getPrefs } from './state/prefs';
 import { RouteTester } from './routes/RouteTester';
 import { VoiceManager } from './voice/VoiceManager';
+import { UIDesigner, UIInspector, UI_TAB } from './systems/UIDesigner';
+import { MixerDialog } from './systems/Mixer';
+import { PublishDialog } from './systems/Publish';
+import { systemsMenu } from './systems/menu';
 
 const isMacPlatform = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 
@@ -131,6 +135,8 @@ export function App() {
       {st.dialog?.kind === 'join' && <JoinDialog initial={st.dialog} onClose={() => st.open(null)} />}
       {st.dialog?.kind === 'routes' && s && <RouteTester session={s} onClose={() => st.open(null)} />}
       {st.dialog?.kind === 'voice' && s && <VoiceManager session={s} onClose={() => st.open(null)} />}
+      {st.dialog?.kind === 'mixer' && s && <MixerDialog session={s} onClose={() => st.open(null)} />}
+      {st.dialog?.kind === 'publish' && s && <PublishDialog session={s} tab={st.dialog.tab} onClose={() => st.open(null)} />}
       {s?.collab && s.collab.role === 'guest' && !guestPage && (s.collab.status === 'closed' || s.collab.status === 'removed') && (
         <div className="collab-ended" role="alert">
           <Icon name="info" size={15} />
@@ -224,6 +230,7 @@ function SessionActions({ session }: { session: ProjectSession }) {
           <button type="button" className="btn btn-primary split-caret" onClick={previewMenu} aria-label={t('preview.scope')}><Icon name="chevronDown" size={14} /></button>
         </div>
       )}
+      <IconButton icon="game" title={t('systems.menu')} onClick={(e) => openMenuBelow(e.currentTarget as HTMLElement, systemsMenu(session, t))} />
       <IconButton icon="languages" title={t('l10n.title')} active={!!session.project.localization} onClick={() => store.open({ kind: 'translations' })} />
       {!session.isGuest && <Button icon="export" className="export-btn" onClick={() => store.open({ kind: 'export' })} title={shortcut('Mod+E')}>{t('export.button')}</Button>}
       {!session.isGuest && <IconButton icon="module" title={t('modules.manage')} onClick={() => store.open({ kind: 'modules' })} />}
@@ -332,8 +339,9 @@ function SessionView({ session }: { session: ProjectSession }) {
             const def = n ? session.engine.nodeTypes.get(n.type) : null;
             const beh = tb.kind === 'custom' && tb.id.startsWith('behavior:') ? session.project.behaviors.find((b) => `behavior:${b.id}` === tb.id) : null;
             const ws = tb.kind === 'custom' ? session.ext.workspaces.find((w) => w.id === tb.id) : null;
-            const label = tb.kind === 'graph' ? (ui.overview ? t('graph.overview') : session.project.chapters.find((c) => c.id === ui.chapterId)?.name || t('side.story')) : n ? (n.id === GLOBAL_NODE_ID ? t('global.title') : n.name) : beh ? beh.name : ws ? t(ws.title) : '?';
-            const icon = tb.kind === 'graph' ? 'workflow' : def?.icon || (beh ? 'script' : ws?.icon || 'module');
+            const isUI = tb.kind === 'custom' && tb.id === UI_TAB;
+            const label = tb.kind === 'graph' ? (ui.overview ? t('graph.overview') : session.project.chapters.find((c) => c.id === ui.chapterId)?.name || t('side.story')) : n ? (n.id === GLOBAL_NODE_ID ? t('global.title') : n.name) : beh ? beh.name : ws ? t(ws.title) : isUI ? t('ui.title') : '?';
+            const icon = tb.kind === 'graph' ? 'workflow' : def?.icon || (beh ? 'script' : ws?.icon || (isUI ? 'uiDesign' : 'module'));
             return (
               <div key={i} role="tab" aria-selected={ui.active === i} className={cx('ws-tab', ui.active === i && ms !== 'full' && 'active', tb.kind === 'graph' && 'pinned')} onClick={() => session.setUI({ active: i, ...(ms === 'full' ? { manuscript: 'split' as const } : {}) })}
                 onAuxClick={(e) => { if (e.button === 1) session.closeTab(i); }} style={{ ['--node-color' as any]: def?.color }}>
@@ -357,6 +365,7 @@ function SessionView({ session }: { session: ProjectSession }) {
           {node && !hasSceneData(node) && <LogicWorkspace key={node.id} session={session} nodeId={node.id} />}
           {tab.kind === 'node' && !node && <div className="pad muted">{t('workspace.nodeGone')}</div>}
           {custom?.startsWith('behavior:') && <BehaviorWorkspace session={session} behaviorId={custom.slice(9)} />}
+          {custom === UI_TAB && <UIDesigner session={session} />}
           {custom && !custom.startsWith('behavior:') && session.ext.workspaces.filter((w) => w.id === custom).map((w) => <ModulePanelHost key={w.id} session={session} panel={{ ...w, location: 'bottom' } as any} />)}
           {ui.preview && !(ui.preview.docked && hasSceneData(node) && ui.preview.nodeId === node.id) && <PreviewPanel key={ui.preview.key} session={session} />}
         </div>
@@ -366,7 +375,7 @@ function SessionView({ session }: { session: ProjectSession }) {
         <>
           <div className="resizer-x" onPointerDown={(e) => startInsp(e, -1)} role="separator" aria-orientation="vertical" />
           <aside className={cx('inspector', hideInsp && 'floating')} style={{ width: inspW }} aria-label={t('inspector.title')}>
-            {hasSceneData(node) ? <SceneInspector session={session} nodeId={node.id} /> : <StoryInspector session={session} />}
+            {hasSceneData(node) ? <SceneInspector session={session} nodeId={node.id} /> : custom === UI_TAB ? <UIInspector session={session} /> : <StoryInspector session={session} />}
           </aside>
         </>
       )}

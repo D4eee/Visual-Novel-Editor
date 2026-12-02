@@ -10,7 +10,7 @@
 export type Id = string;
 
 export const PROJECT_FORMAT = 'vne.project';
-export const PROJECT_FORMAT_VERSION = 10;
+export const PROJECT_FORMAT_VERSION = 11;
 
 export interface Project {
   format: typeof PROJECT_FORMAT;
@@ -44,6 +44,14 @@ export interface Project {
   team?: import('./team').TeamData;
   /** The manuscript: the story written as a script, linked to scenes and lines (editor only; stripped from exported games). */
   manuscript?: import('./manuscript').Manuscript;
+  /** System screens designed in the editor (1.6); missing screens use the built-in ones. */
+  ui?: import('./uiScreens').ProjectUI;
+  /** The in-game encyclopedia (1.6). */
+  codex?: import('./codex').Codex;
+  /** Audio buses, effects and ducking (1.6). */
+  mixer?: import('./mixer').MixerSettings;
+  /** Achievements (1.6). */
+  achievements?: import('./publish').Achievement[];
   /** Editor-only view state (stripped from exported games). */
   editor?: EditorState;
   [key: string]: unknown;
@@ -76,6 +84,8 @@ export interface ProjectSettings {
   titleScreen: { backgroundAssetId?: Id | null; musicAssetId?: Id | null; showTitle: boolean };
   /** The Extras menu of the title screen (1.5): gallery, music room, scene replay, endings and the route map. */
   extras?: ExtrasSettings;
+  /** itch.io and Steam targets (1.6). */
+  publish?: import('./publish').PublishSettings;
   defaultTransition: TransitionRef;
   [key: string]: unknown;
 }
@@ -629,6 +639,8 @@ export interface EndingData {
   message: string;
   /** Persistent variable set to true when the ending is reached (for ending galleries). */
   unlockVarId?: Id | null;
+  /** Achievement unlocked when the ending is reached (1.6). */
+  achievementId?: Id | null;
 }
 
 export interface RandomData {

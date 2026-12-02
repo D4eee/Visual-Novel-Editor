@@ -158,6 +158,7 @@ export class ModuleHost {
       blocks: registrar(e.blocks, 'block', ['run']),
       effects: registrar(e.effectNodes, 'effect'),
       geometry: registrar(e.geoNodes, 'geometry'),
+      audio: registrar(e.audioEffects, 'audioEffect', ['create']),
       transitions: registrar(e.transitions, 'transition'),
       components: registrar(e.components, 'component'),
       systems: registrar(e.systems, 'system', ['create']),
