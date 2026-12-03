@@ -3,7 +3,7 @@ import { App } from './App';
 import { store } from './state/store';
 import './styles.css';
 import { installTooltips } from './ui/Tooltip';
-import { applyPrefs } from './state/prefs';
+import { applyPrefs, setPrefs } from './state/prefs';
 import { call } from './host';
 import { runTool, mcpTools, TOOL_NAMES } from './ai/tools';
 
@@ -18,6 +18,8 @@ import { runTool, mcpTools, TOOL_NAMES } from './ai/tools';
 (globalThis as any).__vneTools = (readOnly = false) => mcpTools(readOnly).map((t) => ({ ...t, readOnly: TOOL_NAMES.find((x) => x.name === t.name)?.readOnly || false }));
 
 installTooltips();
+// Editor preferences (for automated screenshots of themes).
+(globalThis as any).__vneSetPrefs = setPrefs;
 applyPrefs();
 
 async function boot() {

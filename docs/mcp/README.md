@@ -23,7 +23,7 @@
 
 ## 源码依据 / Source baseline
 
-按 **1.6.0** 源码核对（[v1.6.0](https://github.com/D4eee/Visual-Novel-Editor/tree/v1.6.0)）。安装包中的功能可能随版本不同。
+按 **1.6.0** 源码核对（[v1.6.0](https://github.com/D4eee/Visual-Novel-Editor/tree/v1.6.0)）；2.0.0 是外观更新，工具没有变化。安装包中的功能可能随版本不同。
 
 | Source | Responsibility |
 | --- | --- |

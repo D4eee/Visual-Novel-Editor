@@ -16,7 +16,7 @@
   <a href="https://github.com/D4eee/Visual-Novel-Editor/releases/latest">Download</a> ·
   <a href="docs/user-guide/README.md">User guide</a> ·
   <a href="docs/mcp/README.md">MCP / AI tools</a> ·
-  <a href="docs/release-notes/v1.6.0.md">Release notes</a> ·
+  <a href="docs/release-notes/v2.0.0.md">Release notes</a> ·
   <a href="community/README.md">Mods & presets</a> ·
   <a href="docs/modding/README.md">Module development</a>
 </p>
@@ -52,7 +52,7 @@ The editor is available for **macOS, Windows, and Linux**, with **English and Si
 | **Mixer** | Buses with volume, mute, effects and player sliders, music ducking under voices, and VST3 plugins baked into sound files. |
 | **Preview and export** | Preview a scene, chapter, or complete game (or start from the title screen) with the same runtime used in exported games. Inspect variables and execution logs, then export only the assets and runtime modules your game uses, optionally as WebP pictures and Opus audio. Push builds to itch.io or make a Steam upload folder. Games come with save and load, quick save, a log with voice replay, auto mode, skip that stops at unread text, and an optional Extras menu: gallery, music room, scene replay, endings and a route map. |
 
-A **Settings** window sets the language, theme, background and accent colors, font size, interface zoom, automatic saving, and timeline time format. Projects also support **autosave, recovery, backups, undo/redo, and versioned data migration**. Validation helps locate broken routes, missing assets, and other issues before export.
+A **Settings** window sets the language, the look (solid or glass panels, themes in black, white and gray families, background and accent colors, the editor icon), font size, interface zoom, automatic saving, and timeline time format. Projects also support **autosave, recovery, backups, undo/redo, and versioned data migration**. Validation helps locate broken routes, missing assets, and other issues before export.
 
 ## Download and launch
 
@@ -91,17 +91,14 @@ Release assets include `SHA256SUMS.txt` for verifying downloads. From **v1.0.0**
 
 Follow the [getting-started tutorial](docs/user-guide/getting-started.md) for a small story with two routes. For the Chinese tutorial, switch to the [Chinese README](README.zh-CN.md).
 
-## What's new in 1.6.0
+## What's new in 2.0.0
 
-- **System screens:** design the title, menu, save and load, settings, log, confirm, Extras, codex, items and achievements screens like pages. Four presets (Minimal, Classic, Sci-fi, Pixel) design them all in one click; a theme restyles every screen; save your own presets and share them as `.vneui` files.
-- **Codex:** an in-game encyclopedia. Names said in dialogue are underlined and unlock their entry; players click to read.
-- **Achievements:** unlocked by a block or an ending, with a card in the game and an achievements screen; they reach Steam through steamworks.js.
-- **Mixer:** buses with volume, mute, effects (EQ, compressor, reverb, echo, filter, limiter, module effects) and player sliders; music ducks under voices. **VST3 plugins** can be baked into sound files through Plugalyzer.
-- **Publishing:** a size report and WebP / Opus compression for exports; push to itch.io with butler; a Steam upload folder with SteamPipe scripts and the achievement list.
-- Lighter story-graph toolbar on narrow windows and a lighter voice manager table. New AI tools for all of the above.
-- Project format 11 / module API 1.11.
+- **A new look, your way:** Settings › Appearance now offers **Solid** and **Glass** looks. Glass panels are see-through and blurred; in the macOS app your desktop shows through, everywhere else a wallpaper or your own picture.
+- **Themes in three families:** black (Default, Black & gold, Black & red, Black & blue, Black & violet, Midnight, Dim, Warm), white (White, Ivory, Lavender) and gray (Graphite, Slate, Fog). Each sets every color of the interface; your own background and accent colors still work on top.
+- **Choose the icon:** Classic, Sapphire, Lavender, Crimson, Violet, Gold, or a picture of your own — on the start page, top bar, browser tab and the Dock or taskbar.
+- Games, projects and modules are unchanged (engine 1.6, project format 11, module API 1.11).
 
-Read the [complete release notes](docs/release-notes/v1.6.0.md). The README describes the current source; release notes describe changes in that published version. Earlier: [1.5.0](docs/release-notes/v1.5.0.md), [1.4.0](docs/release-notes/v1.4.0.md), [1.3.1](docs/release-notes/v1.3.1.md), [1.3.0](docs/release-notes/v1.3.0.md), [1.2.0](docs/release-notes/v1.2.0.md), [1.1.1](docs/release-notes/v1.1.1.md), [1.1.0](docs/release-notes/v1.1.0.md), [1.0.0](docs/release-notes/v1.0.0.md), [0.3.1](docs/release-notes/v0.3.1.md).
+Read the [complete release notes](docs/release-notes/v2.0.0.md). The README describes the current source; release notes describe changes in that published version. Earlier: [1.6.0](docs/release-notes/v1.6.0.md), [1.5.0](docs/release-notes/v1.5.0.md), [1.4.0](docs/release-notes/v1.4.0.md), [1.3.1](docs/release-notes/v1.3.1.md), [1.3.0](docs/release-notes/v1.3.0.md), [1.2.0](docs/release-notes/v1.2.0.md), [1.1.1](docs/release-notes/v1.1.1.md), [1.1.0](docs/release-notes/v1.1.0.md), [1.0.0](docs/release-notes/v1.0.0.md), [0.3.1](docs/release-notes/v0.3.1.md).
 
 ## Documentation
 
@@ -119,6 +116,7 @@ Read the [complete release notes](docs/release-notes/v1.6.0.md). The README desc
 | Design the title, menu and save screens | [System screens, codex and achievements](docs/user-guide/system-screens.md) |
 | Mix the sound | [Mixer and VST3 processing](docs/user-guide/mixer.md) |
 | Publish on itch.io or Steam | [Size, itch.io and Steam](docs/user-guide/publishing.md) |
+| Change the editor's theme, glass look and icon | [Appearance](docs/user-guide/settings.md#appearance) |
 | Bend and copy elements | [Bones and geometry nodes](docs/user-guide/geometry.md) |
 | Download mods and presets | [Community](community/README.md) |
 | Build a module | [Module development](docs/modding/README.md) |

@@ -33,7 +33,7 @@ Start with the [getting-started tutorial](getting-started.md), then explore the 
 | Publish | [Size, itch.io and Steam](publishing.md) | Size report, WebP and Opus compression, pushing to itch.io, a Steam upload folder and Steam achievements |
 | Save | [Projects and recovery](projects.md) | Project files, saving, backups, and recovery |
 | Get help from AI | [AI assistant](ai-assistant.md) | Connect Claude or an OpenAI-compatible model and let it edit your project |
-| Personalize | [Settings](settings.md) | Language, theme and colors, font size, editing, AI and image generation settings |
+| Personalize | [Settings](settings.md) | Language, [appearance](settings.md#appearance) (solid or glass, black / white / gray themes, the editor icon), font size, editing, AI and image generation settings |
 | Reference | [Keyboard shortcuts](shortcuts.md) · [Glossary](glossary.md) | Controls and terminology |
 
 ## Find your way around
