@@ -2,7 +2,7 @@
 
 > **中文说明：**本文写给要用这个软件制作作品的 AI（也适合人快速上手）。读完后应能独立完成：搭建剧情流程图、编排场景画面、写对白和选项、做动画、加音乐/音效/配音、做交互、翻译和导出。要修改程序本身，请看 [DEVELOPING.md](DEVELOPING.md)。
 
-This document describes Visual Novel Editor **1.6.0**. It tells an AI agent (or a new user) how to make a visual novel with the editor: the story graph, scenes and visuals, dialogue and choices, animation, sound, interactions, translations, testing and export. Each section gives the quickest way first, then the details.
+This document describes Visual Novel Editor **2.0.0**. It tells an AI agent (or a new user) how to make a visual novel with the editor: the story graph, scenes and visuals, dialogue and choices, animation, sound, interactions, translations, testing and export. Each section gives the quickest way first, then the details.
 
 How you can operate the editor:
 
@@ -216,6 +216,8 @@ Draft images: Assets → **Generate images** (needs an image service key in *Set
 | Volume / fades | Animate the element's volume on the timeline, or use script blocks |
 
 Players set music, sound and voice volumes in the game's Settings.
+
+**The editor's own look (2.0)** is in Settings › Appearance: solid or glass panels, themes in black, white and gray families, and the editor icon (six built-in ones or a picture of your own). It belongs to the computer, not the project, and AI tools do not change it.
 
 **Mixer (1.6)** (🎮 › Mixer): buses (music, sound effects, voice, ambience and your own) with volume, mute, effects (EQ, compressor, reverb, echo, filter, limiter, module effects) and a player slider each; **ducking** lowers music while voices play. Audio elements pick their bus with *Category*. VST3 plugins can be baked into a new sound file (right-click audio › *Process with VST3…*, needs Plugalyzer set in Settings › Tools).
 

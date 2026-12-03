@@ -5,7 +5,7 @@
 import { useEffect, useState } from 'react';
 import type { ProjectSession } from '../state/session';
 import { store, useStore, useT } from '../state/store';
-import { ACCENTS, DEFAULT_PREFS, THEMES, ThemeName, resetPrefs, setPrefs, usePrefs } from '../state/prefs';
+import { ACCENTS, DEFAULT_PREFS, THEMES, THEME_FAMILIES, GLASS_BACKDROPS, BUILTIN_ICONS, ThemeName, GlassBackdrop, resetPrefs, setPrefs, usePrefs, getPrefs } from '../state/prefs';
 import { Modal } from '../ui/Modal';
 import { Button, ColorInput, Field, NumberInput, Section, Select, TextInput, Toggle, cx } from '../ui/controls';
 import { Icon } from '../ui/Icon';
@@ -109,24 +109,51 @@ function AppearancePrefs() {
   ];
   return (
     <>
-      <Section id="prefs.theme" title={t('prefs.theme')}>
-        <div className="theme-grid">
-          {(Object.keys(THEMES) as ThemeName[]).map((k) => (
-            <button key={k} type="button" className={cx('theme-card', p.theme === k && !p.background && 'active')} onClick={() => setPrefs({ theme: k, background: null })}>
-              <span className="theme-swatch" style={{ background: THEMES[k].bg }}><span style={{ background: p.accent }} /></span>
-              {t(THEMES[k].label)}
+      <Section id="prefs.appearance" title={t('prefs.appearance')}>
+        <div className="appearance-cards">
+          {(['solid', 'glass'] as const).map((a) => (
+            <button key={a} type="button" className={cx('appearance-card', p.appearance === a && 'active')} onClick={() => setPrefs({ appearance: a })}>
+              <span className={cx('appearance-preview', a)} style={{ background: a === 'glass' ? GLASS_BACKDROPS.aurora : 'var(--bg)' }}>
+                <span className="p" style={{ left: 6, top: 6, width: 28, bottom: 6, ...(a === 'solid' ? { background: 'var(--panel-2)' } : {}) }} />
+                <span className="p" style={{ left: 40, top: 6, right: 6, height: 12, ...(a === 'solid' ? { background: 'var(--panel-2)' } : {}) }} />
+                <span className="p" style={{ left: 40, top: 24, right: 40, bottom: 6, ...(a === 'solid' ? { background: 'var(--panel)' } : {}) }} />
+              </span>
+              <b>{t(`prefs.appearance.${a}`)}</b>
+              <span className="muted small">{t(`prefs.appearance.${a}Hint`)}</span>
             </button>
           ))}
         </div>
+        {p.appearance === 'glass' && <GlassPrefs />}
+      </Section>
+      <Section id="prefs.theme" title={t('prefs.theme')}>
+        {THEME_FAMILIES.map((f) => (
+          <div key={f.id} className="theme-family">
+            <div className="theme-family-label">{t(f.label)}</div>
+            <div className="theme-grid v2">
+              {(Object.keys(THEMES) as ThemeName[]).filter((k) => THEMES[k].family === f.id).map((k) => {
+                const th = THEMES[k];
+                return (
+                  <button key={k} type="button" className={cx('theme-card', p.theme === k && !p.background && 'active')} onClick={() => setPrefs({ theme: k, background: null, accent: '' })}>
+                    <span className="theme-swatch v2"><i style={{ background: th.bg }} /><i style={{ background: th.light ? '#ffffff' : `color-mix(in srgb, ${th.bg} 85%, #fff)` }} /><i style={{ background: th.accent }} /></span>
+                    {t(th.label)}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
         <Field label={t('prefs.background')} hint={t('prefs.backgroundHint')} actions={p.background ? <button type="button" className="link small" onClick={() => setPrefs({ background: null })}>{t('prefs.useTheme')}</button> : undefined}>
           <ColorInput value={p.background || THEMES[p.theme].bg} onChange={(v) => setPrefs({ background: v })} />
         </Field>
-        <Field label={t('prefs.accent')}>
+        <Field label={t('prefs.accent')} actions={p.accent ? <button type="button" className="link small" onClick={() => setPrefs({ accent: '' })}>{t('prefs.useTheme')}</button> : undefined}>
           <div className="accent-row">
             {ACCENTS.map((c) => <button key={c} type="button" className={cx('accent-dot', p.accent === c && 'active')} style={{ background: c }} onClick={() => setPrefs({ accent: c })} aria-label={c} />)}
-            <ColorInput value={p.accent} onChange={(v) => setPrefs({ accent: v })} />
+            <ColorInput value={p.accent || THEMES[p.theme].accent} onChange={(v) => setPrefs({ accent: v })} />
           </div>
         </Field>
+      </Section>
+      <Section id="prefs.icon" title={t('prefs.icon')} tip={t('prefs.iconTip')}>
+        <IconPrefs />
       </Section>
       <Section id="prefs.text" title={t('prefs.textAndSize')}>
         <Field label={t('prefs.fontScale')} hint={t('prefs.fontScaleHint')}>
@@ -151,6 +178,97 @@ function AppearancePrefs() {
         <Toggle value={p.reduceMotion} onChange={(v) => setPrefs({ reduceMotion: v })} label={t('prefs.reduceMotion')} />
       </Section>
     </>
+  );
+}
+
+/** Read an image file the user picked, scaled down, as a data URL. */
+function pickImage(max: number, type: 'image/png' | 'image/jpeg', contain: boolean): Promise<{ name: string; data: string } | null> {
+  return new Promise((resolve) => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/png,image/jpeg,image/webp,image/gif,image/svg+xml';
+    input.onchange = async () => {
+      const f = input.files?.[0];
+      if (!f) { resolve(null); return; }
+      try {
+        const bmp = await createImageBitmap(f);
+        const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+        const c = document.createElement('canvas');
+        if (contain) { c.width = c.height = max; } else { c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k); }
+        const g = c.getContext('2d')!;
+        g.imageSmoothingQuality = 'high';
+        if (contain) { const s = max / Math.max(bmp.width, bmp.height); const w = bmp.width * s, h = bmp.height * s; g.drawImage(bmp, (max - w) / 2, (max - h) / 2, w, h); }
+        else g.drawImage(bmp, 0, 0, c.width, c.height);
+        resolve({ name: f.name.replace(/\.[a-z0-9]+$/i, ''), data: c.toDataURL(type, 0.82) });
+      } catch { resolve(null); }
+    };
+    input.click();
+  });
+}
+
+function GlassPrefs() {
+  const t = useT();
+  const p = usePrefs();
+  const mac = store.info?.platform === 'darwin' && !!window.vneHost?.setVibrancy;
+  const walls: GlassBackdrop[] = [...(mac ? ['desktop' as const] : []), 'aurora', 'dusk', 'ocean', 'ember', 'mist'];
+  return (
+    <>
+      <Field label={t('prefs.glassBackdrop')} hint={mac ? t('prefs.glassDesktopHint') : undefined}>
+        <div className="wall-row">
+          {walls.map((w) => (
+            <button key={w} type="button" className={cx('wall-chip', p.glassBackdrop === w && 'active')} title={t(`prefs.wall.${w}`)} aria-label={t(`prefs.wall.${w}`)}
+              style={{ background: w === 'desktop' ? 'repeating-conic-gradient(var(--panel-3) 0 25%, var(--panel-2) 0 50%) 0 0 / 10px 10px' : GLASS_BACKDROPS[w as keyof typeof GLASS_BACKDROPS] }}
+              onClick={() => setPrefs({ glassBackdrop: w })}>{w === 'desktop' ? t('prefs.wall.desktop') : ''}</button>
+          ))}
+          <button type="button" className={cx('wall-chip', p.glassBackdrop === 'image' && 'active')} title={t('prefs.wall.image')} aria-label={t('prefs.wall.image')}
+            style={p.glassImage ? { backgroundImage: `url("${p.glassImage}")` } : undefined}
+            onClick={async () => { if (p.glassImage && p.glassBackdrop !== 'image') { setPrefs({ glassBackdrop: 'image' }); return; } const r = await pickImage(1600, 'image/jpeg', false); if (r) setPrefs({ glassImage: r.data, glassBackdrop: 'image' }); }}>
+            {p.glassImage ? '' : <Icon name="imagePlus" size={14} />}
+          </button>
+          {p.glassImage && <button type="button" className="link small" onClick={async () => { const r = await pickImage(1600, 'image/jpeg', false); if (r) setPrefs({ glassImage: r.data, glassBackdrop: 'image' }); }}>{t('prefs.wall.change')}</button>}
+        </div>
+      </Field>
+      <Field label={t('prefs.glassClarity')}>
+        <div className="range-row">
+          <input type="range" min={0} max={1} step={0.05} value={p.glassClarity} onChange={(e) => setPrefs({ glassClarity: Number(e.target.value) })} />
+          <span className="range-val">{Math.round(p.glassClarity * 100)}%</span>
+        </div>
+      </Field>
+      <Field label={t('prefs.glassBlur')}>
+        <div className="range-row">
+          <input type="range" min={0} max={60} step={2} value={p.glassBlur} onChange={(e) => setPrefs({ glassBlur: Number(e.target.value) })} />
+          <span className="range-val">{p.glassBlur}px</span>
+        </div>
+      </Field>
+    </>
+  );
+}
+
+function IconPrefs() {
+  const t = useT();
+  const p = usePrefs();
+  const add = async () => {
+    const r = await pickImage(256, 'image/png', true);
+    if (!r) return;
+    const id = Math.random().toString(36).slice(2, 9);
+    setPrefs({ customIcons: [...getPrefs().customIcons, { id, name: r.name.slice(0, 40), data: r.data }].slice(-12), icon: `custom:${id}` });
+  };
+  const remove = (id: string) => setPrefs({ customIcons: getPrefs().customIcons.filter((x) => x.id !== id), ...(getPrefs().icon === `custom:${id}` ? { icon: 'default' } : {}) });
+  return (
+    <div className="icon-grid">
+      {BUILTIN_ICONS.map((ic) => (
+        <button key={ic.id} type="button" className={cx('icon-choice', p.icon === ic.id && 'active')} onClick={() => setPrefs({ icon: ic.id })}>
+          <img src={ic.file} alt="" />{t(ic.label)}
+        </button>
+      ))}
+      {p.customIcons.map((ic) => (
+        <div key={ic.id} role="button" tabIndex={0} className={cx('icon-choice', p.icon === `custom:${ic.id}` && 'active')} onClick={() => setPrefs({ icon: `custom:${ic.id}` })} onKeyDown={(e) => { if (e.key === 'Enter') setPrefs({ icon: `custom:${ic.id}` }); }} title={ic.name}>
+          <img src={ic.data} alt="" /><span className="ellipsis" style={{ maxWidth: '100%' }}>{ic.name}</span>
+          <button type="button" className="icon-btn icon-remove" title={t('common.remove')} aria-label={t('common.remove')} onClick={(e) => { e.stopPropagation(); remove(ic.id); }}><Icon name="close" size={11} /></button>
+        </div>
+      ))}
+      <button type="button" className="icon-choice add" onClick={add} title={t('prefs.icon.addHint')}><Icon name="plus" size={18} />{t('prefs.icon.add')}</button>
+    </div>
   );
 }
 

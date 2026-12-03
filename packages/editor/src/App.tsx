@@ -44,6 +44,7 @@ import { UIDesigner, UIInspector, UI_TAB } from './systems/UIDesigner';
 import { MixerDialog } from './systems/Mixer';
 import { PublishDialog } from './systems/Publish';
 import { systemsMenu } from './systems/menu';
+import { AppIcon } from './ui/AppIcon';
 
 const isMacPlatform = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 
@@ -165,7 +166,7 @@ function TopBar() {
   const s = st.session;
   return (
     <header className="topbar">
-      <button type="button" className={cx('brand', !s && 'active')} onClick={() => { if (!guestPage) st.activate(-1); }} title={t('home.title')}><img className="brand-icon" src="./icon.png" alt="" draggable={false} /></button>
+      <button type="button" className={cx('brand', !s && 'active')} onClick={() => { if (!guestPage) st.activate(-1); }} title={t('home.title')}><AppIcon className="brand-icon" /></button>
       <div className="project-tabs" role="tablist">
         {st.sessions.map((x, i) => (
           <div key={x.id} className={cx('ptab', i === st.active && 'active')} role="tab" aria-selected={i === st.active} onClick={() => st.activate(i)} title={x.path}>

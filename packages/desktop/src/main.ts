@@ -4,7 +4,8 @@
  * - Exposes the host API over IPC (same table as browser mode).
  * - Supports several project windows and recovers from renderer crashes.
  */
-import { app, BrowserWindow, dialog, ipcMain, protocol, shell, Menu, net, safeStorage } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, protocol, shell, Menu, net, safeStorage, nativeImage, nativeTheme, type NativeImage } from 'electron';
+import * as fsp from 'node:fs/promises';
 import * as path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createHost } from '../../host/src/api';
@@ -54,6 +55,14 @@ const host = createHost({
   },
 });
 
+function applyAppIcon(img: NativeImage): void {
+  if (img.isEmpty()) return;
+  if (process.platform === 'darwin') app.dock?.setIcon(img);
+  else for (const w of BrowserWindow.getAllWindows()) w.setIcon(img);
+  customIcon = img;
+}
+let customIcon: NativeImage | null = null;
+
 function createWindow(query = ''): BrowserWindow {
   const win = new BrowserWindow({
     width: 1480,
@@ -63,7 +72,7 @@ function createWindow(query = ''): BrowserWindow {
     backgroundColor: '#14151c',
     title: 'Visual Novel Editor',
     // Window/taskbar icon on Windows and Linux (macOS uses the app bundle's icon).
-    icon: process.platform === 'darwin' ? undefined : path.join(DIST, 'editor', 'icon.png'),
+    icon: process.platform === 'darwin' ? undefined : customIcon || path.join(DIST, 'editor', 'icon.png'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -172,6 +181,37 @@ app.whenReady().then(() => {
   ipcMain.handle('vne:window.new', () => { createWindow(); return true; });
   ipcMain.handle('vne:locale', (_e, locale: string) => { if (locale !== menuLocale) buildMenu(locale); return true; });
   ipcMain.handle('vne:zoom', (e, factor: number) => { const f = Math.max(0.7, Math.min(1.6, Number(factor) || 1)); e.sender.setZoomFactor(f); return f; });
+  // 2.0: the glass appearance shows the desktop through the window (macOS), and the icon can be changed.
+  ipcMain.handle('vne:vibrancy', (e, mode: 'dark' | 'light' | null) => {
+    const win = BrowserWindow.fromWebContents(e.sender);
+    if (!win || process.platform !== 'darwin') return false;
+    if (mode) {
+      nativeTheme.themeSource = mode;
+      win.setBackgroundColor('#00000000');
+      win.setVibrancy('under-window');
+    } else {
+      win.setVibrancy(null);
+      win.setBackgroundColor('#14151c');
+      nativeTheme.themeSource = 'system';
+    }
+    return true;
+  });
+  ipcMain.handle('vne:appIcon', async (_e, data: string | null) => {
+    const file = path.join(app.getPath('userData'), 'app-icon.png');
+    if (!data) { await fsp.rm(file, { force: true }); applyAppIcon(nativeImage.createFromPath(path.join(DIST, 'editor', 'icon.png'))); return true; }
+    const m = /^data:image\/(png|jpeg|webp);base64,(.+)$/.exec(String(data));
+    if (!m) return false;
+    const img = nativeImage.createFromBuffer(Buffer.from(m[2], 'base64'));
+    if (img.isEmpty()) return false;
+    await fsp.writeFile(file, img.resize({ width: 512, height: 512, quality: 'best' }).toPNG());
+    applyAppIcon(img);
+    return true;
+  });
+  {
+    // The icon chosen last time (the Dock shows the app bundle's icon until this runs).
+    const saved = nativeImage.createFromPath(path.join(app.getPath('userData'), 'app-icon.png'));
+    if (!saved.isEmpty()) applyAppIcon(saved);
+  }
   buildMenu();
   createWindow();
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });

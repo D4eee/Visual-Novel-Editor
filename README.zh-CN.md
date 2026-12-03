@@ -16,7 +16,7 @@
   <a href="https://github.com/D4eee/Visual-Novel-Editor/releases/latest">下载编辑器</a> ·
   <a href="docs/user-guide/README.zh-CN.md">使用指南</a> ·
   <a href="docs/mcp/README.md">MCP / AI 工具指南</a> ·
-  <a href="docs/release-notes/v1.6.0.md#简体中文">更新说明</a> ·
+  <a href="docs/release-notes/v2.0.0.md#简体中文">更新说明</a> ·
   <a href="community/README.zh-CN.md">模组与预设</a> ·
   <a href="docs/modding/getting-started.zh-CN.md">模块开发入门</a>
 </p>
@@ -91,17 +91,14 @@ codesign --force --deep --sign - "/Applications/Visual Novel Editor.app"
 
 [快速上手教程](docs/user-guide/getting-started.zh-CN.md) 会带你完成一个拥有两条路线的小故事。
 
-## 1.6.0 更新亮点
+## 2.0.0 更新亮点
 
-- **系统界面：** 像编辑页面一样设计标题、菜单、存读档、设置、回顾、确认框、鉴赏、百科、物品和成就界面。四个预设（极简、古典、科幻、像素）一键设计全部界面；主题可以统一改变所有界面；可以保存自己的预设，并以 `.vneui` 文件分享。
-- **游戏内百科：** 台词中出现的名词带下划线，首次出现即解锁，玩家点击即可查看。
-- **成就：** 由积木或结局解锁，游戏中弹出提示并有成就界面；通过 steamworks.js 同步到 Steam。
-- **混音器：** 总线可调音量、静音、效果（均衡、压缩、混响、回声、滤波、限制及模组效果）和玩家音量滑块；语音播放时音乐自动闪避。可以通过 Plugalyzer 用 **VST3 插件** 处理音频文件。
-- **发布：** 导出体积报告与 WebP / Opus 压缩；用 butler 推送到 itch.io；生成含 SteamPipe 脚本和成就列表的 Steam 上传包。
-- 窄窗口下更简洁的剧情图工具栏、更清爽的配音表格；以上功能均有对应的 AI 工具。
-- 项目格式 11 / 模组 API 1.11。
+- **全新外观，随你选择：** 设置 › 外观 新增 **标准** 和 **玻璃** 两种外观。玻璃面板半透明并带模糊；macOS 桌面版可以透出你的桌面，其他情况下使用壁纸或你自己的图片。
+- **三个色系的主题：** 黑色系（默认、黑金、黑红、黑蓝、黑紫、午夜、暗灰、暖调）、白色系（纯白、象牙、薰衣草）和灰色系（石墨、蓝灰、雾灰）。每个主题都会设置界面的全部颜色，自定义背景色和强调色仍然可用。
+- **自选图标：** 经典、蓝宝石、薰衣草、绯红、紫罗兰、鎏金，或你自己的图片——显示在开始页、顶栏、浏览器标签以及程序坞或任务栏上。
+- 游戏、项目和模组都没有变化（引擎 1.6、项目格式 11、模组 API 1.11）。
 
-查看[完整更新说明](docs/release-notes/v1.6.0.md#简体中文)。首页介绍以当前源码为准；更新说明记录对应已发布版本的变化。之前的版本：[1.5.0](docs/release-notes/v1.5.0.md#简体中文)、[1.4.0](docs/release-notes/v1.4.0.md#简体中文)、[1.3.1](docs/release-notes/v1.3.1.md#简体中文)、[1.3.0](docs/release-notes/v1.3.0.md#简体中文)、[1.2.0](docs/release-notes/v1.2.0.md#简体中文)、[1.1.1](docs/release-notes/v1.1.1.md#简体中文)、[1.1.0](docs/release-notes/v1.1.0.md#简体中文)、[1.0.0](docs/release-notes/v1.0.0.md#简体中文)、[0.3.1](docs/release-notes/v0.3.1.md#简体中文)。
+查看[完整更新说明](docs/release-notes/v2.0.0.md#简体中文)。首页介绍以当前源码为准；更新说明记录对应已发布版本的变化。之前的版本：[1.6.0](docs/release-notes/v1.6.0.md#简体中文)、[1.5.0](docs/release-notes/v1.5.0.md#简体中文)、[1.4.0](docs/release-notes/v1.4.0.md#简体中文)、[1.3.1](docs/release-notes/v1.3.1.md#简体中文)、[1.3.0](docs/release-notes/v1.3.0.md#简体中文)、[1.2.0](docs/release-notes/v1.2.0.md#简体中文)、[1.1.1](docs/release-notes/v1.1.1.md#简体中文)、[1.1.0](docs/release-notes/v1.1.0.md#简体中文)、[1.0.0](docs/release-notes/v1.0.0.md#简体中文)、[0.3.1](docs/release-notes/v0.3.1.md#简体中文)。
 
 ## 文档导航
 
@@ -120,6 +117,7 @@ codesign --force --deep --sign - "/Applications/Visual Novel Editor.app"
 | 设计标题、菜单和存档界面 | [系统界面、百科与成就](docs/user-guide/system-screens.zh-CN.md) |
 | 调整声音混音 | [混音器与 VST3 处理](docs/user-guide/mixer.zh-CN.md) |
 | 发布到 itch.io 或 Steam | [体积、itch.io 与 Steam](docs/user-guide/publishing.zh-CN.md) |
+| 更换编辑器的主题、玻璃外观和图标 | [外观：主题、玻璃与图标](docs/user-guide/appearance.zh-CN.md) |
 | 弯曲和复制元素 | [骨骼与几何节点](docs/user-guide/geometry.zh-CN.md) |
 | 下载模组和预设 | [社区](community/README.zh-CN.md) |
 | 开发扩展模块 | [模块开发入门](docs/modding/getting-started.zh-CN.md) |

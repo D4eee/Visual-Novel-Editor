@@ -4,6 +4,7 @@ import { call } from '../host';
 import { Button, IconButton, cx } from '../ui/controls';
 import { Icon } from '../ui/Icon';
 import { openMenu } from '../ui/Menu';
+import { AppIcon } from '../ui/AppIcon';
 
 interface Recent { path: string; name: string; opened: string }
 interface Example { id: string; name: string; description: string; descriptions?: Record<string, string>; path: string; iconUrl?: string | null; scenes?: number; chapters?: number }
@@ -103,7 +104,7 @@ export function Home() {
     <div className="home">
       <div className="home-inner">
         <header className="home-head">
-          <img className="logo-mark" src="./icon.png" alt="" draggable={false} />
+          <AppIcon className="logo-mark" />
           <div>
             <h1>{t('app.name')}</h1>
             <p className="muted">{t('home.tagline')}</p>

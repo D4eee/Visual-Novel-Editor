@@ -78,6 +78,9 @@ async function main() {
   await mkdir(dist, { recursive: true });
   await writeHtml();
   await copyFile(path.join(root, 'resources/icons/app.png'), path.join(dist, 'editor', 'icon.png'));
+  // 2.0: icons the user can pick in Settings › Appearance.
+  await mkdir(path.join(dist, 'editor', 'icons'), { recursive: true });
+  for (const f of await readdir(path.join(root, 'resources/icons/choices'))) if (f.endsWith('.png')) await copyFile(path.join(root, 'resources/icons/choices', f), path.join(dist, 'editor', 'icons', f));
   if (watch) {
     for (const b of builds.filter(present)) (await esbuild.context(b)).watch();
     console.log('Watching for changes…');

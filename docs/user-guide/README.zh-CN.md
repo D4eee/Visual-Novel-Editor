@@ -33,6 +33,7 @@
 | 发布作品 | [体积、itch.io 与 Steam](publishing.zh-CN.md) | 体积报告、WebP 与 Opus 压缩、推送到 itch.io、Steam 上传包与 Steam 成就 |
 | 保存项目 | [项目与恢复（英文）](projects.md) | 项目文件、保存、备份与异常恢复 |
 | 借助 AI | [AI 助手（英文）](ai-assistant.md) | 连接 Claude 或 OpenAI 兼容模型，让它直接编辑项目 |
+| 个性化 | [外观：主题、玻璃与图标](appearance.zh-CN.md) | 黑/白/灰三个色系的主题、玻璃外观、可选的编辑器图标 |
 | 个性化 | [设置（英文）](settings.md) | 语言、主题与颜色、字体大小、编辑、AI 与图片生成设置 |
 | 随时查阅 | [快捷键（英文）](shortcuts.md) · [双语术语表](glossary.md) | 操作方式与术语解释 |
 
