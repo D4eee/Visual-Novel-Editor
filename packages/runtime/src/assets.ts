@@ -49,6 +49,29 @@ export class AssetLoader {
     return e.ready ? e.img : null;
   }
 
+  private texts = new Map<string, { text: string | null; failed: boolean; url: string }>();
+
+  /** Text content of an asset (a .cube color table…), or null while loading / when missing (2.1). */
+  text(id: string | null | undefined): string | null {
+    if (!id) return null;
+    const a = this.asset(id);
+    if (!a) { this.missing.add(id); return null; }
+    const url = this.resolveUrl(a);
+    let e = this.texts.get(id);
+    if (e && e.url !== url) { this.texts.delete(id); e = undefined; }
+    if (!e) {
+      const entry = { text: null as string | null, failed: false, url };
+      this.texts.set(id, entry);
+      const f: any = (globalThis as any).fetch;
+      if (typeof f !== 'function') { entry.failed = true; return null; }
+      f(url).then((r: any) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
+        .then((txt: string) => { entry.text = txt; this.onLoad?.(); })
+        .catch(() => { entry.failed = true; this.missing.add(id); this.onLoad?.(); });
+      return null;
+    }
+    return e.text;
+  }
+
   imageFailed(id: string | null | undefined): boolean {
     if (!id) return false;
     return !!this.images.get(id)?.failed || !this.asset(id);
@@ -78,8 +101,8 @@ export class AssetLoader {
   }
 
   invalidate(id?: string): void {
-    if (id) this.images.delete(id);
-    else this.images.clear();
+    if (id) { this.images.delete(id); this.texts.delete(id); }
+    else { this.images.clear(); this.texts.clear(); }
   }
 }
 

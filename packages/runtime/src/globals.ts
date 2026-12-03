@@ -1,4 +1,5 @@
-import type { Layer, LayerInstance, Project, SceneData } from '@vne/core';
+import type { Layer, LayerInstance, Project, SceneData, ScriptStack } from '@vne/core';
+import { ScriptEngine, type ScriptHost } from './script';
 import { GLOBAL_NODE_ID, findItem, toList } from '@vne/core';
 import type { GameRuntime } from './game';
 
@@ -15,8 +16,38 @@ export class GlobalPage {
   readonly labels: Layer[] = [];
   readonly labelValues = new Map<string, () => string>();
   private started = false;
+  /** Global scripts set to keep running across pages (2.1): one engine for the whole game. */
+  private persistent: ScriptEngine | null = null;
 
   constructor(private rt: GameRuntime) {}
+
+  /** Global scripts that keep running from page to page. */
+  get persistentStacks(): ScriptStack[] {
+    return (this.data?.scripts || []).filter((s) => s.persist && s.enabled);
+  }
+
+  /** Start the cross-page scripts (once per game; called when a page starts). */
+  startScripts(): void {
+    if (this.persistent || !this.persistentStacks.length) return;
+    const rt = this.rt;
+    const host: ScriptHost = {
+      engine: rt.engine, project: rt.project, vars: rt.vars, runtime: rt.api,
+      // Blocks act on whichever page is playing now.
+      get scene() { return rt.scene; },
+      sleep: (s, tok) => rt.sleep(s, tok),
+      nextFrame: (tok) => rt.nextFrame(tok),
+      emit: (e) => rt.scene?.dispatch(e),
+      reportError: (source, err, extra) => rt.reportError(source, err, { ...extra, nodeId: GLOBAL_NODE_ID }),
+      trace: (blockId) => rt.debug.emit('block', { blockId, nodeId: GLOBAL_NODE_ID }),
+    };
+    host.functions = rt.functions;
+    this.persistent = new ScriptEngine(host, () => this.persistentStacks);
+    this.persistent.start();
+  }
+
+  dispatch(e: { type: string; [k: string]: any }): number {
+    return this.persistent ? this.persistent.dispatch(e) : 0;
+  }
 
   get data(): SceneData | null {
     const n = this.rt.project.nodes[GLOBAL_NODE_ID];
@@ -50,6 +81,8 @@ export class GlobalPage {
 
   /** New game / back to title: forget everything. */
   reset(): void {
+    this.persistent?.stopAll();
+    this.persistent = null;
     for (const [id, inst] of this.instances) { try { inst.stop?.(); inst.dispose?.(); } catch (err) { this.rt.reportError('layer', err, { layerId: id }); } }
     this.instances.clear();
     this.layerState.clear();

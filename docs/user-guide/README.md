@@ -16,11 +16,12 @@ Start with the [getting-started tutorial](getting-started.md), then explore the 
 | Bring to life | [Characters](characters.md) | Skeletons, motions, expressions, Spine import, and the character library |
 | Work together | [Working together](collaboration.md) | Share a project, join from an editor or a browser, roles and assignments, task board, comments, networks, Git-friendly files |
 | Animate | [Animation](animation.md) | The After Effects-style timeline: layer bars, keyframes, graph editor, parent links, motion paths, markers, waveforms, expressions, and precomposing |
-| Style | [Effects](effects.md) | Procedural effect graphs, presets, and shaders |
+| Style | [Effects](effects.md) | Procedural effect graphs, screen effects, LUTs, node groups, and shaders |
+| Style | [Transitions](transitions.md) | Transitions between pages and on story connections; transition graphs and GL Transitions code |
 | Bend and copy | [Bones and geometry nodes](geometry.md) | Bend any element with bones; move, copy and bend it with node math |
-| Interact | [Visual scripting](scripting.md) | Triggers, blocks, conditions, and reusable behaviors |
+| Interact | [Visual scripting](scripting.md) | Triggers, blocks, conditions, reusable behaviors; global scripts, tags and page blocks |
 | Build systems | [Game module](game-module.md) | Inheritance, global elements, sprites, lists, and collectibles |
-| Organize | [Assets](assets.md) | Importing, previews, usage, and relinking missing files |
+| Organize | [Assets](assets.md) | Importing, previews, usage, relinking missing files, Lottie animations and .cube color tables |
 | Track state | [Variables and characters](data.md) | Story data and character definitions |
 | Extend | [Modules](modules.md) | Installing and using extensions |
 | Test | [Preview and debugging](preview.md) | Preview scopes and debugging tools |

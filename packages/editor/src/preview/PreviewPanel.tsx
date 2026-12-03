@@ -93,6 +93,8 @@ export function PreviewPanel({ session }: { session: ProjectSession }) {
         resolveAssetUrl: (a: Asset) => session.assetUrl(a),
       });
       rtRef.current = rt;
+      // The running preview (for automated tests).
+      (globalThis as any).__vnePreviewRuntime = rt;
       const refreshVars = () => setVars(rt!.vars.all().map((v) => ({ id: v.def.id, name: v.def.name, value: v.value as VarValue, scope: v.scope })));
       rt.debug.on('node', (e) => { setCurrent({ id: e.nodeId, name: e.name, type: e.type }); setPath([...rt!.path]); push({ time: Date.now(), text: `▶ ${e.name}`, kind: 'node' }); refreshVars(); });
       rt.debug.on('var', (e) => { refreshVars(); push({ time: Date.now(), text: `${e.name} = ${JSON.stringify(e.value)}`, kind: 'var' }); });

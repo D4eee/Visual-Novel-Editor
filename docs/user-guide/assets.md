@@ -8,7 +8,20 @@ Assets are the images, audio, video and fonts of a project. They are copied into
 - Identical files are recognised by content and never duplicated.
 - Drag an asset onto the scene canvas to create a layer: a screen-sized image becomes the background (if the scene has none), other images become image layers, and audio and video become audio and video layers.
 
-Supported: PNG, JPEG, WebP, AVIF, GIF, SVG, BMP · MP3, OGG/Opus, WAV, M4A/AAC, FLAC · MP4 (H.264), WebM, MOV, OGV · TTF, OTF, WOFF, WOFF2. For exported games, prefer PNG/WebP, OGG or M4A, and MP4 (H.264) or WebM.
+Supported: PNG, JPEG, WebP, AVIF, GIF, SVG, BMP · MP3, OGG/Opus, WAV, M4A/AAC, FLAC · MP4 (H.264), WebM, MOV, OGV · TTF, OTF, WOFF, WOFF2 · **.cube** color tables (2.1, used by the *Color table (LUT)* effect node). For exported games, prefer PNG/WebP, OGG or M4A, and MP4 (H.264) or WebM.
+
+## Lottie animations (After Effects)
+
+**Add element → Animation → Lottie animation (After Effects)…** imports a `.json` exported with [Bodymovin](https://aescripts.com/bodymovin/) (or from LottieFiles). It becomes a **composition** of ordinary elements with keyframes, placed on the page and looping:
+
+- each Lottie layer becomes a group (position, scale, rotation, opacity) with a group for its anchor point;
+- shape groups become **free shapes** (SVG paths; animated paths morph between keys), with their fill and stroke (two-color gradients);
+- solids become rectangles, pictures become images (embedded pictures are added to Assets; pictures next to the file are imported from there), text becomes text;
+- parenting becomes *parent & link*, so the layer order stays as in After Effects; easing curves and hold keys are kept; in / out points become the layer bars of the composition's timeline.
+
+A note lists what could not be converted: masks and track mattes, trim paths, repeaters, merge paths, time remapping, 3D layers, effects, expressions and layer styles. Open the composition to change anything, like any other element.
+
+Plugins and presets of After Effects and Premiere themselves cannot be loaded (they only run inside those programs); use Lottie for animations and .cube files for color grades.
 
 ## Generating images
 

@@ -52,12 +52,12 @@ Right-click an element → **Geometry nodes…** opens the node editor. Pick a *
 | Category | Nodes |
 | --- | --- |
 | Input | Time, Index (of each copy), Random, This element, Element property, Variable |
-| Value, math, vector | Number, Math, Map range, Mix (with easing), Wave, Smooth noise, Spring, Vector, Split vector, Vector math |
+| Value, math, vector | Number, Math, Map range, Smooth step, Clamp, Mix (with easing), Curve, Wave, Smooth noise, Spring, Color, Mix colors, Vector, Split vector, Vector math |
 | Copies | Grid of copies, Circle of copies, Line of copies, Copies along a curve (wave, spiral, arc, heart, infinity) |
 | Copies: change | Change copies (offset, rotation, scale, opacity), Join copies, Keep some copies |
 | Bend (mesh) | Wave bend, Twist, Bend, Bulge / pinch, Wobble, Squash & stretch, Taper |
 | Bones | Turn bone, Bone angle |
-| Drive | Move element, Drive property |
+| Drive | Move element, Drive property, Drive color |
 | Output | Output (copies and bends) |
 
 Connections are typed by color: numbers (blue), vectors (purple), copies (green) and bends (orange). A number can go into a vector input (both x and y).
@@ -69,6 +69,8 @@ Connections are typed by color: numbers (blue), vectors (purple), copies (green)
 **Drive.** *Move element* adds an offset, a turn, a scale and an opacity to the element every frame (on top of its keyframes). *Turn bone* turns, moves or stretches one of its bones. *Drive property* sets any number property of this or another element, including an effect's parameters (listed as *Effect: …*), with *set*, *add* or *multiply*.
 
 Geometry nodes run every frame while the game plays and in the editor; drivers read the elements' own values, so they never feed back into themselves.
+
+Since 2.1 the value and math nodes (Time, Number, Random, Variable, Element property, Math, Map range, Mix, Curve, Wave, Smooth noise, Spring, Drive property…) are **the same nodes as in effect graphs**, so what you learn in one works in the other. Older projects are converted when opened. **Groups** (⌘G / Ctrl+G), **My nodes**, **reroute points** and **frames** work here as in [effect graphs](effects.md#groups-reroute-points-and-frames-21).
 
 ### Saving and sharing
 

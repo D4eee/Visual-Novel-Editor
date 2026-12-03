@@ -6,6 +6,8 @@ import { installTooltips } from './ui/Tooltip';
 import { applyPrefs, setPrefs } from './state/prefs';
 import { call } from './host';
 import { runTool, mcpTools, TOOL_NAMES } from './ai/tools';
+import * as VneRuntime from '@vne/runtime';
+import * as VneCore from '@vne/core';
 
 // Used by module mount contexts and a few non-React helpers.
 (globalThis as any).__vneStore = store;
@@ -16,6 +18,10 @@ import { runTool, mcpTools, TOOL_NAMES } from './ai/tools';
 (globalThis as any).__vneRunTool = (name: string, input: any) => (store.session ? runTool(store.session, name, input, 'Test') : Promise.reject(new Error('No project is open')));
 // Their MCP-shaped definitions (for documentation snapshots, see docs/mcp/AI.md).
 (globalThis as any).__vneTools = (readOnly = false) => mcpTools(readOnly).map((t) => ({ ...t, readOnly: TOOL_NAMES.find((x) => x.name === t.name)?.readOnly || false }));
+
+// Runtime and core functions (for automated tests of effect nodes and transitions, 2.1).
+(globalThis as any).__vneRT = VneRuntime;
+(globalThis as any).__vneCore = VneCore;
 
 installTooltips();
 // Editor preferences (for automated screenshots of themes).

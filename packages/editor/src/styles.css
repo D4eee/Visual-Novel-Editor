@@ -2009,3 +2009,42 @@ html.glass .comp-canvas { background-color: rgba(10, 11, 15, .55); }
 /* Light themes: port colors are tuned for dark backgrounds, so lines and ports are drawn darker. */
 html.light .gedge-line, html.light .gport, html.light .port-dot { filter: brightness(.62) saturate(1.3); }
 html.light .gedge.selected .gedge-line { filter: brightness(.62) saturate(1.3) drop-shadow(0 0 4px rgba(var(--accent-rgb),.6)); }
+
+/* ------------------------------------------------------------------ */
+/* 2.1: node graph helpers, previews, transitions, screen effects     */
+/* ------------------------------------------------------------------ */
+.gframe { position: absolute; border: 1px solid color-mix(in srgb, var(--node-color) 55%, transparent); background: color-mix(in srgb, var(--node-color) 9%, transparent); border-radius: 10px; }
+.gframe.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.gframe-head { height: 26px; padding: 0 10px; display: flex; align-items: center; font-size: calc(12px * var(--fs, 1)); font-weight: 600; color: var(--text-2); cursor: grab; border-radius: 9px 9px 0 0; background: color-mix(in srgb, var(--node-color) 18%, transparent); user-select: none; }
+.gframe-resize { position: absolute; right: 0; bottom: 0; width: 14px; height: 14px; cursor: nwse-resize; background: linear-gradient(135deg, transparent 50%, color-mix(in srgb, var(--node-color) 70%, transparent) 50%); border-radius: 0 0 9px 0; }
+.gnode.reroute { border-radius: 50%; background: var(--node-color); border: 2px solid var(--node-bg); box-shadow: 0 1px 4px rgba(0,0,0,.35); }
+.gnode.reroute.selected { box-shadow: 0 0 0 2px var(--accent); }
+.gnode.reroute .gport { position: absolute; top: 50%; width: 9px; height: 9px; margin-top: -4.5px; opacity: 0; }
+.gnode.reroute .gport.in { left: -3px; } .gnode.reroute .gport.out { right: -3px; }
+.gnode.reroute:hover .gport, .graph.linking .gnode.reroute .gport { opacity: 1; }
+.gedge-badge { pointer-events: none; } .gedge-badge text { font-size: 11px; fill: var(--bg); font-weight: 700; }
+.graph-crumbs { position: absolute; left: 12px; bottom: 12px; display: flex; align-items: center; gap: 2px; background: var(--float-bg); border: 1px solid var(--line); border-radius: 8px; padding: 3px 6px; font-size: calc(12px * var(--fs, 1)); }
+.graph-crumbs span { display: inline-flex; align-items: center; gap: 2px; color: var(--muted); }
+.graph-crumbs button { border: none; background: none; color: var(--text-2); cursor: pointer; padding: 2px 4px; border-radius: 4px; font: inherit; }
+.graph-crumbs button:hover { background: var(--panel-3); color: var(--text); }
+.graph-crumbs button.current { color: var(--text); font-weight: 600; }
+.node-preview { display: block; width: 100%; height: auto; margin: 2px 0 6px; border-radius: 5px; background-color: #2b2d33; background-image: linear-gradient(45deg, #3a3d45 25%, transparent 25%, transparent 75%, #3a3d45 75%), linear-gradient(45deg, #3a3d45 25%, transparent 25%, transparent 75%, #3a3d45 75%); background-size: 12px 12px; background-position: 0 0, 6px 6px; }
+.node-number { margin-left: auto; font-size: calc(11px * var(--fs, 1)); color: var(--muted); font-variant-numeric: tabular-nums; }
+.fx-value-slot { display: contents; }
+.fx-mode, .script-scope { margin: 6px 0 4px; flex-wrap: nowrap; flex-shrink: 0; }
+.fx-mode .seg-btn, .script-scope .seg-btn { white-space: nowrap; flex-shrink: 0; }
+.blk-test-bar .scope-hint { min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.blk-test-bar > .btn, .blk-test-bar > button { flex-shrink: 0; }
+.script-scope .count { font-size: 10px; padding: 0 5px; border-radius: 8px; background: var(--panel-3); color: var(--text-2); }
+.blk-test-bar .scope-hint { margin-left: 6px; }
+.blk-stack.foreign { opacity: .62; }
+.blk-stack.foreign:hover, .blk-stack.foreign.targeted { opacity: .9; }
+.blk-badges { display: inline-flex; gap: 3px; margin-right: 4px; opacity: .85; }
+.tag-field { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; min-height: 28px; padding: 3px 6px; border: 1px solid var(--line-2); border-radius: 6px; background: var(--panel-2); }
+.tag-chip { display: inline-flex; align-items: center; gap: 3px; height: 20px; padding: 0 4px 0 7px; border-radius: 10px; background: var(--accent-soft); color: var(--text); font-size: calc(12px * var(--fs, 1)); }
+.tag-chip button { border: none; background: none; color: var(--muted); cursor: pointer; display: inline-flex; padding: 1px; }
+.tag-input { flex: 1; min-width: 60px; border: none; outline: none; background: transparent; color: var(--text); font: inherit; font-size: calc(12px * var(--fs, 1)); }
+.tr-preview { margin: 6px 0; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); background: #000; }
+.tr-preview canvas { display: block; width: 100%; height: auto; }
+.tr-uses { display: flex; flex-wrap: wrap; gap: 4px; }
+.transition-ws .fx-side { width: 280px; }

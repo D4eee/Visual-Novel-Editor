@@ -10,7 +10,7 @@
 export type Id = string;
 
 export const PROJECT_FORMAT = 'vne.project';
-export const PROJECT_FORMAT_VERSION = 11;
+export const PROJECT_FORMAT_VERSION = 12;
 
 export interface Project {
   format: typeof PROJECT_FORMAT;
@@ -29,6 +29,8 @@ export interface Project {
   assets: Asset[];
   compositions: Composition[];
   effectGraphs: EffectGraph[];
+  /** Transition graphs (2.1): drawn between two pages from the last frame, the next frame and the progress. */
+  transitionGraphs?: EffectGraph[];
   behaviors: Behavior[];
   /** Modules this project depends on. */
   modules: ModuleDependency[];
@@ -126,9 +128,12 @@ export interface ExtrasSettings {
 }
 
 export interface TransitionRef {
+  /** A registered transition ("fade", "slide"…) or "graph" for a transition graph (2.1). */
   type: string;
   duration: number;
   params?: Record<string, unknown>;
+  /** With type "graph": the graph in Project.transitionGraphs. */
+  graphId?: Id;
 }
 
 export interface Chapter {
@@ -163,6 +168,8 @@ export interface StoryEdge {
   id: Id;
   from: PortRef;
   to: PortRef;
+  /** Transition used when the story goes along this connection (2.1); otherwise the next page's own. */
+  transition?: TransitionRef | null;
 }
 
 export type VarType = 'number' | 'string' | 'boolean' | 'list';
@@ -389,6 +396,8 @@ export interface SceneData {
   holdSeconds: number;
   /** Offered in the Extras menu's scene replay once visited (1.5). */
   replay?: boolean;
+  /** Screen effect (2.1): an effect graph over the whole frame of this page (on the global page: every page). */
+  post?: LayerEffect | null;
   [key: string]: unknown;
 }
 
@@ -423,6 +432,8 @@ export interface Layer {
   link?: Id | null;
   /** Set on the group a scene preset was loaded into (switching presets replaces it). */
   presetGroup?: Id;
+  /** Tags (2.1): global scripts can react to every element with a tag, on any page. */
+  tags?: string[];
 }
 
 export type LayerEffect =
@@ -524,6 +535,8 @@ export interface ScriptStack {
   enabled: boolean;
   hat: Block;
   body: Block[];
+  /** Global page only (2.1): keep running from page to page instead of starting again on each page. */
+  persist?: boolean;
 }
 
 export interface Block {
@@ -589,6 +602,10 @@ export interface GeoGraph {
 export interface EffectGraph {
   id: Id;
   name: string;
+  /** What the graph is for (2.1); effect graphs without it are element effects. */
+  kind?: 'effect' | 'transition' | 'post';
+  /** Built-in preset the graph was made from (transition presets are added once per project). */
+  presetId?: string;
   nodes: EffectNode[];
   edges: EffectEdge[];
   params: EffectParam[];

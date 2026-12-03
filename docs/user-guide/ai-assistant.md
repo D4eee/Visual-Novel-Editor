@@ -43,10 +43,13 @@ The assistant works through the editor's tools, described in the Model Context P
 | Bones and geometry | add bones to an element and bind them (then animate the bones like any element), geometry nodes from a starting point or a full graph |
 | Animation | keyframes on any animatable property, animation presets |
 | Looks | built-in looks for text, shapes, buttons and free dialogue; picture effects (including the After Effects-style presets) |
-| Interactions | scripts made of blocks (trigger + actions) |
+| Effects and transitions (2.1) | the effect node types (`list_effect_nodes`); element effects, [screen effects](effects.md) and [transition graphs](transitions.md) from a preset or a full graph (`set_effect_graph`); transitions of pages, story connections and the project default (`set_transition`); element tags (`set_tags`); [Lottie](assets.md#lottie-animations-after-effects) import (`import_lottie`) |
+| Interactions | scripts made of blocks (trigger + actions), on a page or on the global page (every page; can keep running across pages), with tags and the element of the event |
 | Project | title, resolution, text speed, text box style |
 | Images | generate a background or character sketch with the service from *Settings → Image generation* (only when you ask: images cost money) |
 | Navigation | open a scene or select an element for you to see |
+
+Things to ask for since 2.1: "use the Burn transition from the prologue to the first page", "give every page film grain", "tag every door 'door' and make clicking any door play the door sound".
 
 Things to ask for since 1.3.1: "add a speech bubble above Mia that says three lines, one per click, the last one waving", "give the selected flag two bones and make it wave", "put a pulsing ring of copies around the star".
 

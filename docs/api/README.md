@@ -1,6 +1,6 @@
 # API reference
 
-Module API version **1.11.0** · engine 1.6.0. Generated from [`sdk/types/index.d.ts`](../../sdk/types/index.d.ts) by `npm run docs:api` — the typings are the source of truth; use them for autocompletion with `// @ts-check`.
+Module API version **1.12.0** · engine 1.7.0. Generated from [`sdk/types/index.d.ts`](../../sdk/types/index.d.ts) by `npm run docs:api` — the typings are the source of truth; use them for autocompletion with `// @ts-check`.
 
 Guides: [runtime extensions](../modding/runtime.md) · [editor extensions](../modding/editor.md) · [manifest](../modding/manifest.md).
 
@@ -158,6 +158,8 @@ export interface PropDef {
   animatable?: boolean;
   /** Sampling a timeline key of this prop also reports `<key>Since`: seconds since that key (API 1.6). */
   clock?: boolean;
+  /** SVG path text: keys with the same commands morph from one to the next (API 1.12). */
+  morph?: boolean;
   group?: string;
   description?: string;
   hidden?: boolean;
@@ -432,7 +434,9 @@ export interface BlockArgDef {
   type: 'number' | 'string' | 'boolean' | 'layer' | 'animation' | 'variable' | 'asset' | 'choice' | 'line' | 'key' | 'select' | 'expr' | 'port' | 'node' | 'character' | 'portrait' | 'behavior' | 'prop' | 'ease' | 'message'
     | 'item' | 'param' | 'motion' | 'expression'
     /** API 1.11: a codex entry, an achievement, a system screen (menu, codex, inventory …). */
-    | 'codex' | 'achievement' | 'screen';
+    | 'codex' | 'achievement' | 'screen'
+    /** API 1.12: a page (empty = any page). */
+    | 'page';
   default?: any;
   options?: { value: string | number; label: string }[];
   assetKind?: 'image' | 'audio' | 'video';
@@ -484,29 +488,46 @@ export interface BlockDef {
   setup?(ctx: ScriptContext, args: Record<string, any>, fire: () => void): (() => void) | void;
 }
 
-export interface EffectPortDef { id: string; label: string; type: 'image' | 'number' | 'color' | 'boolean' | 'select' | 'string' | 'layer' | 'prop' | 'variable'; default?: any; min?: number; max?: number; step?: number; options?: { value: string | number; label: string }[]; inlineOnly?: boolean }
+export interface EffectPortDef {
+  id: string; label: string;
+  /** `asset` (API 1.12): a picture or a file from Assets, with `assetKind` 'image' or 'lut' (.cube). */
+  type: 'image' | 'number' | 'color' | 'boolean' | 'select' | 'string' | 'layer' | 'prop' | 'variable' | 'asset';
+  default?: any; min?: number; max?: number; step?: number; options?: { value: string | number; label: string }[]; inlineOnly?: boolean;
+  assetKind?: string;
+}
 
 export interface EffectContext {
   time: number;
   width: number; height: number;
   input: HTMLCanvasElement | null;
   pool: { acquire(w: number, h: number): HTMLCanvasElement };
-  /** Run a GLSL ES 1.0 fragment shader. Uniforms: u_image, u_size, u_time, varying uv. */
-  shaders: { run(pool: any, frag: string, input: HTMLCanvasElement, uniforms?: Record<string, number | number[]>, time?: number): HTMLCanvasElement };
+  /** Run a GLSL ES 1.0 fragment shader. Uniforms: u_image, u_image2, u_image3 (the optional second / third pictures, API 1.12), u_size, u_time, varying uv. */
+  shaders: { run(pool: any, frag: string, input: HTMLCanvasElement, uniforms?: Record<string, number | number[]>, time?: number, second?: HTMLCanvasElement | null, third?: HTMLCanvasElement | null): HTMLCanvasElement };
   vars: VarStore;
   layerProps(layerId: Id): Record<string, any> | undefined;
-  drive(layerId: Id | '', prop: string, value: any): void;
+  /** Set a property of an element each frame; mode 'add' / 'mul' combines with its value (API 1.12). */
+  drive(layerId: Id | '', prop: string, value: any, mode?: 'set' | 'add' | 'mul'): void;
+  /** Whether an input has a connection (API 1.12). */
+  connected(port: string): boolean;
+  /** Images (`image(id)`) and text files (`text(id)`) of the project (API 1.12). */
+  assets?: { image(id: Id): HTMLImageElement | null; text(id: Id): string | null };
+  /** In transition graphs (API 1.12): the last page, the next page, the progress 0..1 and the length. */
+  transition?: { from: HTMLCanvasElement; to: HTMLCanvasElement; progress: number; duration: number } | null;
   errors: string[];
 }
 
 export interface EffectNodeDef {
   id: string;
   label: string;
-  category: 'color' | 'filter' | 'distort' | 'generate' | 'composite' | 'math' | 'value' | 'drive' | 'module';
+  category: 'color' | 'filter' | 'distort' | 'generate' | 'composite' | 'math' | 'value' | 'drive' | 'transition' | 'module';
   inputs: EffectPortDef[];
   outputs: EffectPortDef[];
   evaluate(ctx: EffectContext, inputs: Record<string, any>, node: { id: Id; values: Record<string, any> }): Record<string, any>;
   animated?: boolean;
+  /** Graphs the node fits (API 1.12): element effects, screen effects ('post') and transition graphs. Default: all. */
+  kinds?: ('effect' | 'post' | 'transition')[];
+  /** Still runs in old graphs but is not offered in the node menu (API 1.12). */
+  hidden?: boolean;
 }
 
 /** Geometry node port (API 1.8). `vector` values are `{ x, y }`; `geometry` is a list of copies; `deform` a list of mesh bends. */
@@ -543,6 +564,8 @@ export interface GeoNodeDef {
   evaluate(ctx: GeoContext, inputs: Record<string, any>, node: { id: Id; values: Record<string, any> }): Record<string, any>;
   /** Evaluated even when nothing is connected to it (outputs and drivers). */
   sink?: boolean;
+  /** Still runs in old graphs but is not offered in the node menu (API 1.12). */
+  hidden?: boolean;
 }
 
 export interface TransitionDef { id: string; label: string; params?: PropDef[]; draw(ctx: CanvasRenderingContext2D, from: CanvasImageSource, to: CanvasImageSource, progress: number, params: Record<string, any>): void }

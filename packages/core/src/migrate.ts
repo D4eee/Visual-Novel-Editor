@@ -1,6 +1,7 @@
 import { PROJECT_FORMAT, PROJECT_FORMAT_VERSION, Project } from './types';
 import { defaultSettings, TRANSFORM_DEFAULTS, ensureGlobalNode, GLOBAL_NODE_TYPE } from './defaults';
 import { CHOICE_STYLE, DIALOGUE_LAYER, CHOICE_LAYER } from './elements';
+import { forEachNodeGraph, migrateValueNodes } from './nodeGraphs';
 
 /**
  * Project format migrations. Each entry upgrades a project from `from` to `from + 1`.
@@ -87,6 +88,11 @@ export const migrations: { from: number; describe: string; run(p: any): void }[]
     describe: 'Format 11: system screens (ui), codex, mixer, achievements and publishing settings. Nothing to convert.',
     run() { /* new optional fields only */ },
   },
+  {
+    from: 11,
+    describe: 'Format 12: effect and geometry graphs use the shared value nodes (time, math, wave, noise…); transition graphs, screen effects, connection transitions, element tags.',
+    run(p) { forEachNodeGraph(p, (g) => { migrateValueNodes(g); }); },
+  },
 ];
 
 export class ProjectFormatError extends Error {
@@ -132,7 +138,7 @@ export function loadProject(input: string | object): LoadResult {
 export function fillDefaults(p: any): void {
   const d = defaultSettings(p.name || 'Untitled');
   p.settings = deepDefaults(p.settings || {}, d);
-  for (const k of ['chapters', 'edges', 'variables', 'characters', 'assets', 'compositions', 'effectGraphs', 'behaviors', 'modules']) {
+  for (const k of ['chapters', 'edges', 'variables', 'characters', 'assets', 'compositions', 'effectGraphs', 'transitionGraphs', 'behaviors', 'modules']) {
     if (!Array.isArray(p[k])) p[k] = [];
   }
   if (!p.nodes || typeof p.nodes !== 'object') p.nodes = {};

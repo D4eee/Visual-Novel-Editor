@@ -16,7 +16,7 @@
   <a href="https://github.com/D4eee/Visual-Novel-Editor/releases/latest">Download</a> ·
   <a href="docs/user-guide/README.md">User guide</a> ·
   <a href="docs/mcp/README.md">MCP / AI tools</a> ·
-  <a href="docs/release-notes/v2.0.0.md">Release notes</a> ·
+  <a href="docs/release-notes/v2.1.0.md">Release notes</a> ·
   <a href="community/README.md">Mods & presets</a> ·
   <a href="docs/modding/README.md">Module development</a>
 </p>
@@ -37,11 +37,12 @@ The editor is available for **macOS, Windows, and Linux**, with **English and Si
 | **Working together** | Share a project and edit it with others in real time, from their editor or a web browser: see who is where, locks on what others are changing, and undo that only takes back your own changes. Projects are saved as small files that merge well in Git. Roles (editor, writer, viewer or custom), scenes and chapters assigned to people, a task board, comments and a log of who changed what. |
 | **Characters** | Give characters a skeleton of image parts with motions and expressions in the Character studio, or import one from Spine. Play motions from the timeline or from interactions; image sequences work too. Mouths move with voice lines and eyes blink on their own. |
 | **Dialogue design** | Place dialogue boxes freely and pick from 11 kinds of text box (ADV, NVL, speech and thought bubbles, shout, caption, chat, note, ribbon…). Play a box step by step: each click shows the next text, with its own speaker, color, text effect, portrait on the left or right, sound, and event. Customize typography, import fonts, and add typewriter reveals. |
-| **Timeline animation** | Animate in an After Effects-style timeline: layer bars with in and out points, grouped properties with stopwatches, a graph editor with bezier handles, markers, a work area, parent links, motion paths, expressions (follow, wiggle, loop), and precompositions you can reuse. Line motion up with audio waveforms, video, and effects. |
+| **Timeline animation** | Animate in an After Effects-style timeline: layer bars with in and out points, grouped properties with stopwatches, a graph editor with bezier handles, markers, a work area, parent links, motion paths, expressions (follow, wiggle, loop), and precompositions you can reuse. Line motion up with audio waveforms, video, and effects. Import After Effects animations exported as Lottie: they become elements with keyframes and morphing shapes. |
 | **Presets** | Apply entrance, emphasis, and exit animations; ready-made looks for text, shapes, buttons, and dialogue boxes; effect presets; and your own saved looks, from the inspector's Presets tab. Save scenes and characters to a library every project shares, and switch a scene's set with one click. |
-| **Procedural effects** | Build effects with node graphs: blur, levels and color balance, gradient maps, turbulent displace, glitch, halftone, light rays, dissolve, and more After Effects-style nodes, plus custom GLSL shaders. Save, reuse, and share presets as `.vnefx` files. |
+| **Procedural effects** | Build effects with node graphs: blur, levels and color balance, gradient maps, turbulent displace, glitch, halftone, light rays, dissolve, and more After Effects-style nodes; material-style nodes (coordinates, fractal noise, cells, patterns, image math, displacement and UV maps, bloom, grain); .cube color tables (LUTs); custom GLSL shaders. Every node shows a live preview; group nodes and save them to My nodes. Effects work on elements and on the whole screen. Save, reuse, and share presets as `.vnefx` files. |
+| **Transitions** | Pick a transition for a page, for a single connection in the story graph, or for the whole project: built-in ones, 20 ready-made transition graphs (burn, iris, clock wipe, ink, cells, pixelate, swirl, glitch, push…), your own graphs built from the last page, the next page and the progress, or GL Transitions shader code. |
 | **Bones and geometry nodes** | Add bones to any element and bend it like a puppet, keyframed on the timeline. Open an element's geometry nodes to move, copy and bend it with math: rings and grids of copies, waves, twists, jelly wobble, and drivers for any property. |
-| **Visual scripting** | Connect triggers, actions, values, and conditions with Scratch-style puzzle blocks whose shapes show how they connect. Add clickable regions, control elements and media, create reusable behaviors, and trace execution in Test mode. |
+| **Visual scripting** | Connect triggers, actions, values, and conditions with Scratch-style puzzle blocks whose shapes show how they connect. Add clickable regions, control elements and media, create reusable behaviors, and trace execution in Test mode. Edit global scripts from any page; with tags and "the element of the event", one script serves every page. |
 | **Game systems** | Keep music, looping animations, and scripts running between pages. Use global elements for HUDs and inventories, animate sprites, track parameters and lists, and unlock choices with collected items. |
 | **AI assistant** | Chat with Claude or any OpenAI-compatible model using your own API key. The assistant writes scenes, adds elements and animations, and builds interactions through MCP-style editor tools; it can look at the canvas, and every reply can be undone. Draft backgrounds and character sketches with OpenAI-format, Stability AI, or Replicate image services. |
 | **Multi-language games** | Ship one project in several languages: a translation table for dialogue, choices, names, and texts, AI batch translation, and CSV round trips. Players switch language in the game. |
@@ -91,14 +92,16 @@ Release assets include `SHA256SUMS.txt` for verifying downloads. From **v1.0.0**
 
 Follow the [getting-started tutorial](docs/user-guide/getting-started.md) for a small story with two routes. For the Chinese tutorial, switch to the [Chinese README](README.zh-CN.md).
 
-## What's new in 2.0.0
+## What's new in 2.1.0
 
-- **A new look, your way:** Settings › Appearance now offers **Solid** and **Glass** looks. Glass panels are see-through and blurred; in the macOS app your desktop shows through, everywhere else a wallpaper or your own picture.
-- **Themes in three families:** black (Default, Black & gold, Black & red, Black & blue, Black & violet, Midnight, Dim, Warm), white (White, Ivory, Lavender) and gray (Graphite, Slate, Fog). Each sets every color of the interface; your own background and accent colors still work on top.
-- **Choose the icon:** Classic, Sapphire, Lavender, Crimson, Violet, Gold, or a picture of your own — on the start page, top bar, browser tab and the Dock or taskbar.
-- Games, projects and modules are unchanged (engine 1.6, project format 11, module API 1.11).
+- **Transitions as node graphs:** build transitions from the last page, the next page and the progress, with 20 ready-made graphs (burn, iris, clock wipe, ink, cells, pixelate, swirl, glitch, push…) and GL Transitions shader code. A connection in the story graph can have its own transition.
+- **Screen effects:** an effect graph over the whole page — film grain, bloom, color grade, a LUT — or, on the global page, over every page.
+- **More nodes, better graphs:** coordinates, fractal noise, cells, patterns, pictures, image math, displacement and UV maps, color ramps, LUTs (.cube from Premiere, After Effects or DaVinci), bloom, grain and dither. Live previews on every node; node groups (⌘G) and My nodes; reroute points and frames. Effect graphs and geometry nodes now share one set of value nodes.
+- **Global scripts from any page:** switch the Interactions panel between this page, global and both; tags, "the element of the event" and page blocks let one global script react on every page; global scripts can keep running across pages.
+- **Lottie import:** After Effects animations exported with Bodymovin become a composition of elements with keyframes; shapes are free paths that morph.
+- Projects open as format 12 (older projects are converted); engine 1.7, module API 1.12.
 
-Read the [complete release notes](docs/release-notes/v2.0.0.md). The README describes the current source; release notes describe changes in that published version. Earlier: [1.6.0](docs/release-notes/v1.6.0.md), [1.5.0](docs/release-notes/v1.5.0.md), [1.4.0](docs/release-notes/v1.4.0.md), [1.3.1](docs/release-notes/v1.3.1.md), [1.3.0](docs/release-notes/v1.3.0.md), [1.2.0](docs/release-notes/v1.2.0.md), [1.1.1](docs/release-notes/v1.1.1.md), [1.1.0](docs/release-notes/v1.1.0.md), [1.0.0](docs/release-notes/v1.0.0.md), [0.3.1](docs/release-notes/v0.3.1.md).
+Read the [complete release notes](docs/release-notes/v2.1.0.md). The README describes the current source; release notes describe changes in that published version. Earlier: [2.0.0](docs/release-notes/v2.0.0.md), [1.6.0](docs/release-notes/v1.6.0.md), [1.5.0](docs/release-notes/v1.5.0.md), [1.4.0](docs/release-notes/v1.4.0.md), [1.3.1](docs/release-notes/v1.3.1.md), [1.3.0](docs/release-notes/v1.3.0.md), [1.2.0](docs/release-notes/v1.2.0.md), [1.1.1](docs/release-notes/v1.1.1.md), [1.1.0](docs/release-notes/v1.1.0.md), [1.0.0](docs/release-notes/v1.0.0.md), [0.3.1](docs/release-notes/v0.3.1.md).
 
 ## Documentation
 
@@ -118,6 +121,10 @@ Read the [complete release notes](docs/release-notes/v2.0.0.md). The README desc
 | Publish on itch.io or Steam | [Size, itch.io and Steam](docs/user-guide/publishing.md) |
 | Change the editor's theme, glass look and icon | [Appearance](docs/user-guide/settings.md#appearance) |
 | Bend and copy elements | [Bones and geometry nodes](docs/user-guide/geometry.md) |
+| Build effects, screen effects and node groups | [Effects](docs/user-guide/effects.md) |
+| Design transitions between pages | [Transitions](docs/user-guide/transitions.md) |
+| Script every page at once | [Global scripts, tags and page blocks](docs/user-guide/scripting.md#this-page-global-or-both-21) |
+| Bring in After Effects animations and LUTs | [Lottie and .cube files](docs/user-guide/assets.md#lottie-animations-after-effects) |
 | Download mods and presets | [Community](community/README.md) |
 | Build a module | [Module development](docs/modding/README.md) |
 | Look up SDK interfaces | [API reference](docs/api/README.md) |

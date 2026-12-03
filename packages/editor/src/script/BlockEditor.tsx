@@ -1,4 +1,4 @@
-import { sceneChoices, sceneLines, hasSceneData, UI_SCREEN_KINDS } from '@vne/core';
+import { sceneChoices, sceneLines, hasSceneData, UI_SCREEN_KINDS, GLOBAL_NODE_ID } from '@vne/core';
 import { useEffect, useMemo, useRef, useState, ReactNode } from 'react';
 import type { Block, BlockDef, Engine, Project, SceneData, StoryNode, Behavior } from '@vne/core';
 import { newId, remapIds, isBlockRef } from '@vne/core';
@@ -9,7 +9,7 @@ import { ExprInput, ValueInput, ExprCtx } from './ExprInput';
 import { pageElementsOf, pageCtxOf } from '../scene/pageContext';
 import type { PageElement } from '../scene/pageContext';
 
-export interface WStack { id: string; hat: Block | null; body: Block[]; enabled: boolean; x?: number; y?: number }
+export interface WStack { id: string; hat: Block | null; body: Block[]; enabled: boolean; x?: number; y?: number; persist?: boolean }
 
 export const CATEGORY_COLORS: Record<string, string> = {
   elements: '#3d8bfd', events: '#d9a520', control: '#e8873a', looks: '#8b6cf0', sound: '#c75ec7', sensing: '#2fa9cf', variables: '#e0566b', story: '#4c8dff', operators: '#4fb35a', game: '#f07848', module: '#25a89c',
@@ -23,6 +23,8 @@ export function blockColor(def: BlockDef | undefined): string {
 export interface BlockCtx extends ExprCtx {
   engine: Engine;
   nodeId: string;
+  /** Global scripts edited from a page (2.1): that page's elements are offered first. */
+  hostPage?: string | null;
   /** For event nodes: layers/animations from every scene, since the action acts on the scene on screen. */
   storyLevel?: boolean;
 }
@@ -243,8 +245,12 @@ function freeSpot(stacks: WStack[]): { x: number; y: number } {
   return { x: 16 + (n % 3) * 360, y: 16 + Math.floor(n / 3) * 260 };
 }
 
-export function BlockWorkspace({ stacks, onChange, ctx, mode, selectedStack, onSelectStack, header, running, selectedLayer, onSelectLayer, onNewElement, categoryExtra, onOpenElement }: {
+export function BlockWorkspace({ stacks, onChange, ctx, mode, selectedStack, onSelectStack, header, running, selectedLayer, onSelectLayer, onNewElement, categoryExtra, onOpenElement, stackClass, stackBadge, stackMenuExtra }: {
   stacks: WStack[];
+  /** 2.1: global scripts shown on a page (faded, marked) and their extra menu items. */
+  stackClass?: (s: WStack) => string | undefined;
+  stackBadge?: (s: WStack) => ReactNode;
+  stackMenuExtra?: (s: WStack) => MenuItem[];
   /** Extra palette content shown above a category's blocks (the Game category's variable manager). */
   categoryExtra?: (category: string, api: { dragElement(e: React.PointerEvent, layerId: string, label: string): void; dragBlock(e: React.PointerEvent, defId: string, args: Record<string, any>): void }) => ReactNode;
   /** Double-click on an element in the palette (opens its element-variable editor). */
@@ -269,9 +275,14 @@ export function BlockWorkspace({ stacks, onChange, ctx, mode, selectedStack, onS
   const scene = canvas ? (ctx.project.nodes[ctx.nodeId]?.data as SceneData | undefined) : undefined;
   // This page's elements, those it inherits from earlier pages, and the global page's.
   const allElements: PageElement[] = canvas ? pageElementsOf(engine, ctx.project, ctx.nodeId).filter((e) => e.layer.type !== 'core.dialogue') : [];
-  const elementGroups: { origin: PageElement['origin']; items: PageElement[] }[] = (['own', 'inherited', 'global'] as const)
-    .map((origin) => ({ origin, items: allElements.filter((e) => e.origin === origin).reverse() }))
+  const elementGroups: { origin: PageElement['origin'] | 'host'; items: PageElement[] }[] = (['own', 'inherited', 'global'] as const)
+    .map((origin) => ({ origin: origin as PageElement['origin'] | 'host', items: allElements.filter((e) => e.origin === origin).reverse() }))
     .filter((g) => g.origin === 'own' || g.items.length);
+  // Global scripts edited from a page: that page's elements too (2.1).
+  if (canvas && ctx.hostPage && ctx.hostPage !== ctx.nodeId && hasSceneData(ctx.project.nodes[ctx.hostPage])) {
+    const own = pageElementsOf(engine, ctx.project, ctx.hostPage).filter((e) => e.origin === 'own' && e.layer.type !== 'core.dialogue').reverse();
+    if (own.length) elementGroups.push({ origin: 'host', items: own });
+  }
   const [category, setCategory] = useState<string>(mode === 'scene' ? 'elements' : 'looks');
   const [expanded, setExpanded] = useState<string | null>(selectedLayer || null);
   // Selecting an element in the scene opens its blocks here.
@@ -477,7 +488,8 @@ export function BlockWorkspace({ stacks, onChange, ctx, mode, selectedStack, onS
               {onNewElement && <button type="button" className="blk-new-el" onClick={onNewElement} title={t('script.newElementHint')}><Icon name="plus" size={13} />{t('script.newElement')}</button>}
               {elementGroups.map((g) => (
                 <div key={g.origin} className="blk-el-group">
-                  {g.origin !== 'own' && <div className="blk-el-group-head" title={t(g.origin === 'global' ? 'global.sectionHint' : 'inherit.sectionHint')}><Icon name={g.origin === 'global' ? 'globe' : 'inherit'} size={11} />{t(g.origin === 'global' ? 'global.section' : 'inherit.section')}</div>}
+                  {g.origin === 'host' ? <div className="blk-el-group-head" title={t('script.hostPageHint')}><Icon name="scene" size={11} />{t('script.thisPageNamed', { name: ctx.project.nodes[ctx.hostPage!]?.name || '' })}</div>
+                    : g.origin !== 'own' && <div className="blk-el-group-head" title={t(g.origin === 'global' ? 'global.sectionHint' : 'inherit.sectionHint')}><Icon name={g.origin === 'global' ? 'globe' : 'inherit'} size={11} />{t(g.origin === 'global' ? 'global.section' : 'inherit.section')}</div>}
                   {g.items.map(({ layer: l, origin, paused }) => {
                     const ldef = engine.layerTypes.get(l.type);
                     const open = expanded === l.id;
@@ -530,15 +542,17 @@ export function BlockWorkspace({ stacks, onChange, ctx, mode, selectedStack, onS
           {stacks.map((s, i) => {
             const pos = stackPos(s, i);
             return (
-            <div key={s.id} className={cx('blk-stack', s.id === targetStack && 'targeted', !s.enabled && 'disabled', refsSelected.has(s.id) && 'refs-selected')} onPointerDown={() => onSelectStack?.(s.id)}
+            <div key={s.id} className={cx('blk-stack', s.id === targetStack && 'targeted', !s.enabled && 'disabled', refsSelected.has(s.id) && 'refs-selected', stackClass?.(s))} onPointerDown={() => onSelectStack?.(s.id)}
               style={canvas ? { left: pos.x, top: pos.y } : undefined}>
               {s.hat && (
                 <div className={cx('blk shape-hat', running?.has(s.hat.id) && 'running')} style={{ ['--blk' as any]: blockColor(engine.blocks.get(s.hat.type)) }} onPointerDown={(e) => stackMoveStart(e, s, pos)}>
+                  {stackBadge?.(s)}
                   <BlockLabel def={engine.blocks.get(s.hat.type)} block={s.hat} ops={ops} />
                   <div className="blk-tools">
                     <Toggle value={s.enabled} onChange={(v) => onChange((draft) => { const x = draft.find((y) => y.id === s.id); if (x) x.enabled = v; }, t('script.toggleScript'))} title={t('script.enabled')} />
                     <IconButton icon="more" size={14} title={t('common.more')} onClick={(e) => openMenu(e, [
                       { label: t('script.duplicateScript'), icon: 'duplicate', onClick: () => onChange((draft) => { const x = draft.find((y) => y.id === s.id); if (x) { const c = remapIds(JSON.parse(JSON.stringify(x))).value as WStack; c.x = pos.x + 30; c.y = pos.y + 30; draft.push(c); } }, t('script.duplicateScript')) },
+                      ...(stackMenuExtra?.(s) || []),
                       { label: t('script.changeTrigger'), icon: 'bolt', submenu: engine.blocks.list().filter((d) => d.shape === 'hat').map((d) => ({ label: t(d.label).replace(/\{\w+\}/g, '…'), onClick: () => onChange((draft) => { const x = draft.find((y) => y.id === s.id); if (x) x.hat = newBlock(d); }, t('script.changeTrigger')) })) },
                       { separator: true },
                       { label: t('script.deleteScript'), icon: 'trash', danger: true, onClick: () => onChange((draft) => { const i = draft.findIndex((y) => y.id === s.id); if (i >= 0) draft.splice(i, 1); }, t('script.deleteScript')) },
@@ -727,6 +741,13 @@ function PaletteBlock({ def, args, ctx, onPointerDown }: { def: BlockDef; args?:
   );
 }
 
+/** Every element tag used in the project (2.1). */
+export function projectTags(project: { nodes: Record<string, any>; compositions?: any[] }): string[] {
+  const out = new Set<string>();
+  for (const n of Object.values(project.nodes)) for (const l of (n?.data?.layers || [])) for (const tg of l.tags || []) if (tg) out.add(tg);
+  return [...out].sort((a, b) => a.localeCompare(b));
+}
+
 function scenesForCtx(ctx: BlockCtx): { node: StoryNode; scene: SceneData }[] {
   const node = ctx.project.nodes[ctx.nodeId];
   if (hasSceneData(node) && !ctx.storyLevel) return [{ node, scene: node.data as SceneData }];
@@ -761,12 +782,21 @@ function ArgEditor({ arg, value, onChange, ctx, block }: { arg: BlockDef['args']
     case 'boolean': return <label className="blk-check"><input type="checkbox" checked={!!value} onChange={(e) => onChange(e.target.checked)} /><span>{t(`block.arg.${block.type}.${arg.id}`) !== `block.arg.${block.type}.${arg.id}` ? t(`block.arg.${block.type}.${arg.id}`) : ''}</span></label>;
     case 'layer': {
       const fits = (type: string) => !arg.layerTypes || arg.layerTypes.includes('*') || arg.layerTypes.includes(type);
+      // 2.1: "the element of the event" and "every element with a tag" (any page).
+      const special = [{ value: '@event', label: t('script.eventElement'), group: t('script.special') },
+        ...projectTags(ctx.project).map((tag) => ({ value: `#tag:${tag}`, label: t('script.taggedElements', { tag }), group: t('script.special') }))];
       if (!multi && hasSceneData(ctx.project.nodes[ctx.nodeId])) {
         // A page: its own elements, then inherited and global ones.
-        const groupOf = { own: '', inherited: t('inherit.section'), global: t('global.section') };
+        const isGlobal = ctx.nodeId === GLOBAL_NODE_ID;
+        const groupOf = { own: isGlobal ? t('global.section') : '', inherited: t('inherit.section'), global: t('global.section') };
         const list = pageElementsOf(ctx.engine, ctx.project, ctx.nodeId).filter((e) => fits(e.layer.type) && e.layer.type !== 'core.dialogue');
-        const grouped = list.some((e) => e.origin !== 'own');
-        return sel(list.map((e) => ({ value: e.layer.id, label: e.layer.name, group: grouped ? groupOf[e.origin] || t('inherit.thisPage') : undefined })));
+        const opts = list.map((e) => ({ value: e.layer.id, label: e.layer.name, group: groupOf[e.origin] || t('inherit.thisPage') }));
+        // Global scripts may act on any page's elements: they act while that page is shown.
+        if (isGlobal) {
+          const pages = Object.values(ctx.project.nodes).filter((n) => n.type === 'core.scene').sort((a, b) => (a.id === ctx.hostPage ? -1 : b.id === ctx.hostPage ? 1 : 0));
+          for (const n of pages) for (const l of (n.data as SceneData).layers) if (fits(l.type) && l.type !== 'core.dialogue') opts.push({ value: l.id, label: `${l.name} · ${n.name}`, group: n.id === ctx.hostPage ? t('script.thisPageNamed', { name: n.name }) : t('script.pageNamed', { name: n.name }) });
+        }
+        return sel([...special, ...opts]);
       }
       const g = pageCtxOf(ctx.engine, ctx.project, ctx.nodeId);
       return sel([...scenes.flatMap(({ node, scene }) => scene.layers.filter((l) => fits(l.type)).map((l) => ({ value: l.id, label: l.name, group: multi ? node.name : undefined }))),
@@ -788,6 +818,7 @@ function ArgEditor({ arg, value, onChange, ctx, block }: { arg: BlockDef['args']
       const opts = sc && sceneChoices(sc).length ? sceneChoices(sc).map((c) => ({ value: `c:${c.id}`, label: `${t('port.choice')}: ${c.text}` })) : [{ value: 'next', label: t('port.next') }];
       return sel(opts);
     }
+    case 'page': return sel(Object.values(ctx.project.nodes).filter((n) => n.type === 'core.scene').map((n) => ({ value: n.id, label: n.name, group: ctx.project.chapters.find((c) => c.id === n.chapterId)?.name })), t('script.anyPage'));
     case 'node': return sel(Object.values(ctx.project.nodes).filter((n) => n.type !== 'core.comment').map((n) => ({ value: n.id, label: n.name, group: ctx.project.chapters.find((c) => c.id === n.chapterId)?.name })));
     case 'variable': {
       const ok = (v: { type: string }) => !arg.varType || v.type === arg.varType;
