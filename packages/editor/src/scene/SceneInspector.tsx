@@ -1,3 +1,5 @@
+import { projectTags } from '../script/BlockEditor';
+import { TransitionField } from '../transitions/TransitionField';
 import type { Layer, SceneData } from '@vne/core';
 import { newId, sceneLines, choiceLayers, DIALOGUE_LAYER, CHOICE_LAYER } from '@vne/core';
 import { DialogueLines } from './DialoguePanel';
@@ -11,9 +13,9 @@ import { Field, TextInput, ColorInput, Select, NumberInput, Toggle, Section, But
 import { EffectsTab, PresetsTab, InspectorTab } from './ElementTabs';
 import { CharacterPresetsSection, ScenePresetsSection } from '../library/LibraryPanels';
 import { Icon } from '../ui/Icon';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { makeMountContext, safeMount } from '../modules/editorApi';
-import { GLOBAL_NODE_ID } from '@vne/core';
+import { GLOBAL_NODE_ID, effectGraphOf } from '@vne/core';
 import { ParamsEditor, SpriteFramesEditor } from '../script/GameEditors';
 import { pageElements, pageName, revealElement, openGlobalPage, moveElements } from './pageContext';
 
@@ -99,6 +101,7 @@ function LayerInspector({ session, nodeId, scene, layer }: { session: ProjectSes
         : tab === 'presets' ? <PresetsTab session={session} nodeId={nodeId} scene={scene} layer={layer} />
           : <>
       <Field label={t('common.name')}><TextInput value={layer.name} onChange={(v) => updateScene(session, nodeId, t('common.rename'), (s) => { s.layers.find((l) => l.id === layer.id)!.name = v; })} /></Field>
+      {layer.type !== DIALOGUE_LAYER && <TagsField session={session} value={layer.tags || []} onChange={(tags) => updateScene(session, nodeId, t('tags.edit'), (s) => { const l = s.layers.find((x) => x.id === layer.id)!; if (tags.length) l.tags = tags; else delete l.tags; })} />}
       {!def && <div className="issue error"><Icon name="error" size={14} />{t('layer.missingType', { type: layer.type })}</div>}
       {layer.type === DIALOGUE_LAYER && <DialogueLines session={session} nodeId={nodeId} layerId={layer.id} />}
       <PropEditor defs={defs} values={values} idPrefix={`layer.${layer.type}`} ctx={ctx}
@@ -173,7 +176,6 @@ function SceneProps({ session, nodeId, scene }: { session: ProjectSession; nodeI
   const node = session.project.nodes[nodeId];
   const upd = (label: string, fn: (s: SceneData) => void, mk?: string) => updateScene(session, nodeId, label, fn, mk);
   const tr = scene.transition;
-  const trDef = session.engine.transitions.get(tr?.type || '');
   const ui = session.sceneUI(nodeId);
   const tab = ui.inspectorTab === 'presets' ? 'presets' : 'options';
   return (
@@ -190,23 +192,16 @@ function SceneProps({ session, nodeId, scene }: { session: ProjectSession; nodeI
       <Field label={t('common.name')}><TextInput value={node.name} onChange={(v) => session.update(t('common.rename'), (d) => { d.nodes[nodeId].name = v; })} /></Field>
       <Field label={t('scene.number')}><TextInput value={scene.number} onChange={(v) => upd(t('scene.edit'), (s) => { s.number = v; })} /></Field>
       <Field label={t('scene.background')}><ColorInput value={scene.background} onChange={(v, trn) => upd(t('scene.edit'), (s) => { s.background = v; }, trn ? 'bg' : undefined)} /></Field>
+      <Section id="scene.post" title={t('post.graph')} tip={t('post.intro')}>
+        <div className="row-inline">
+          <span className="muted small grow">{scene.post ? (effectGraphOf(session.project, scene.post)?.name || t('post.graph')) : t('common.none')}</span>
+          <Button small icon="screenFx" onClick={() => session.setSceneUI(nodeId, { effectsOpen: 'screen' })}>{scene.post ? t('common.edit') : t('post.add')}</Button>
+        </div>
+      </Section>
       <Section id="scene.transition" title={t('scene.transitionIn')}>
-        <Field label={t('scene.transition')}>
-          <Select value={tr?.type || ''} options={[{ value: '', label: t('scene.transitionDefault') }, ...session.engine.transitions.list().map((x) => ({ value: x.id, label: t(x.label) }))]}
-            onChange={(v) => upd(t('scene.edit'), (s) => { s.transition = v ? { type: v, duration: s.transition?.duration ?? 0.6, params: {} } : null; })} />
-        </Field>
-        {tr && (
-          <>
-            <Field label={t('scene.duration')}><NumberInput value={tr.duration} min={0} step={0.1} unit="s" onChange={(v) => upd(t('scene.edit'), (s) => { s.transition!.duration = v; }, 'trdur')} /></Field>
-            {trDef?.params?.map((p) => (
-              <Field key={p.key} label={t(p.label)}>
-                {p.type === 'color' ? <ColorInput value={String(tr.params?.[p.key] ?? p.default)} onChange={(v) => upd(t('scene.edit'), (s) => { s.transition!.params = { ...(s.transition!.params || {}), [p.key]: v }; })} />
-                  : p.type === 'select' ? <Select value={String(tr.params?.[p.key] ?? p.default)} options={(p.options || []).map((o) => ({ value: String(o.value), label: t(o.label) }))} onChange={(v) => upd(t('scene.edit'), (s) => { s.transition!.params = { ...(s.transition!.params || {}), [p.key]: v }; })} />
-                    : <NumberInput value={Number(tr.params?.[p.key] ?? p.default)} min={p.min} max={p.max} step={0.05} onChange={(v) => upd(t('scene.edit'), (s) => { s.transition!.params = { ...(s.transition!.params || {}), [p.key]: v }; })} />}
-              </Field>
-            ))}
-          </>
-        )}
+        <TransitionField session={session} value={tr} label={t('scene.transition')} inheritLabel={t('scene.transitionDefault')}
+          apply={(label, fn, mk) => session.update(label, (d) => { const s = d.nodes[nodeId].data as SceneData; s.transition = fn(d, s.transition || null); }, mk ? { mergeKey: mk } : undefined)} />
+        <div className="muted small">{t('tr.connectionHint')}</div>
       </Section>
       <Section id="scene.flow" title={t('scene.progression')} tip={t('scene.progressTip')}>
         <Toggle value={scene.hideTextbox} onChange={(v) => upd(t('scene.edit'), (s) => { s.hideTextbox = v; })} label={t('scene.hideTextbox')} />
@@ -227,5 +222,30 @@ function SceneProps({ session, nodeId, scene }: { session: ProjectSession; nodeI
       </Section>
       </>}
     </div>
+  );
+}
+
+/** Element tags (2.1): global scripts react to every element with a tag, on any page. */
+function TagsField({ session, value, onChange }: { session: ProjectSession; value: string[]; onChange: (tags: string[]) => void }) {
+  const t = session.i18n.t;
+  const [text, setText] = useState('');
+  const known = projectTags(session.project).filter((x) => !value.includes(x));
+  const add = (raw: string) => {
+    const parts = raw.split(/[,，\s]+/).map((x) => x.trim().replace(/^#/, '')).filter(Boolean);
+    const next = [...value];
+    for (const p of parts) if (!next.some((x) => x.toLowerCase() === p.toLowerCase())) next.push(p);
+    if (next.length !== value.length) onChange(next);
+    setText('');
+  };
+  return (
+    <Field label={t('tags.label')} hint={t('tags.hint')}>
+      <div className="tag-field">
+        {value.map((tag) => <span key={tag} className="tag-chip">#{tag}<button type="button" aria-label={t('common.remove')} onClick={() => onChange(value.filter((x) => x !== tag))}><Icon name="close" size={10} /></button></span>)}
+        <input className="tag-input" value={text} list="vne-tags" placeholder={value.length ? '' : t('tags.placeholder')} onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => { e.stopPropagation(); if ((e.key === 'Enter' || e.key === ',') && text.trim()) { e.preventDefault(); add(text); } else if (e.key === 'Backspace' && !text && value.length) onChange(value.slice(0, -1)); }}
+          onBlur={() => { if (text.trim()) add(text); }} />
+        <datalist id="vne-tags">{known.map((k) => <option key={k} value={k} />)}</datalist>
+      </div>
+    </Field>
   );
 }

@@ -2,10 +2,11 @@ import { compileExpr, evalExpr, hashSeed } from './trackExpr';
 import type { AnimationClip, Engine, Keyframe, PropDef, Track } from '@vne/core';
 import { lerp, lerpColor } from './math';
 
-export type PropKind = 'number' | 'color' | 'discrete';
+export type PropKind = 'number' | 'color' | 'discrete' | 'path';
 
 export function propKind(def: PropDef | undefined, sample: any): PropKind {
   if (def) {
+    if (def.morph) return 'path';
     if (def.type === 'number') return 'number';
     if (def.type === 'color') return 'color';
     return 'discrete';
@@ -42,6 +43,7 @@ export function interpolate(engine: Engine, a: Keyframe, b: Keyframe, u: number,
     console.error('[vne] interpolator failed', a.ease, err);
   }
   if (kind === 'color') return lerpColor(a.v, b.v, e);
+  if (kind === 'path') return lerpPath(String(a.v ?? ''), String(b.v ?? ''), e);
   return lerp(Number(a.v) || 0, Number(b.v) || 0, e);
 }
 
@@ -242,4 +244,22 @@ export class AnimationPlayer {
       if (p.mediaStarted.has(m.id) && m.duration != null && p.time >= m.start + m.duration) this.media.stop(m.layerId);
     }
   }
+}
+
+const PATH_TOKEN = /[a-zA-Z]|-?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/g;
+
+/** Morph between two SVG paths with the same commands (numbers are mixed); otherwise switch halfway. */
+export function lerpPath(a: string, b: string, t: number): string {
+  if (t <= 0 || a === b) return a;
+  if (t >= 1) return b;
+  const ta = a.match(PATH_TOKEN) || [], tb = b.match(PATH_TOKEN) || [];
+  if (ta.length !== tb.length) return t < 0.5 ? a : b;
+  const out: string[] = [];
+  for (let i = 0; i < ta.length; i++) {
+    const x = ta[i], y = tb[i];
+    const isCmd = /[a-zA-Z]/.test(x);
+    if (isCmd !== /[a-zA-Z]/.test(y) || (isCmd && x !== y)) return t < 0.5 ? a : b;
+    out.push(isCmd ? x : String(Math.round((Number(x) + (Number(y) - Number(x)) * t) * 100) / 100));
+  }
+  return out.join(' ');
 }

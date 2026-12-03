@@ -1,11 +1,12 @@
+import { importLottie } from '../lottie/importLottie';
 import { TEXTBOX_KINDS } from './textboxKinds';
 import { rigMenuItems } from '../geometry/geoOps';
 import { BoneOverlay } from '../geometry/BoneOverlay';
 import { RemotePresence } from '../collab/CollabUI';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Layer, LayerInstance, SceneData, Engine, Project } from '@vne/core';
-import { sceneLines, GLOBAL_NODE_ID, ensureGlobalNode, ensureInventoryVar, newId, codexOf } from '@vne/core';
-import { Stage, NarrativeUI, createEditView, drawScene, hitTest, regionPoints, worldMatrix, layerCorners, layerSize, CanvasPool, ShaderRunner, invert, apply, VarStore, portraitAsset, interpolateVarsCompat, layerMatrix, parentSpace, sampleTrack, clipEnd, normalizeTrack } from '@vne/runtime';
+import { sceneLines, GLOBAL_NODE_ID, ensureGlobalNode, ensureInventoryVar, newId, codexOf, effectGraphOf } from '@vne/core';
+import { Stage, NarrativeUI, createEditView, drawScene, screenEffectsOf, applyScreenEffects, hitTest, regionPoints, worldMatrix, layerCorners, layerSize, CanvasPool, ShaderRunner, invert, apply, VarStore, portraitAsset, interpolateVarsCompat, layerMatrix, parentSpace, sampleTrack, clipEnd, normalizeTrack } from '@vne/runtime';
 import type { ProjectSession } from '../state/session';
 import { useSession, useT, store } from '../state/store';
 import { setLayerProps, addLayer, deleteLayers, duplicateLayers, sceneOf, updateScene } from './sceneOps';
@@ -97,7 +98,10 @@ export function CompositionCanvas({ session, nodeId }: { session: ProjectSession
   });
 
   // Render: on change, and continuously while playing or when the scene has moving content.
-  const moving = scene.layers.some((l) => l.type === 'core.particles' || !!l.geometry || layerMovesOverTime(session.engine, session.project, l));
+  const hasPost = screenEffectsOf(project, nodeId).length > 0;
+  const showPost = hasPost && !ui.hidePost;
+  const postMoving = showPost && screenEffectsOf(project, nodeId).some(({ effect }) => (effectGraphOf(project, effect)?.nodes || []).some((n) => session.engine.effectNodes.get(n.type)?.animated));
+  const moving = postMoving || scene.layers.some((l) => l.type === 'core.particles' || !!l.geometry || layerMovesOverTime(session.engine, session.project, l));
   const continuous = ui.playing || moving || scene.layers.some((l) => l.type === 'core.video');
   useEffect(() => {
     let raf = 0;
@@ -111,11 +115,19 @@ export function CompositionCanvas({ session, nodeId }: { session: ProjectSession
       for (const l of scene.layers) view.instance(l.id)?.update?.(0, view.props(l), view.time);
       const ctx = stage.begin();
       try { drawScene(ctx, view, scene.background || '#000'); } catch (err) { console.error(err); }
+      // Screen effects of the page and of the global page (2.1).
+      if (showPost) {
+        const post = screenEffectsOf(project, nodeId);
+        if (post.length) try { applyScreenEffects(ctx.canvas as any, view, post); } catch (err) { console.error(err); }
+      }
       poolRef.current.releaseAll();
       if (continuous) raf = requestAnimationFrame(draw);
     };
     draw();
-    return () => { alive = false; cancelAnimationFrame(raf); };
+    // Node previews ask for a frame when they appear.
+    const again = () => { if (!continuous) draw(); };
+    window.addEventListener('vne-redraw', again);
+    return () => { alive = false; cancelAnimationFrame(raf); window.removeEventListener('vne-redraw', again); };
   });
 
   // Dialogue preview in the real text box (choices are elements drawn on the canvas).
@@ -605,6 +617,7 @@ export function CompositionCanvas({ session, nodeId }: { session: ProjectSession
         <span className="sep" />
         <IconButton icon="magnet" size={15} title={t('scene.snap')} active={ui.snap} onClick={() => session.setSceneUI(nodeId, { snap: !ui.snap })} />
         <IconButton icon="message" size={15} title={t('scene.textboxPreview')} active={ui.showTextbox} onClick={() => session.setSceneUI(nodeId, { showTextbox: !ui.showTextbox })} />
+        {hasPost && <IconButton icon="screenFx" size={15} title={t('post.showOnCanvas')} active={showPost} onClick={() => session.setSceneUI(nodeId, { hidePost: !ui.hidePost })} />}
         <IconButton icon="globe" size={15} title={t('scene.showContext')} active={session.ui.showContext !== false} onClick={() => session.setUI({ showContext: session.ui.showContext === false })} />
         <span className="sep" />
         <IconButton icon="minus" size={15} title={t('graph.zoomOut')} onClick={() => { const s = stageRef.current!; const r = hostRef.current!.getBoundingClientRect(); const z = s.scale / 1.25; setView(z, r.width / 2 - ((r.width / 2 - s.offsetX) / s.scale) * z, r.height / 2 - ((r.height / 2 - s.offsetY) / s.scale) * z); }} />
@@ -763,6 +776,8 @@ export function addLayerMenu(session: ProjectSession, nodeId: string, t: (k: str
     items.push({ header: true, label: t(`layercat.${c}`) });
     for (const d of list) items.push({ label: t(d.label), icon: d.icon || 'layers', onClick: () => add(d.id, d.visual && d.id !== 'core.particles' && d.id !== 'core.group' ? pos : {}, undefined, d.visual ? hidden : undefined) });
   }
+  // After Effects animations exported as Lottie (2.1).
+  items.push({ header: true, label: t('lottie.group') }, { label: t('lottie.import'), icon: 'lottie', hint: t('lottie.importHint'), onClick: () => importLottie(session, nodeId, pos.x !== undefined ? { x: pos.x, y: pos.y } : undefined) });
   if (session.project.compositions.length) {
     items.push({ header: true, label: t('layer.compositions') });
     for (const c of session.project.compositions) items.push({ label: c.name, icon: 'layers', onClick: () => add('core.composition', { compositionId: c.id, ...pos, ...(c.animation ? { startAt: Math.round(session.sceneUI(nodeId).time * 1000) / 1000 } : {}) }, c.name, hidden) });

@@ -12,7 +12,7 @@ export function interpolateVarsCompat(text: string, project: Project, vars: VarS
     return val === undefined ? undefined : Array.isArray(val) ? val.join(', ') : String(val);
   });
 }
-import { AnimationPlayer, propKind } from './animation';
+import { AnimationPlayer, propKind, lerpPath, type PropKind } from './animation';
 import type { PlayingClip } from './animation';
 import { paramDefaults } from './globals';
 import { ScriptEngine, ScriptHost, CancelToken, RuntimeEvent } from './script';
@@ -48,7 +48,7 @@ export interface Carry {
   clips: PlayingClip[];
 }
 
-interface Tween { layerId: string; prop: string; from: any; to: any; elapsed: number; dur: number; ease: string; kind: 'number' | 'color' | 'discrete'; resolve: () => void; token?: CancelToken }
+interface Tween { layerId: string; prop: string; from: any; to: any; elapsed: number; dur: number; ease: string; kind: PropKind; resolve: () => void; token?: CancelToken }
 
 /**
  * A playing scene: live layer state, animations, scripts, dialogue and choices.
@@ -177,9 +177,12 @@ export class ScenePlayer {
     }
   }
 
-  /** Scripts of this page: the global page's, the carried ones (unless paused) and its own. */
+  /** Notes about blocks skipped because their element is on another page (one per block and element). */
+  readonly skippedNotes = new Set<string>();
+
+  /** Scripts of this page: the global page's (except those that keep running across pages), the carried ones (unless paused) and its own. */
   get stacks(): ScriptStack[] {
-    const all = [...(this.rt.globals.data?.scripts || []), ...this.carriedScripts.map((c) => c.stack), ...this.data.scripts];
+    const all = [...(this.rt.globals.data?.scripts || []).filter((s) => !s.persist), ...this.carriedScripts.map((c) => c.stack), ...this.data.scripts];
     return all.filter((s) => !this.pausedScripts.has(s.id));
   }
 
@@ -274,7 +277,8 @@ export class ScenePlayer {
     this.scripts.start();
     // Loops that were running on the last page carry on.
     for (const c of this.carriedScripts) if (!c.paused && c.running && !this.scripts.hasSetup(c.stack)) this.scripts.spawn(c.stack, null);
-    this.dispatch({ type: 'scene.enter' });
+    this.rt.globals.startScripts();
+    this.dispatch({ type: 'scene.enter', nodeId: this.node.id });
     this.lineIndex = Math.max(0, Math.min(this.resumeLine, this.lines.length));
     this.runNarrative().catch((err) => this.rt.reportError('scene', err, { nodeId: this.node.id }));
     return done;
@@ -300,7 +304,8 @@ export class ScenePlayer {
     this.rt.debugEvent(e);
     this.events.emit(e.type, e);
     this.rt.api.events.emit(e.type, { ...e, sceneId: this.node.id });
-    return this.scripts.dispatch(e);
+    // Global scripts that keep running from page to page hear every page's events (2.1).
+    return this.scripts.dispatch(e) + this.rt.globals.dispatch(e);
   }
 
   /** Called by blocks or modules to leave the scene through an output port. */
@@ -772,7 +777,7 @@ export class ScenePlayer {
         const u = Math.min(1, tw.elapsed / tw.dur);
         const interp = this.rt.engine.interpolators.get(tw.ease) || this.rt.engine.interpolators.get('linear')!;
         const e = interp.ease(u);
-        const v = tw.kind === 'number' ? lerp(num(tw.from), num(tw.to), e) : tw.kind === 'color' ? lerpColor(tw.from, tw.to, e) : u >= 1 ? tw.to : tw.from;
+        const v = tw.kind === 'number' ? lerp(num(tw.from), num(tw.to), e) : tw.kind === 'color' ? lerpColor(tw.from, tw.to, e) : tw.kind === 'path' ? lerpPath(String(tw.from ?? ''), String(tw.to ?? ''), e) : u >= 1 ? tw.to : tw.from;
         this.writeProp(tw.layerId, tw.prop, v);
         if (u >= 1) { this.tweens = this.tweens.filter((x) => x !== tw); tw.resolve(); }
       }

@@ -25,7 +25,11 @@ export interface SceneUI {
   snap: boolean;
   scriptId: string | null;
   /** The effect graph editor of the selected element is open. */
-  effectsOpen?: boolean;
+  effectsOpen?: boolean | 'screen';
+  /** Hide screen effects on the editing canvas (2.1). */
+  hidePost?: boolean;
+  /** Interactions: this page's scripts, the global ones, or both (2.1). */
+  scriptScope?: 'page' | 'global' | 'both';
   /** The geometry nodes editor of the selected element is open. */
   geoOpen?: boolean;
   /** Tab of the element inspector: options (properties), effects or presets. */

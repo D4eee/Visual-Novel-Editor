@@ -120,7 +120,7 @@ export function toGEdges(engine: Engine, project: Project, nodeIds: Set<string>)
     if (!nodeIds.has(e.from.node) || !nodeIds.has(e.to.node)) continue;
     const from = project.nodes[e.from.node];
     const p = from ? nodePorts(engine, project, from).outputs.find((x) => x.id === e.from.port) : null;
-    out.push({ id: e.id, from: e.from, to: e.to, color: p ? portColor(engine, p.type) : '#ef5f6b', dashed: !p });
+    out.push({ id: e.id, from: e.from, to: e.to, color: p ? portColor(engine, p.type) : '#ef5f6b', dashed: !p, badge: e.transition ? '◐' : undefined });
   }
   return out;
 }

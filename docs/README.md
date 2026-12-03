@@ -14,6 +14,8 @@ Find the right guide for creating a story, extending the editor, or working on t
 | [Settings](user-guide/settings.md) | Language, appearance, editing, and AI settings |
 | [Game systems](user-guide/game-module.md) | Page inheritance, global elements, sprites, parameters, lists, and collectibles |
 | [Bones and geometry nodes](user-guide/geometry.md) | Bend any element with bones; move, copy and bend it with node math |
+| [Effects](user-guide/effects.md) | Effect graphs on elements and on the whole screen; LUTs; live previews; node groups |
+| [Transitions](user-guide/transitions.md) | Transitions of pages and story connections; transition graphs; GL Transitions code |
 | [Working together](user-guide/collaboration.md) | Share a project, roles and assignments, task board, comments, change log |
 | [Manuscript](user-guide/manuscript.md) | Write the whole story first and link it to scenes |
 | [Route tester](user-guide/route-tester.md) | Play every branch and find what players can never reach |
@@ -23,7 +25,7 @@ Find the right guide for creating a story, extending the editor, or working on t
 | [Voice acting and the Extras menu](user-guide/voice-and-extras.md) | Recordings and actor scripts, lip sync, and the title screen's Extras menu |
 | [Exporting](user-guide/export.md) | Web and desktop game builds, runtime requirements, and signing |
 
-Chinese translations are available for [Getting started](user-guide/getting-started.zh-CN.md), [Game systems](user-guide/game-module.zh-CN.md), [Working together](user-guide/collaboration.zh-CN.md), [Bones and geometry nodes](user-guide/geometry.zh-CN.md), [Manuscript](user-guide/manuscript.zh-CN.md), [Route tester](user-guide/route-tester.zh-CN.md), [Voice acting and the Extras menu](user-guide/voice-and-extras.zh-CN.md), [System screens](user-guide/system-screens.zh-CN.md), [Mixer](user-guide/mixer.zh-CN.md) and [Publishing](user-guide/publishing.zh-CN.md). The [Chinese guide index](user-guide/README.zh-CN.md) clearly labels guides that are currently available only in English.
+Chinese translations are available for [Getting started](user-guide/getting-started.zh-CN.md), [Game systems](user-guide/game-module.zh-CN.md), [Working together](user-guide/collaboration.zh-CN.md), [Bones and geometry nodes](user-guide/geometry.zh-CN.md), [Effects](user-guide/effects.zh-CN.md), [Transitions](user-guide/transitions.zh-CN.md), [Manuscript](user-guide/manuscript.zh-CN.md), [Route tester](user-guide/route-tester.zh-CN.md), [Voice acting and the Extras menu](user-guide/voice-and-extras.zh-CN.md), [System screens](user-guide/system-screens.zh-CN.md), [Mixer](user-guide/mixer.zh-CN.md) and [Publishing](user-guide/publishing.zh-CN.md). The [Chinese guide index](user-guide/README.zh-CN.md) clearly labels guides that are currently available only in English.
 
 ## Extend the editor
 

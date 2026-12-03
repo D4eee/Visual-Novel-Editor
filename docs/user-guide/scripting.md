@@ -33,17 +33,30 @@ A **detection area** (*Add element → Interactive → Detection area*) is an in
 
 **Test.** **Test** plays the scene in place of the canvas while the scripts stay visible; each block — values and conditions too — lights up while it runs. **Stop** returns to editing.
 
+## This page, global, or both (2.1)
+
+The bar above the scripts switches between **This page** (the page's own scripts), **Global** (the [global page](game-module.md#the-global-page)'s scripts, which run on every page) and **Both** (the global ones faded, with 🌐). You can edit global scripts without leaving the page; variables are shared between them.
+
+Global scripts can react to what happens on any page:
+
+- **Tags**: give elements tags in the inspector (for example *#door* on every door of every page). In an element slot, *Every element tagged #door* makes a trigger fire for any of them (*When [every element tagged #door] is clicked*) and makes an action run once for each of them on the page shown.
+- **The element of the event**: in an action, *The element of the event* is the element that started the script (the door that was clicked), so one script can open whichever door the player chose.
+- **Pages**: *When page [any page / a page] starts*, *current page*, *the page is [page]*, *[element] has tag [tag]*.
+- **Elements of other pages**: a global script may pick an element of any page; the picker names its page (*Door · Hall*). Blocks that act on it run only while that page is shown, and are skipped elsewhere (the preview lists them as a warning).
+
+Global scripts start again on each page. **Keep running across pages** (in the script's ⋯ menu; 🔁 on the trigger) keeps one running from page to page — for timers and loops that watch the whole game.
+
 ## Block categories
 
 | Category | Blocks |
 | --- | --- |
 | Elements | The scene's elements with their blocks; *Start* (show, play media and its timeline clips; optionally wait), *Stop* |
-| Events | When scene starts / ends, when *element* is clicked, pointer enters / leaves, when the mouse enters *element* (any element, exact shape), key pressed, animation finished, media ended, variable changes, line shown, dialogue ends, choice selected, message received, after *n* seconds, every *n* seconds |
+| Events | When scene starts / ends, when page *any / page* starts, when *element* is clicked, pointer enters / leaves, when the mouse enters *element* (any element, exact shape), key pressed, animation finished, media ended, variable changes, line shown, dialogue ends, choice selected, message received, after *n* seconds, every *n* seconds |
 | Control | Wait, wait until, if, if / else, repeat, repeat until, forever, stop, broadcast message, run behavior, log |
 | Game | Element transforms (turn, point, spin, move by, glide by, size, scale, opacity, fade in/out, flip, front/back); *when the page changes, remove / pause*, pause, resume; element parameters; labels; sprite frames; collectibles — see [Game module](game-module.md) |
 | Looks | Show, hide, move to x y, glide to x y, set size, set opacity, set / change property, tween property, play / stop animation, set text, set image, set portrait, shake screen, flash screen |
 | Sound | Play / pause / stop media, play sound, play music, stop music |
-| Sensing | mouse inside *element*?, *element* touching *element*?, *element* visible?, *property* of *element*, mouse x, mouse y, mouse down?, key pressed?, timer, reset timer |
+| Sensing | mouse inside *element*?, *element* touching *element*?, *element* visible?, *element* has tag *tag*?, current page, the page is *page*?, *property* of *element*, mouse x, mouse y, mouse down?, key pressed?, timer, reset timer |
 | Operators | + − × ÷ mod, random *a* to *b*, > < =, and, or, not, join, letter *n* of, length of, contains?, round, abs / floor / ceiling / sqrt / sin / cos / tan / ln / log / e^ |
 | Variables | Every variable as a value block; set, change, toggle variable; list blocks (add, insert, replace, delete, remove, delete all, item, position, length, contains) |
 | Story | Show / hide choice, go to line, advance, show / hide text box, continue (leave the scene), go to node |

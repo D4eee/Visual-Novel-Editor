@@ -114,7 +114,24 @@ export function reportBlock(ctx: ScriptContext, block: Block): VarValue {
   }
 }
 
-export function evaluateArgs(ctx: ScriptContext, def: BlockDef, block: Block): Record<string, any> {
+/** Element slots can name "the element of the event" (2.1). */
+export const EVENT_LAYER = '@event';
+/** Element slots can name every element with a tag: "#tag:<tag>" (2.1). */
+export const TAG_PREFIX = '#tag:';
+
+/** Elements of the current page with a tag (2.1). */
+export function layersWithTag(ctx: ScriptContext, tag: string): string[] {
+  const sc = ctx.scene;
+  if (!sc?.layers) return [];
+  const t = tag.trim().toLowerCase();
+  return (sc.layers as { id: string; tags?: string[] }[]).filter((l) => (l.tags || []).some((x) => x.toLowerCase() === t)).map((l) => l.id);
+}
+
+/**
+ * Evaluate a block's arguments. Element slots holding "@event" become the element of the event
+ * that started the script; "#tag:x" becomes the first element with the tag unless `keepTags`.
+ */
+export function evaluateArgs(ctx: ScriptContext, def: BlockDef, block: Block, keepTags = false): Record<string, any> {
   const out: Record<string, any> = {};
   for (const a of def.args) {
     let v = block.args?.[a.id];
@@ -122,6 +139,23 @@ export function evaluateArgs(ctx: ScriptContext, def: BlockDef, block: Block): R
     out[a.id] = isBlockRef(v) ? reportBlock(ctx, v.block) : a.type === 'expr' || isExpr(v) ? (v === null ? null : ctx.evaluate(v)) : v;
     if (a.type === 'number' && out[a.id] !== null) out[a.id] = Number(out[a.id]) || 0;
     if (a.type === 'boolean') out[a.id] = out[a.id] === true || out[a.id] === 'true' || out[a.id] === 1;
+    if (a.type === 'layer' && typeof out[a.id] === 'string') {
+      if (out[a.id] === EVENT_LAYER) out[a.id] = ctx.event?.layerId || '';
+      else if (!keepTags && out[a.id].startsWith(TAG_PREFIX)) out[a.id] = layersWithTag(ctx, out[a.id].slice(TAG_PREFIX.length))[0] || '';
+    }
+  }
+  return out;
+}
+
+/** Element slots of a block that name an element that is not on the current page (2.1). */
+function absentLayers(ctx: ScriptContext, def: BlockDef, args: Record<string, any>): string[] {
+  const sc = ctx.scene;
+  if (!sc || typeof sc.layer !== 'function') return [];
+  const out: string[] = [];
+  for (const a of def.args) {
+    const v = args[a.id];
+    if (a.type !== 'layer' || typeof v !== 'string' || !v || v.startsWith(TAG_PREFIX)) continue;
+    if (!sc.layer(v)) out.push(v);
   }
   return out;
 }
@@ -137,7 +171,33 @@ export async function runBlocks(ctx: ScriptContext, blocks: Block[]): Promise<vo
     if (!def.run) continue;
     ctx.host.trace?.(b.id);
     try {
-      await def.run(ctx, evaluateArgs(ctx, def, b), b);
+      const args = evaluateArgs(ctx, def, b, true);
+      // "Every element with tag …": run the block once for each of them on this page.
+      const tagged = def.args.filter((a) => a.type === 'layer' && typeof args[a.id] === 'string' && args[a.id].startsWith(TAG_PREFIX));
+      if (tagged.length) {
+        const ids = layersWithTag(ctx, args[tagged[0].id].slice(TAG_PREFIX.length));
+        for (const id of ids) {
+          const one = { ...args };
+          for (const a of tagged) one[a.id] = a === tagged[0] ? id : layersWithTag(ctx, String(args[a.id]).slice(TAG_PREFIX.length))[0] || '';
+          await def.run(ctx, one, b);
+        }
+        continue;
+      }
+      // An element of another page (a global script picked it): act only while that page is shown.
+      const absent = absentLayers(ctx, def, args);
+      if (absent.length) {
+        const seen: Set<string> | undefined = ctx.scene?.skippedNotes;
+        const key = `${b.id}:${absent[0]}`;
+        if (seen && !seen.has(key)) {
+          seen.add(key);
+          const where = ctx.project ? pageOfLayer(ctx.project, absent[0]) : null;
+          ctx.host.reportError('script', new Error(where
+            ? `Skipped: "${where.layer}" is on page "${where.page}", not on this page`
+            : `Skipped: the element ${absent[0]} is not on this page`), { blockId: b.id, block: b.type, severity: 'warning' });
+        }
+        continue;
+      }
+      await def.run(ctx, args, b);
     } catch (err) {
       if (err instanceof StopThread) throw err;
       ctx.host.reportError(def.owner && def.owner !== 'core' ? `module:${def.owner}` : 'script', err, { blockId: b.id, block: b.type });
@@ -214,7 +274,18 @@ export class ScriptEngine {
       if (this.skip?.(s, event)) continue;
       const probe = new ScriptContext(this.host, new CancelToken(), s.id, event);
       let ok = false;
-      try { ok = def.matches ? def.matches(event, evaluateArgs(probe, def, s.hat)) : true; }
+      try {
+        const args = evaluateArgs(probe, def, s.hat, true);
+        // "When an element with tag … is clicked": the event's element must have the tag (2.1).
+        let tagOk = true;
+        for (const a of def.args) {
+          const v = args[a.id];
+          if (a.type !== 'layer' || typeof v !== 'string' || !v.startsWith(TAG_PREFIX)) continue;
+          if (event.layerId && layersWithTag(probe, v.slice(TAG_PREFIX.length)).includes(event.layerId)) args[a.id] = event.layerId;
+          else tagOk = false;
+        }
+        ok = tagOk && (def.matches ? def.matches(event, args) : true);
+      }
       catch (err) { this.host.reportError('script', err, { stackId: s.id }); }
       if (!ok) continue;
       handled++;
@@ -275,4 +346,13 @@ export class ScriptEngine {
     for (const fn of this.teardown) try { fn(); } catch { /* ignore */ }
     this.teardown = [];
   }
+}
+
+/** Which page an element belongs to (for messages). */
+export function pageOfLayer(project: Project, layerId: string): { page: string; layer: string; nodeId: string } | null {
+  for (const n of Object.values(project.nodes)) {
+    const l = ((n.data as any)?.layers as { id: string; name: string }[] | undefined)?.find((x) => x.id === layerId);
+    if (l) return { page: n.name, layer: l.name, nodeId: n.id };
+  }
+  return null;
 }

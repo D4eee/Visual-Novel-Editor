@@ -1,5 +1,5 @@
 import type { EffectGraph, EffectNode, EffectEdge, EffectParam } from '@vne/core';
-import { newId } from '@vne/core';
+import { newId, migrateValueNodes } from '@vne/core';
 
 type N = { key: string; type: string; x: number; y: number; values?: Record<string, any> };
 type E = [string, string, string, string];
@@ -8,7 +8,9 @@ function build(name: string, nodes: N[], edges: E[], params: EffectParam[] = [])
   const ids = new Map(nodes.map((n) => [n.key, newId('fxn')]));
   const outNodes: EffectNode[] = nodes.map((n) => ({ id: ids.get(n.key)!, type: n.type, x: n.x, y: n.y, values: n.values || {} }));
   const outEdges: EffectEdge[] = edges.map(([a, ap, b, bp]) => ({ id: newId('fxe'), from: { node: ids.get(a)!, port: ap }, to: { node: ids.get(b)!, port: bp } }));
-  return { id: newId('fxg'), name, nodes: outNodes, edges: outEdges, params };
+  const g: EffectGraph = { id: newId('fxg'), name, nodes: outNodes, edges: outEdges, params };
+  migrateValueNodes(g); // presets are written with the pre-2.1 value nodes; use the shared ones
+  return g;
 }
 
 /** Starting points for the procedural effect editor. Each preset is an ordinary, editable graph. */
@@ -102,4 +104,36 @@ export const EFFECT_PRESETS: { id: string; label: string; make: () => EffectGrap
     { key: 'in', type: 'fx.input', x: 40, y: 80 }, { key: 'time', type: 'fx.time', x: 40, y: 240, values: { speed: 1 } }, { key: 'mul', type: 'fx.math', x: 260, y: 240, values: { op: 'multiply', b: 20 } },
     { key: 'k', type: 'fx.kaleidoscope', x: 520, y: 80, values: { segments: 8 } }, { key: 'out', type: 'fx.output', x: 800, y: 80 },
   ], [['in', 'image', 'k', 'image'], ['time', 'value', 'mul', 'a'], ['mul', 'value', 'k', 'angle'], ['k', 'image', 'out', 'image']]) },
+];
+
+/** Screen effects (2.1): the same kind of graph, over the whole frame of a page. */
+export const POST_PRESETS: { id: string; label: string; make: () => EffectGraph }[] = [
+  { id: 'empty', label: 'post.p.empty', make: () => build('Screen', [{ key: 'in', type: 'fx.input', x: 40, y: 80 }, { key: 'out', type: 'fx.output', x: 520, y: 80 }], [['in', 'image', 'out', 'image']]) },
+  { id: 'film', label: 'post.p.film', make: () => build('Film', [
+    { key: 'in', type: 'fx.input', x: 40, y: 80 }, { key: 'grain', type: 'fx.grain', x: 280, y: 80, values: { amount: 0.1, size: 1.5 } },
+    { key: 'vig', type: 'fx.vignette', x: 520, y: 80, values: { amount: 0.45, softness: 0.6 } }, { key: 'out', type: 'fx.output', x: 780, y: 80 },
+  ], [['in', 'image', 'grain', 'image'], ['grain', 'image', 'vig', 'image'], ['vig', 'image', 'out', 'image']]) },
+  { id: 'bloom', label: 'post.p.bloom', make: () => build('Bloom', [
+    { key: 'in', type: 'fx.input', x: 40, y: 80 }, { key: 'b', type: 'fx.bloom', x: 300, y: 80, values: { threshold: 0.72, radius: 24, intensity: 0.9 } }, { key: 'out', type: 'fx.output', x: 580, y: 80 },
+  ], [['in', 'image', 'b', 'image'], ['b', 'image', 'out', 'image']]) },
+  { id: 'grade', label: 'post.p.grade', make: () => build('Color grade', [
+    { key: 'in', type: 'fx.input', x: 40, y: 80 }, { key: 'cb', type: 'fx.colorBalance', x: 280, y: 80, values: { shadows: '#6f84a8', mids: '#808080', highs: '#b0957a', amount: 0.8 } },
+    { key: 'lv', type: 'fx.levels', x: 540, y: 80, values: { inBlack: 0.04, inWhite: 0.96, gamma: 1.05 } }, { key: 'out', type: 'fx.output', x: 800, y: 80 },
+  ], [['in', 'image', 'cb', 'image'], ['cb', 'image', 'lv', 'image'], ['lv', 'image', 'out', 'image']]) },
+  { id: 'lut', label: 'post.p.lut', make: () => build('LUT', [
+    { key: 'in', type: 'fx.input', x: 40, y: 80 }, { key: 'l', type: 'fx.lut', x: 300, y: 80, values: { amount: 1 } }, { key: 'out', type: 'fx.output', x: 580, y: 80 },
+  ], [['in', 'image', 'l', 'image'], ['l', 'image', 'out', 'image']]) },
+  { id: 'mono', label: 'post.p.mono', make: () => build('Black & white', [
+    { key: 'in', type: 'fx.input', x: 40, y: 80 }, { key: 'g', type: 'fx.grayscale', x: 280, y: 80, values: { amount: 1 } },
+    { key: 'lv', type: 'fx.levels', x: 520, y: 80, values: { inBlack: 0.08, inWhite: 0.9, gamma: 0.95 } }, { key: 'out', type: 'fx.output', x: 780, y: 80 },
+  ], [['in', 'image', 'g', 'image'], ['g', 'image', 'lv', 'image'], ['lv', 'image', 'out', 'image']]) },
+  { id: 'retro', label: 'post.p.retro', make: () => build('Retro screen', [
+    { key: 'in', type: 'fx.input', x: 40, y: 80 }, { key: 'd', type: 'fx.dither', x: 280, y: 80, values: { levels: 6, scale: 3 } },
+    { key: 'crt', type: 'fx.crt', x: 520, y: 80, values: { lines: 360, curve: 0.2, flicker: 0.15, vignette: 0.5 } }, { key: 'out', type: 'fx.output', x: 780, y: 80 },
+  ], [['in', 'image', 'd', 'image'], ['d', 'image', 'crt', 'image'], ['crt', 'image', 'out', 'image']]) },
+  { id: 'dream', label: 'post.p.dream', make: () => build('Dream', [
+    { key: 'in', type: 'fx.input', x: 40, y: 80 }, { key: 'blur', type: 'fx.blur', x: 280, y: 240, values: { radius: 16 } },
+    { key: 'blend', type: 'fx.blend', x: 520, y: 80, values: { mode: 'screen', amount: 0.55 } }, { key: 'vig', type: 'fx.vignette', x: 760, y: 80, values: { amount: 0.3, softness: 0.8 } },
+    { key: 'out', type: 'fx.output', x: 1000, y: 80 },
+  ], [['in', 'image', 'blend', 'a'], ['in', 'image', 'blur', 'image'], ['blur', 'image', 'blend', 'b'], ['blend', 'image', 'vig', 'image'], ['vig', 'image', 'out', 'image']]) },
 ];

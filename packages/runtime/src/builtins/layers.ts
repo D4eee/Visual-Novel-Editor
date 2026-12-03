@@ -307,7 +307,7 @@ export function registerBuiltinLayers(engine: Engine): void {
   reg({
     id: 'core.shape', label: 'layer.shape', icon: 'square', category: 'ui', visual: true,
     props: visual([
-      { key: 'shape', type: 'select', label: 'prop.shape', default: 'rect', options: [{ value: 'rect', label: 'shape.rect' }, { value: 'ellipse', label: 'shape.ellipse' }, { value: 'triangle', label: 'shape.triangle' }, { value: 'line', label: 'shape.line' }] },
+      { key: 'shape', type: 'select', label: 'prop.shape', default: 'rect', options: [{ value: 'rect', label: 'shape.rect' }, { value: 'ellipse', label: 'shape.ellipse' }, { value: 'triangle', label: 'shape.triangle' }, { value: 'line', label: 'shape.line' }, { value: 'path', label: 'shape.path' }] },
       { key: 'width', type: 'number', label: 'prop.width', default: 400, min: 0, unit: 'px', animatable: true, group: 'size' },
       { key: 'height', type: 'number', label: 'prop.height', default: 240, min: 0, unit: 'px', animatable: true, group: 'size' },
       { key: 'fill', type: 'color', label: 'prop.fill', default: 'rgba(90,110,200,0.85)', animatable: true, group: 'style' },
@@ -317,6 +317,9 @@ export function registerBuiltinLayers(engine: Engine): void {
       { key: 'stroke', type: 'color', label: 'prop.stroke', default: 'rgba(255,255,255,0.0)', animatable: true, group: 'style' },
       { key: 'strokeWidth', type: 'number', label: 'prop.strokeWidth', default: 0, min: 0, animatable: true, group: 'style' },
       { key: 'radius', type: 'number', label: 'prop.radius', default: 12, min: 0, animatable: true, group: 'style' },
+      // Free shapes (2.1): SVG path data in the shape's own box; keys with the same commands morph.
+      { key: 'path', type: 'string', label: 'prop.path', default: '', animatable: true, morph: true, group: 'style', description: 'prop.path.desc' },
+      { key: 'fillRule', type: 'select', label: 'prop.fillRule', default: 'nonzero', options: [{ value: 'nonzero', label: 'fillRule.nonzero' }, { value: 'evenodd', label: 'fillRule.evenodd' }], group: 'style' },
     ]),
     size: (_l, p) => ({ width: num(p.width, 100), height: num(p.height, 100) }),
     draw(rc, _l, p) {
@@ -341,6 +344,17 @@ export function registerBuiltinLayers(engine: Engine): void {
       if (p.shape === 'ellipse') ctx.ellipse(w / 2, h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
       else if (p.shape === 'triangle') { ctx.moveTo(w / 2, 0); ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath(); }
       else if (p.shape === 'line') { ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.lineWidth = Math.max(1, num(p.strokeWidth) || h); ctx.strokeStyle = typeof fill === 'string' ? fill : p.fill; ctx.stroke(); return; }
+      else if (p.shape === 'path') {
+        const P2 = (globalThis as any).Path2D;
+        if (!p.path || !P2) return;
+        let path: any;
+        try { path = new P2(String(p.path)); } catch { return; }
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        ctx.fill(path, p.fillRule === 'evenodd' ? 'evenodd' : 'nonzero');
+        if (num(p.strokeWidth) > 0) ctx.stroke(path);
+        return;
+      }
       else roundRect(ctx, 0, 0, w, h, num(p.radius));
       ctx.fill();
       if (num(p.strokeWidth) > 0) ctx.stroke();

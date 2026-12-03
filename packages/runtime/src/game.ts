@@ -1,4 +1,4 @@
-import type { Engine, Project, StoryNode, SceneData, EndingData, Block, Expr, VarValue } from '@vne/core';
+import type { Engine, Project, StoryNode, SceneData, EndingData, Block, Expr, VarValue, TransitionRef } from '@vne/core';
 import { Emitter, evaluate, evaluateBool, builtinFunctions, I18n, ExprFunction, isExpr, localizeProject, pickLanguage, projectLanguages } from '@vne/core';
 import { AssetLoader, AudioManager, AssetUrlResolver } from './assets';
 import { Stage } from './stage';
@@ -8,7 +8,7 @@ import { ScenePlayer } from './scene';
 import type { Carry } from './scene';
 import { CancelToken, ScriptEngine, ScriptHost, RuntimeEvent } from './script';
 import { CanvasPool, ShaderRunner, makeCanvas, ctx2d, Canvas } from './effects';
-import { drawScene } from './render';
+import { drawScene, screenEffectsOf, applyScreenEffects, drawTransitionGraph } from './render';
 import { SystemUI } from './ui';
 import { runtimeStrings } from './strings';
 import { GlobalPage, Items } from './globals';
@@ -148,7 +148,9 @@ export class GameRuntime {
   private storyToken: CancelToken | null = null;
   private pendingGoto: string | null = null;
   private sceneCanvas: Canvas;
-  private transition: { from: Canvas; start: number; dur: number; type: string; params: Record<string, any> } | null = null;
+  private transition: { from: Canvas; start: number; dur: number; type: string; params: Record<string, any>; graphId?: string } | null = null;
+  /** Transition of the connection the story just went along (2.1); used by the next page. */
+  private edgeTransition: TransitionRef | null = null;
   private shakeFx: { until: number; intensity: number; start: number } | null = null;
   private flashEl: HTMLDivElement;
   private disposed = false;
@@ -351,6 +353,12 @@ export class GameRuntime {
     if (this.scene) {
       try { drawScene(sctx, this.scene.view, this.scene.data.background || '#000'); }
       catch (err) { this.reportError('render', err); }
+      // Screen effects (2.1): the page's own, then the global page's.
+      const post = screenEffectsOf(this.project, this.scene.node.id);
+      if (post.length) {
+        try { applyScreenEffects(this.sceneCanvas, this.scene.view, post); }
+        catch (err) { this.reportError('render', err, { nodeId: this.scene.node.id }); }
+      }
     } else {
       sctx.fillStyle = '#000';
       sctx.fillRect(0, 0, width, height);
@@ -376,6 +384,14 @@ export class GameRuntime {
         out.save();
         out.translate(dx, dy);
         if (this.transition.from.width !== sw) { out.drawImage(this.sceneCanvas as any, 0, 0); }
+        else if (this.transition.type === 'graph') {
+          const graph = (this.project.transitionGraphs || []).find((g) => g.id === this.transition!.graphId);
+          const errors: string[] = [];
+          const ok = drawTransitionGraph(out, { engine: this.engine, project: this.project, pool: this.pool, shaders: this.shaders, vars: this.vars, assets: this.assets, time: this.clock },
+            graph, this.transition.from, this.sceneCanvas, p, this.transition.dur, this.transition.params, errors);
+          if (!ok) this.engine.transitions.get('dissolve')!.draw(out, this.transition.from, this.sceneCanvas, p, {});
+          if (errors.length) this.reportError(`transition:${graph?.name || 'graph'}`, new Error(errors[0]), { severity: 'warning' });
+        }
         else def!.draw(out, this.transition.from, this.sceneCanvas, p, this.transition.params);
         out.restore();
       } catch (err) {
@@ -498,12 +514,14 @@ export class GameRuntime {
       if (token.cancelled) return;
       // Scene replay (Extras): one scene, then back to the menu.
       if (this.replaying && node.type === 'core.scene') { this.endReplay(); return; }
-      if (this.pendingGoto) { id = this.pendingGoto; this.pendingGoto = null; continue; }
+      if (this.pendingGoto) { id = this.pendingGoto; this.pendingGoto = null; this.edgeTransition = null; continue; }
       if (result === null || result === undefined || (typeof result === 'object' && result.end)) { this.debug.emit('state', { running: false }); return; }
       if (typeof result === 'object' && result.goto) { id = result.goto; continue; }
       const port = String(result);
       const edge = this.project.edges.find((e) => e.from.node === node.id && e.from.port === port);
       if (!edge) { await this.deadEnd(node, port); return; }
+      if (edge.transition) this.edgeTransition = edge.transition;
+      else if (node.type === 'core.scene') this.edgeTransition = null;
       id = edge.to.node;
     }
   }
@@ -570,7 +588,9 @@ export class GameRuntime {
 
   private async playScene(node: StoryNode<SceneData>, resume: number, token: CancelToken): Promise<string> {
     const prev = this.scene;
-    const tr = node.data.transition || this.project.settings.defaultTransition;
+    // The connection's transition (2.1), else the page's own, else the project's.
+    const tr = this.edgeTransition || node.data.transition || this.project.settings.defaultTransition;
+    this.edgeTransition = null;
     const from = prev ? this.snapshot() : null;
     // What is still running on the last page continues on this one.
     let carry: Carry | null = null;
@@ -597,7 +617,7 @@ export class GameRuntime {
     await this.assets.preloadImages([...new Set(ids)]);
     if (token.cancelled) return '__cancelled';
     if (from && tr && tr.type !== 'none' && tr.duration > 0 && !this.skipMode) {
-      this.transition = { from, start: this.clock, dur: tr.duration, type: tr.type, params: tr.params || {} };
+      this.transition = { from, start: this.clock, dur: tr.duration, type: tr.type, params: tr.params || {}, graphId: tr.graphId };
     }
     this.autosave(node);
     const port = await player.play();

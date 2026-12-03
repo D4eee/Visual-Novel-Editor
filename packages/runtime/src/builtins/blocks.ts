@@ -22,6 +22,9 @@ export function registerBuiltinBlocks(engine: Engine): void {
 
   /* Events ------------------------------------------------------------------- */
   B({ id: 'core.whenSceneStarts', category: 'events', shape: 'hat', label: 'block.whenSceneStarts', args: [], event: 'scene.enter', context: 'scene' });
+  // Pages (2.1): global scripts react to any page or to one page; the element of an event can be used by later blocks.
+  B({ id: 'core.whenPageStarts', category: 'events', shape: 'hat', label: 'block.whenPageStarts', args: [{ id: 'page', type: 'page', default: '', optional: true }], event: 'scene.enter', context: 'scene',
+    matches: (e, a) => !a.page || e.nodeId === a.page });
   B({ id: 'core.whenSceneEnds', category: 'events', shape: 'hat', label: 'block.whenSceneEnds', args: [], event: 'scene.exit', context: 'scene' });
   B({ id: 'core.whenLayerClicked', category: 'events', shape: 'hat', label: 'block.whenLayerClicked', args: [{ id: 'layer', type: 'layer' }], event: 'layer.click', context: 'scene', matches: (e, a) => e.layerId === a.layer });
   B({ id: 'core.whenHoverStart', category: 'events', shape: 'hat', label: 'block.whenHoverStart', args: [{ id: 'layer', type: 'layer' }], event: 'layer.hoverEnter', context: 'scene', matches: (e, a) => e.layerId === a.layer });
@@ -208,6 +211,12 @@ export function registerBuiltinBlocks(engine: Engine): void {
     report: (ctx: ScriptContext, a) => !!sceneOr(ctx)?.isVisible(a.layer) });
   B({ id: 'core.propOf', category: 'sensing', shape: 'reporter', label: 'block.propOf', layerTypes: ['*'], args: [{ id: 'prop', type: 'prop', default: 'x' }, { id: 'layer', type: 'layer' }],
     report: (ctx: ScriptContext, a) => { const s = sceneOr(ctx); if (!s) return 0; if (a.prop === 'visible') return s.isVisible(a.layer); const v = s.getProp(a.layer, a.prop); return v ?? 0; } });
+  B({ id: 'core.currentPage', category: 'sensing', shape: 'reporter', label: 'block.currentPage', args: [],
+    report: (ctx: ScriptContext) => (ctx.scene?.node?.name ?? '') });
+  B({ id: 'core.pageIs', category: 'sensing', shape: 'boolean', label: 'block.pageIs', args: [{ id: 'page', type: 'page', default: '', optional: true }],
+    report: (ctx: ScriptContext, a) => !!ctx.scene && (!a.page || ctx.scene.node?.id === a.page) });
+  B({ id: 'core.hasTag', category: 'sensing', shape: 'boolean', label: 'block.hasTag', args: [{ id: 'layer', type: 'layer', default: '@event' }, { id: 'tag', type: 'string', default: '' }],
+    report: (ctx: ScriptContext, a) => { const l = ctx.scene?.layer?.(a.layer); const t = String(a.tag || '').trim().toLowerCase(); return !!l && (l.tags || []).some((x: string) => x.toLowerCase() === t); } });
   B({ id: 'core.mouseX', category: 'sensing', shape: 'reporter', label: 'block.mouseX', args: [], report: (ctx: ScriptContext) => Math.round(input(ctx).x) });
   B({ id: 'core.mouseY', category: 'sensing', shape: 'reporter', label: 'block.mouseY', args: [], report: (ctx: ScriptContext) => Math.round(input(ctx).y) });
   B({ id: 'core.mouseDown', category: 'sensing', shape: 'boolean', label: 'block.mouseDown', args: [], report: (ctx: ScriptContext) => !!input(ctx).down });

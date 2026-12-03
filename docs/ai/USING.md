@@ -2,7 +2,7 @@
 
 > **中文说明：**本文写给要用这个软件制作作品的 AI（也适合人快速上手）。读完后应能独立完成：搭建剧情流程图、编排场景画面、写对白和选项、做动画、加音乐/音效/配音、做交互、翻译和导出。要修改程序本身，请看 [DEVELOPING.md](DEVELOPING.md)。
 
-This document describes Visual Novel Editor **2.0.0**. It tells an AI agent (or a new user) how to make a visual novel with the editor: the story graph, scenes and visuals, dialogue and choices, animation, sound, interactions, translations, testing and export. Each section gives the quickest way first, then the details.
+This document describes Visual Novel Editor **2.1.0**. It tells an AI agent (or a new user) how to make a visual novel with the editor: the story graph, scenes and visuals, dialogue and choices, animation, sound, interactions, translations, testing and export. Each section gives the quickest way first, then the details.
 
 How you can operate the editor:
 
@@ -278,6 +278,7 @@ The **Interactions** tab in the dock holds Scratch-style block scripts for the s
   - Game module (sprites, collectibles, inventory).
 - Every element row lists the blocks for that element. **New element** creates elements from the Interactions side.
 - **Test** runs the scene docked in the canvas and highlights blocks as they run.
+- **This page / Global / Both** (2.1, the bar above the scripts): edit the global page's scripts (they run on every page) without leaving the page. Element slots also offer *The element of the event* (`@event`) and *Every element tagged #x* (`#tag:x`; tags are set in the inspector). Global scripts may pick elements of any page (labelled with the page); those blocks act only while that page is shown. Page blocks: *when page [any/page] starts*, *current page*, *the page is …*, *… has tag …*. A global script's ⋯ menu › *Keep running across pages* (`persist: true`) stops it from restarting on each page.
 
 Example (hidden choice):
 
@@ -359,9 +360,12 @@ The assistant (✦ AI, Ctrl/⌘+J; set a Claude or OpenAI-compatible key in *Set
 | `team_overview`, `add_comment`, `set_task` | The team (people, roles, assignments, status, comments); comments on the project, a node, an element or a line; a scene's status and note, or who is assigned to a scene or chapter (names, or `owner`) |
 | `add_text_box` | A ready-made text box (adv, nvl, bubble, thought, shout, caption, chat, note, ribbon, toast, basic) with optional steps: strings or `{ text, speaker, color, effect, speed, image: { asset, side }, event, sound }` |
 | `add_bones` | Bones on any visible element (`{ name, x, y, rotation, length, parent }`, parents first), bound by default; then animate the bones with `set_element_props` / `add_keyframes` |
-| `set_geometry_nodes` | Geometry nodes from a preset (`float`, `ring`, `gridWave`, `jelly`, `flag`, `swirl`) or a full `{ nodes, edges }` graph of `geo.*` nodes; `remove: true` deletes them |
+| `set_geometry_nodes` | Geometry nodes from a preset (`float`, `ring`, `gridWave`, `jelly`, `flag`, `swirl`) or a full `{ nodes, edges }` graph of `geo.*` and shared `val.*` nodes; `remove: true` deletes them |
+| `list_effect_nodes`, `set_effect_graph` | (2.1) Effect node types and the graphs they fit; set an element effect, a screen effect (a page, or `"global"` for every page) or a transition graph from a preset or a full graph |
+| `set_transition` | (2.1) Transition of a page, a story connection or the project default: built in, a transition graph, or a ready-made graph (copied into the project once) |
+| `set_tags`, `import_lottie` | (2.1) Element tags for global scripts; import a Lottie JSON as a composition of elements with keyframes |
 | `add_keyframes`, `apply_animation_preset`, `apply_look` | Animation and styling |
-| `add_script`, `set_variable` | Interactions and variables |
+| `add_script`, `set_variable` | Interactions (on a page, or `node_id: "global"`, `persist`) and variables |
 | `set_project_settings` | Title, resolution, text speed, text box style |
 | `generate_image` | Draft a background or character sketch (costs money; only when asked) |
 | `open_in_editor` | Show the user a scene or node |
@@ -380,7 +384,7 @@ Tips for agents:
 Prefer the editor, scripts or the assistant. If you must write JSON:
 
 - **Layout (format 7 and later):** `project.vne.json` has everything except the story nodes and has `"nodeFiles": "nodes"`. Each node is `nodes/<id>.json`, the file name being the node id, and personal view state is in `.vne/editor.json`. A one-file project (with `nodes` inline) also opens; saving converts it.
-- **Format:** `format: "vne.project"`, `formatVersion: 10`. Close the project in the editor first, and keep a backup. The editor also keeps backups in `.vne/`.
+- **Format:** `format: "vne.project"`, `formatVersion: 12`. Close the project in the editor first, and keep a backup. The editor also keeps backups in `.vne/`.
 - **Ids:** unique strings, conventionally prefixed (`nod_`, `lyr_`, `chr_`, `ast_`, `cmp_`, `trk_`…). Never reuse an id. Translations, connections and scripts point at ids.
 - **Edges:** `{ id, from: { node, port }, to: { node, port } }`. A scene's outputs are `next`, or `c:<choiceLayerId>` per choice. Most inputs are `in`.
 - **Scenes:**
@@ -394,7 +398,10 @@ Prefer the editor, scripts or the assistant. If you must write JSON:
   - `lipSync` / `blink`: `{ enabled, part?, attachment?, portraits?: { portraitId: swappedPortraitId }, whileTyping? (lip sync), every? (blink, seconds) }`.
 - **Text box steps** (`core.textbox`): `props.steps: [{ id, text, speaker?, color?, effect?, speed?, image?: { assetId | null, side?: 'left'|'right' }, event?, sound? }]`, `props.step` (0-based, animatable), `advance` (`click`|`auto`|`none`), `autoDelay`, `stepMode` (`replace`|`append`), `endAction` (`stay`|`hide`|`loop`), `stepEffect`, `typeSpeed`, `imageMode` (`inside`|`outside`), `imageHeight`, `showNext`.
 - **Bones:** layers `{ type: 'core.bone', parentId: <element or parent bone>, props: { x, y, rotation, scaleX, scaleY, length, boneColor } }`. A root bone's x/y are in the element's own box (0..width, 0..height, y down); a child's are in its parent bone's space (x = parent length is the tip). The element has `deform: { bind: { <boneId>: [a, b, c, d, e, f] }, grid, falloff, pad, showMesh }`: `bind` holds each bone's matrix in the element's box at bind time (the editor computes it; prefer the *Bind bones* command or the `add_bones` tool).
-- **Geometry nodes:** `layer.geometry: { nodes: [{ id, type: 'geo.…', x, y, values }], edges: [{ id, from: { node, port }, to: { node, port } }] }`. Sinks (`geo.output`, `geo.move`, `geo.bone`, `geo.drive`) run without being connected.
+- **Geometry nodes:** `layer.geometry: { nodes: [{ id, type: 'geo.…' | 'val.…', x, y, values }], edges: [{ id, from: { node, port }, to: { node, port } }] }`. Sinks (`geo.output`, `geo.move`, `geo.bone`, `val.drive`) run without being connected.
+- **Node graphs (2.1):** effect, screen-effect, transition and geometry graphs may contain `graph.group` (values: `{ name, nodes, edges, inputs: [{ id, label, type, targets: [{ node, port }] }], outputs: [{ id, label, type, source: { node, port } }] }`), `graph.reroute` (ports `in` / `out`) and `graph.frame` (`{ title, width, height }`). Value nodes are the shared `val.*` ids (format 12 converted the old `fx.time`, `geo.wave`…).
+- **Transitions (2.1):** `TransitionRef = { type, duration, params?, graphId? }`; `type: 'graph'` uses `project.transitionGraphs[]` (effect graphs with `kind: 'transition'`, inputs `tr.from`, `tr.to`, `tr.progress`, output `fx.output`). Edges may have `transition`; it wins over the next page's `data.transition`, which wins over `settings.defaultTransition`.
+- **Screen effects (2.1):** a page's `data.post` (`{ kind: 'inline', graph }` or `{ kind: 'ref', graphId, params }`), the global page's applies to every page. **Tags:** `layer.tags: string[]`. **Global scripts:** `nodes.global.data.scripts[]`, with `persist: true` to keep running across pages. **Path shapes:** `core.shape` with `shape: 'path'`, `path` (SVG path data in the shape's box; keys with the same commands morph) and `fillRule`.
 - **Manuscript** (`project.manuscript`, editor only): `blocks: [{ id, text, link?: { chapterId } | { nodeId, item?: lineOrChoiceId, accepted?: keptGameText } }]`, one paragraph per block in the script format.
 - **Extras** (`settings.extras`): `{ enabled, gallery, music, replay, endings, routeMap, locked: 'mystery'|'hide' }`.
 - **Team** (`project.team`, editor only): `people: [{ id, name, role: editor|writer|viewer|custom, perms? }]`, `tasks: [{ id: nodeOrChapterId, kind: node|chapter, assignees: [personId | 'host'], status?: todo|doing|review|done, note? }]`, `comments: [{ id, target: { kind: project|node|layer|line|manuscript, nodeId?, id? }, author: { name, personId? }, text, time, resolved?, replies: [] }]`.

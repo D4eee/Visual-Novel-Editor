@@ -12,6 +12,7 @@
  * to a buffer and redrawn through a mesh whose points follow the bones they are near
  * (linear blend skinning), then through the deformers.
  */
+import { flattenGraph } from '@vne/core';
 import type { Engine, GeoGraph, Layer, VarScope } from '@vne/core';
 import { layerMatrix, multiply, invert, apply, num, type Mat } from './math';
 
@@ -45,7 +46,8 @@ export const BASE_INSTANCE: GeoInstance = { x: 0, y: 0, rotation: 0, scaleX: 1, 
 
 /* ------------------------------------------------------------------ evaluation */
 
-export function evaluateGeometry(graph: GeoGraph, ctx: GeoContext): GeoResult {
+export function evaluateGeometry(source: GeoGraph, ctx: GeoContext): GeoResult {
+  const graph = flattenGraph(source);
   const result: GeoResult = { instances: null, deformers: [], drives: [] };
   const nodes = new Map(graph.nodes.map((n) => [n.id, n]));
   const inEdge = new Map<string, { node: string; port: string }>();

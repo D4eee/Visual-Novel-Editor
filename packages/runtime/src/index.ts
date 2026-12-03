@@ -6,6 +6,8 @@ import { registerBuiltinBlocks } from './builtins/blocks';
 import { registerGameBlocks } from './builtins/game';
 import { registerBuiltinEffects } from './builtins/effects';
 import { registerGeometry } from './builtins/geonodes';
+import { registerValueNodes } from './builtins/valueNodes';
+import { registerEffects21 } from './builtins/effects21';
 
 /** Create an engine with every built-in node, layer, block, effect, interpolator and transition registered. */
 export function createEngine(): Engine {
@@ -17,6 +19,8 @@ export function createEngine(): Engine {
   registerGameBlocks(engine);
   registerBuiltinEffects(engine);
   registerGeometry(engine);
+  registerValueNodes(engine);
+  registerEffects21(engine);
   return engine;
 }
 
@@ -30,6 +34,9 @@ export { compileExpr, evalExpr, EXPR_FUNCTIONS } from './trackExpr';
 export { compositionTime } from './builtins/layers';
 export * from './assets';
 export * from './effects';
+export * from './lut';
+export { glTransitionSource, GL_TRANSITION_EXAMPLE } from './builtins/effects21';
+export { VALUE_NODES, MATH_OPS } from './builtins/valueNodes';
 export * from './render';
 export * from './text';
 export * from './stage';

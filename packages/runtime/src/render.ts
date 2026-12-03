@@ -1,8 +1,10 @@
-import type { Engine, Layer, LayerInstance, Project, VarScope, EffectGraph } from '@vne/core';
+import type { Engine, Layer, LayerInstance, Project, VarScope, EffectGraph, LayerEffect } from '@vne/core';
+import { GLOBAL_NODE_ID, effectGraphOf } from '@vne/core';
 import { evaluateGeometry, skinning, deformPoint, drawWarped, instanceProps, type GeoResult } from './geometry';
 import { layerMatrix, multiply, invert, apply, IDENTITY, Mat, num } from './math';
 import type { AssetLoader } from './assets';
-import { CanvasPool, ShaderRunner, evaluateEffectGraph, ctx2d, graphParamDefaults, Canvas } from './effects';
+import { CanvasPool, ShaderRunner, evaluateEffectGraph, ctx2d, graphParamDefaults, Canvas, fxProbe } from './effects';
+import { flattenGraph } from '@vne/core';
 
 /** Everything needed to draw one scene frame. Shared by the editor canvas and the game. */
 export interface SceneView {
@@ -213,17 +215,23 @@ export function computeDrives(view: SceneView): Map<string, Record<string, any>>
     if (!l.effect) continue;
     const props = view.props(l);
     const fx = layerEffect(view.project, l, props);
-    if (!fx || !fx.graph.nodes.some((n) => view.engine.effectNodes.get(n.type)?.category === 'drive')) continue;
+    const flat = fx && flattenGraph(fx.graph);
+    if (!fx || !flat || !flat.nodes.some((n) => view.engine.effectNodes.get(n.type)?.category === 'drive')) continue;
     const errors: string[] = [];
-    const res = evaluateEffectGraph({ ...fx.graph, nodes: fx.graph.nodes.filter((n) => n.type !== 'fx.output') }, null, {
-      engine: view.engine, pool: view.pool, shaders: view.shaders, time: view.time, vars: view.vars,
+    const res = evaluateEffectGraph({ ...flat, nodes: flat.nodes.filter((n) => n.type !== 'fx.output') }, null, {
+      engine: view.engine, pool: view.pool, shaders: view.shaders, time: view.time, vars: view.vars, assets: view.assets,
       layerProps: (id) => { const x = view.layers.find((y) => y.id === id); return x ? view.props(x) : undefined; },
       params: fx.params, selfId: l.id, selfProps: props, width: 1, height: 1, errors,
     });
     for (const d of res.drives) {
       let rec = out.get(d.layerId);
       if (!rec) out.set(d.layerId, (rec = {}));
-      rec[d.prop] = d.value;
+      if (d.mode === 'add' || d.mode === 'mul') {
+        const target = view.layers.find((y) => y.id === d.layerId);
+        const base = d.prop in rec ? rec[d.prop] : target ? view.props(target)[d.prop] : undefined;
+        const b = Number(base ?? (d.mode === 'mul' ? 1 : 0)) || 0;
+        rec[d.prop] = d.mode === 'add' ? b + (Number(d.value) || 0) : b * (Number(d.value) || 0);
+      } else rec[d.prop] = d.value;
     }
     if (errors.length) view.errors.set(l.id, errors);
   }
@@ -327,7 +335,7 @@ function drawLayerWith(ctx: CanvasRenderingContext2D, view: SceneView, layer: La
     if (fx) {
       const errors: string[] = [];
       const res = evaluateEffectGraph(fx.graph, buf, {
-        engine: view.engine, pool: view.pool, shaders: view.shaders, time: view.time, vars: view.vars,
+        engine: view.engine, pool: view.pool, shaders: view.shaders, time: view.time, vars: view.vars, assets: view.assets, probe: fxProbe(layer.id),
         layerProps: (id) => { const x = view.layers.find((y) => y.id === id); return x ? view.props(x) : undefined; },
         params: fx.params, selfId: layer.id, selfProps: props, width: buf.width, height: buf.height, errors,
       });
@@ -352,7 +360,7 @@ function drawLayerWith(ctx: CanvasRenderingContext2D, view: SceneView, layer: La
     bctx.restore();
     const errors: string[] = [];
     const res = evaluateEffectGraph(fx.graph, buf, {
-      engine: view.engine, pool: view.pool, shaders: view.shaders, time: view.time, vars: view.vars,
+      engine: view.engine, pool: view.pool, shaders: view.shaders, time: view.time, vars: view.vars, assets: view.assets, probe: fxProbe(layer.id),
       layerProps: (id) => { const x = view.layers.find((y) => y.id === id); return x ? view.props(x) : undefined; },
       params: fx.params, selfId: layer.id, selfProps: props, width: buf.width, height: buf.height, errors,
     });
@@ -402,3 +410,54 @@ export function drawMissing(ctx: CanvasRenderingContext2D, w: number, h: number,
 }
 
 export type { Canvas };
+
+/* ------------------------------------------------------------------ */
+/* Screen effects and transition graphs (2.1)                           */
+/* ------------------------------------------------------------------ */
+
+/** Screen effects that apply to a page: its own, then the global page's. */
+export function screenEffectsOf(project: Project, nodeId: string): { key: string; effect: LayerEffect }[] {
+  const out: { key: string; effect: LayerEffect }[] = [];
+  const own = (project.nodes[nodeId]?.data as any)?.post as LayerEffect | null | undefined;
+  if (own && nodeId !== GLOBAL_NODE_ID) out.push({ key: `post:${nodeId}`, effect: own });
+  const g = (project.nodes[GLOBAL_NODE_ID]?.data as any)?.post as LayerEffect | null | undefined;
+  if (g) out.push({ key: `post:${GLOBAL_NODE_ID}`, effect: g });
+  return out;
+}
+
+/** Run screen effects over a finished frame (the canvas is replaced by the result). */
+export function applyScreenEffects(canvas: Canvas, view: SceneView, effects: { key: string; effect: LayerEffect }[]): void {
+  for (const { key, effect } of effects) {
+    const graph = effectGraphOf(view.project, effect);
+    if (!graph || !graph.nodes.length) continue;
+    const params = { ...graphParamDefaults(graph), ...(effect.kind === 'ref' ? effect.params || {} : {}) };
+    const errors: string[] = [];
+    const res = evaluateEffectGraph(graph, canvas, {
+      engine: view.engine, pool: view.pool, shaders: view.shaders, time: view.time, vars: view.vars, assets: view.assets, probe: fxProbe(key),
+      layerProps: (id) => { const x = view.layers.find((y) => y.id === id); return x ? view.props(x) : undefined; },
+      params, selfId: '', selfProps: {}, width: canvas.width, height: canvas.height, errors,
+    });
+    if (errors.length) view.errors.set(key, errors);
+    if (!res.image || res.image === canvas) continue;
+    const g = ctx2d(canvas);
+    g.save();
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalAlpha = 1;
+    g.globalCompositeOperation = 'copy';
+    g.drawImage(res.image as any, 0, 0, canvas.width, canvas.height);
+    g.restore();
+  }
+}
+
+/** Draw one frame of a transition graph into `out` (returns false when the graph is missing). */
+export function drawTransitionGraph(out: CanvasRenderingContext2D, deps: { engine: Engine; project: Project; pool: CanvasPool; shaders: ShaderRunner; vars: VarScope; assets?: AssetLoader; time: number },
+  graph: EffectGraph | null | undefined, from: Canvas, to: Canvas, progress: number, duration: number, params: Record<string, any> = {}, errors: string[] = []): boolean {
+  if (!graph || !graph.nodes.length) return false;
+  const res = evaluateEffectGraph(graph, null, {
+    engine: deps.engine, pool: deps.pool, shaders: deps.shaders, time: deps.time, vars: deps.vars, assets: deps.assets, probe: fxProbe(`transition:${graph.id}`),
+    layerProps: () => undefined, params: { ...graphParamDefaults(graph), ...params }, selfId: '', selfProps: {}, width: to.width, height: to.height, errors,
+    transition: { from, to, progress, duration },
+  });
+  out.drawImage((res.image || to) as any, 0, 0, to.width, to.height);
+  return true;
+}

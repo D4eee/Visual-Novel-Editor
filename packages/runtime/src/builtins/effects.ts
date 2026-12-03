@@ -285,7 +285,8 @@ export function registerBuiltinEffects(engine: Engine): void {
 
   /* Compositing --------------------------------------------------------------- */
   R({ id: 'fx.blend', label: 'fx.blend', category: 'composite',
-    inputs: [img('a', 'fx.port.base'), img('b', 'fx.port.blendLayer'), { id: 'mode', label: 'fx.port.mode', type: 'select', default: 'screen', options: BLEND_MODES.map((m) => ({ value: m, label: `blend.${m}` })), inlineOnly: true }, n('amount', 'fx.port.amount', 1, 0, 1, 0.05)],
+    inputs: [img('a', 'fx.port.base'), img('b', 'fx.port.blendLayer'), { id: 'mode', label: 'fx.port.mode', type: 'select', default: 'screen', options: BLEND_MODES.map((m) => ({ value: m, label: `blend.${m}` })), inlineOnly: true }, n('amount', 'fx.port.amount', 1, 0, 1, 0.05),
+      { id: 'clip', label: 'fx.port.keepBaseAlpha', type: 'boolean', default: true }],
     outputs: OUT_IMG,
     evaluate(ctx, i) {
       const a: Canvas | null = i.a, b: Canvas | null = i.b;
@@ -302,8 +303,11 @@ export function registerBuiltinEffects(engine: Engine): void {
         c.restore();
         // keep the base's alpha so the blend does not spill outside the layer
         c.globalAlpha = 1;
-        c.globalCompositeOperation = 'destination-in';
-        c.drawImage(a as any, 0, 0);
+        if (i.clip !== false) {
+          c.globalCompositeOperation = 'destination-in';
+          c.drawImage(a as any, 0, 0);
+        }
+        c.globalCompositeOperation = 'source-over';
       }
       return { image: out };
     } });
@@ -377,13 +381,13 @@ export function registerBuiltinEffects(engine: Engine): void {
 
   /* Values ------------------------------------------------------------------- */
   const V = { id: 'value', label: 'fx.port.value', type: 'number' as const };
-  R({ id: 'fx.time', label: 'fx.time', category: 'value', animated: true, inputs: [n('speed', 'fx.port.speed', 1, -100, 100, 0.1)], outputs: [{ ...V, label: 'fx.port.seconds' }],
+  R({ hidden: true, id: 'fx.time', label: 'fx.time', category: 'value', animated: true, inputs: [n('speed', 'fx.port.speed', 1, -100, 100, 0.1)], outputs: [{ ...V, label: 'fx.port.seconds' }],
     evaluate: (ctx, i) => ({ value: ctx.time * num(i.speed, 1) }) });
-  R({ id: 'fx.number', label: 'fx.number', category: 'value', inputs: [n('value', 'fx.port.value', 1, -1e6, 1e6, 0.1)], outputs: [V],
+  R({ hidden: true, id: 'fx.number', label: 'fx.number', category: 'value', inputs: [n('value', 'fx.port.value', 1, -1e6, 1e6, 0.1)], outputs: [V],
     evaluate: (_c, i) => ({ value: num(i.value) }) });
   R({ id: 'fx.param', label: 'fx.param', category: 'value', inputs: [{ id: 'param', label: 'fx.port.param', type: 'string', inlineOnly: true, default: '' }], outputs: [V],
     evaluate: (ctx, i) => ({ value: num(ctx.params?.[i.param]) }) });
-  R({ id: 'fx.math', label: 'fx.math', category: 'math',
+  R({ hidden: true, id: 'fx.math', label: 'fx.math', category: 'math',
     inputs: [n('a', 'A', 0, -1e6, 1e6, 0.1), n('b', 'B', 1, -1e6, 1e6, 0.1), { id: 'op', label: 'fx.port.op', type: 'select', default: 'multiply', inlineOnly: true,
       options: ['add', 'subtract', 'multiply', 'divide', 'min', 'max', 'power', 'modulo', 'sin', 'cos', 'abs', 'round'].map((o) => ({ value: o, label: `op.${o}` })) }],
     outputs: [V],
@@ -392,7 +396,7 @@ export function registerBuiltinEffects(engine: Engine): void {
       const r: Record<string, number> = { add: a + b, subtract: a - b, multiply: a * b, divide: b ? a / b : 0, min: Math.min(a, b), max: Math.max(a, b), power: Math.pow(a, b), modulo: b ? a % b : 0, sin: Math.sin(a) * b, cos: Math.cos(a) * b, abs: Math.abs(a), round: Math.round(a) };
       return { value: r[i.op] ?? a };
     } });
-  R({ id: 'fx.oscillator', label: 'fx.oscillator', category: 'math', animated: true,
+  R({ hidden: true, id: 'fx.oscillator', label: 'fx.oscillator', category: 'math', animated: true,
     inputs: [n('frequency', 'fx.port.frequency', 0.5, 0, 50, 0.05), n('amplitude', 'fx.port.amplitude', 1, -1e4, 1e4, 0.1), n('offset', 'fx.port.offset', 0, -1e4, 1e4, 0.1), n('phase', 'fx.port.phase', 0, 0, 1, 0.01),
       { id: 'wave', label: 'fx.port.wave', type: 'select', default: 'sine', inlineOnly: true, options: ['sine', 'triangle', 'square', 'saw'].map((w) => ({ value: w, label: `wave.${w}` })) }],
     outputs: [V],
@@ -401,7 +405,7 @@ export function registerBuiltinEffects(engine: Engine): void {
       const w = i.wave === 'triangle' ? 1 - 4 * Math.abs(ph - 0.5) : i.wave === 'square' ? (ph < 0.5 ? 1 : -1) : i.wave === 'saw' ? ph * 2 - 1 : Math.sin(ph * Math.PI * 2);
       return { value: num(i.offset) + w * num(i.amplitude, 1) };
     } });
-  R({ id: 'fx.mapRange', label: 'fx.mapRange', category: 'math',
+  R({ hidden: true, id: 'fx.mapRange', label: 'fx.mapRange', category: 'math',
     inputs: [n('value', 'fx.port.value', 0, -1e6, 1e6, 0.1), n('inMin', 'fx.port.inMin', 0, -1e6, 1e6), n('inMax', 'fx.port.inMax', 1, -1e6, 1e6), n('outMin', 'fx.port.outMin', 0, -1e6, 1e6), n('outMax', 'fx.port.outMax', 1, -1e6, 1e6), { id: 'clamp', label: 'fx.port.clamp', type: 'boolean', default: true }],
     outputs: [V],
     evaluate(_c, i) {
@@ -410,25 +414,25 @@ export function registerBuiltinEffects(engine: Engine): void {
       if (i.clamp !== false) u = Math.max(0, Math.min(1, u));
       return { value: num(i.outMin) + u * (num(i.outMax, 1) - num(i.outMin)) };
     } });
-  R({ id: 'fx.smoothNoise', label: 'fx.smoothNoise', category: 'math', animated: true, inputs: [n('speed', 'fx.port.speed', 1, 0, 50, 0.1), n('seed', 'fx.port.seed', 1, 0, 1000, 1), n('amplitude', 'fx.port.amplitude', 1, -1e4, 1e4, 0.1)], outputs: [V],
+  R({ hidden: true, id: 'fx.smoothNoise', label: 'fx.smoothNoise', category: 'math', animated: true, inputs: [n('speed', 'fx.port.speed', 1, 0, 50, 0.1), n('seed', 'fx.port.seed', 1, 0, 1000, 1), n('amplitude', 'fx.port.amplitude', 1, -1e4, 1e4, 0.1)], outputs: [V],
     evaluate(ctx, i) {
       const x = ctx.time * num(i.speed, 1) + num(i.seed) * 13.37;
       const h = (k: number) => { const s = Math.sin(k * 127.1 + num(i.seed) * 3.1) * 43758.5453; return s - Math.floor(s); };
       const k = Math.floor(x), f = x - k, u = f * f * (3 - 2 * f);
       return { value: ((h(k) * (1 - u) + h(k + 1) * u) * 2 - 1) * num(i.amplitude, 1) };
     } });
-  R({ id: 'fx.variable', label: 'fx.variable', category: 'value', inputs: [{ id: 'variable', label: 'fx.port.variable', type: 'variable', inlineOnly: true, default: '' }], outputs: [V],
+  R({ hidden: true, id: 'fx.variable', label: 'fx.variable', category: 'value', inputs: [{ id: 'variable', label: 'fx.port.variable', type: 'variable', inlineOnly: true, default: '' }], outputs: [V],
     evaluate: (ctx, i) => { const v = ctx.vars.get(i.variable); return { value: typeof v === 'boolean' ? (v ? 1 : 0) : num(v) }; } });
-  R({ id: 'fx.layerProp', label: 'fx.layerProp', category: 'value',
+  R({ hidden: true, id: 'fx.layerProp', label: 'fx.layerProp', category: 'value',
     inputs: [{ id: 'layer', label: 'fx.port.layer', type: 'layer', inlineOnly: true, default: '' }, { id: 'prop', label: 'fx.port.prop', type: 'prop', inlineOnly: true, default: 'x' }],
     outputs: [V],
     evaluate(ctx, i) {
       const p = ctx.layerProps(i.layer || ctx.selfId) || ctx.selfProps;
       return { value: num(p?.[i.prop]) };
     } });
-  R({ id: 'fx.color', label: 'fx.color', category: 'value', inputs: [{ id: 'color', label: 'fx.port.color', type: 'color', default: '#ffffff' }], outputs: [{ id: 'color', label: 'fx.port.color', type: 'color' }],
+  R({ hidden: true, id: 'fx.color', label: 'fx.color', category: 'value', inputs: [{ id: 'color', label: 'fx.port.color', type: 'color', default: '#ffffff' }], outputs: [{ id: 'color', label: 'fx.port.color', type: 'color' }],
     evaluate: (_c, i) => ({ color: i.color }) });
-  R({ id: 'fx.mixColor', label: 'fx.mixColor', category: 'math',
+  R({ hidden: true, id: 'fx.mixColor', label: 'fx.mixColor', category: 'math',
     inputs: [{ id: 'a', label: 'fx.port.colorA', type: 'color', default: '#ffffff' }, { id: 'b', label: 'fx.port.colorB', type: 'color', default: '#ff4060' }, n('t', 'fx.port.mix', 0.5, 0, 1, 0.01)],
     outputs: [{ id: 'color', label: 'fx.port.color', type: 'color' }],
     evaluate: (_c, i) => ({ color: lerpColor(i.a, i.b, Math.max(0, Math.min(1, num(i.t, 0.5)))) }) });
@@ -479,11 +483,11 @@ export function registerBuiltinEffects(engine: Engine): void {
     evaluate: (ctx, i) => ({ image: num(i.progress) <= 0 ? i.image : sh(DISSOLVE)(ctx, i.image, { progress: num(i.progress), size: num(i.size, 60), edge: num(i.edge, 0.06), edgeColor: rgb(i.edgeColor), seed: num(i.seed, 1) }) }) });
 
   /* Drivers -------------------------------------------------------------------- */
-  R({ id: 'fx.drive', label: 'fx.drive', category: 'drive',
+  R({ hidden: true, id: 'fx.drive', label: 'fx.drive', category: 'drive',
     inputs: [{ id: 'value', label: 'fx.port.value', type: 'number', default: 0 }, { id: 'layer', label: 'fx.port.targetLayer', type: 'layer', inlineOnly: true, default: '' }, { id: 'prop', label: 'fx.port.prop', type: 'prop', inlineOnly: true, default: 'rotation' }],
     outputs: [],
     evaluate(ctx, i) { if (i.prop) ctx.drive(i.layer || ctx.selfId, i.prop, i.value); return {}; } });
-  R({ id: 'fx.driveColor', label: 'fx.driveColor', category: 'drive',
+  R({ hidden: true, id: 'fx.driveColor', label: 'fx.driveColor', category: 'drive',
     inputs: [{ id: 'color', label: 'fx.port.color', type: 'color', default: '#ffffff' }, { id: 'layer', label: 'fx.port.targetLayer', type: 'layer', inlineOnly: true, default: '' }, { id: 'prop', label: 'fx.port.prop', type: 'prop', inlineOnly: true, default: 'color' }],
     outputs: [],
     evaluate(ctx, i) { if (i.prop) ctx.drive(i.layer || ctx.selfId, i.prop, i.color); return {}; } });
