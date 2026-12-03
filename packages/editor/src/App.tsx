@@ -41,6 +41,8 @@ import { getPrefs } from './state/prefs';
 import { RouteTester } from './routes/RouteTester';
 import { VoiceManager } from './voice/VoiceManager';
 import { UIDesigner, UIInspector, UI_TAB } from './systems/UIDesigner';
+import { TransitionWorkspace } from './transitions/TransitionWorkspace';
+import { TRANSITION_TAB } from './transitions/TransitionField';
 import { MixerDialog } from './systems/Mixer';
 import { PublishDialog } from './systems/Publish';
 import { systemsMenu } from './systems/menu';
@@ -341,8 +343,9 @@ function SessionView({ session }: { session: ProjectSession }) {
             const beh = tb.kind === 'custom' && tb.id.startsWith('behavior:') ? session.project.behaviors.find((b) => `behavior:${b.id}` === tb.id) : null;
             const ws = tb.kind === 'custom' ? session.ext.workspaces.find((w) => w.id === tb.id) : null;
             const isUI = tb.kind === 'custom' && tb.id === UI_TAB;
-            const label = tb.kind === 'graph' ? (ui.overview ? t('graph.overview') : session.project.chapters.find((c) => c.id === ui.chapterId)?.name || t('side.story')) : n ? (n.id === GLOBAL_NODE_ID ? t('global.title') : n.name) : beh ? beh.name : ws ? t(ws.title) : isUI ? t('ui.title') : '?';
-            const icon = tb.kind === 'graph' ? 'workflow' : def?.icon || (beh ? 'script' : ws?.icon || (isUI ? 'uiDesign' : 'module'));
+            const trg = tb.kind === 'custom' && tb.id.startsWith(TRANSITION_TAB) ? (session.project.transitionGraphs || []).find((g) => g.id === tb.id.slice(TRANSITION_TAB.length)) : null;
+            const label = tb.kind === 'graph' ? (ui.overview ? t('graph.overview') : session.project.chapters.find((c) => c.id === ui.chapterId)?.name || t('side.story')) : n ? (n.id === GLOBAL_NODE_ID ? t('global.title') : n.name) : beh ? beh.name : ws ? t(ws.title) : isUI ? t('ui.title') : trg ? trg.name : tb.kind === 'custom' && tb.id.startsWith(TRANSITION_TAB) ? t('tr.graph') : '?';
+            const icon = tb.kind === 'graph' ? 'workflow' : def?.icon || (beh ? 'script' : ws?.icon || (isUI ? 'uiDesign' : trg || (tb.kind === 'custom' && tb.id.startsWith(TRANSITION_TAB)) ? 'transition' : 'module'));
             return (
               <div key={i} role="tab" aria-selected={ui.active === i} className={cx('ws-tab', ui.active === i && ms !== 'full' && 'active', tb.kind === 'graph' && 'pinned')} onClick={() => session.setUI({ active: i, ...(ms === 'full' ? { manuscript: 'split' as const } : {}) })}
                 onAuxClick={(e) => { if (e.button === 1) session.closeTab(i); }} style={{ ['--node-color' as any]: def?.color }}>
@@ -367,7 +370,8 @@ function SessionView({ session }: { session: ProjectSession }) {
           {tab.kind === 'node' && !node && <div className="pad muted">{t('workspace.nodeGone')}</div>}
           {custom?.startsWith('behavior:') && <BehaviorWorkspace session={session} behaviorId={custom.slice(9)} />}
           {custom === UI_TAB && <UIDesigner session={session} />}
-          {custom && !custom.startsWith('behavior:') && session.ext.workspaces.filter((w) => w.id === custom).map((w) => <ModulePanelHost key={w.id} session={session} panel={{ ...w, location: 'bottom' } as any} />)}
+          {custom?.startsWith(TRANSITION_TAB) && <TransitionWorkspace key={custom} session={session} graphId={custom.slice(TRANSITION_TAB.length)} />}
+          {custom && !custom.startsWith('behavior:') && !custom.startsWith(TRANSITION_TAB) && session.ext.workspaces.filter((w) => w.id === custom).map((w) => <ModulePanelHost key={w.id} session={session} panel={{ ...w, location: 'bottom' } as any} />)}
           {ui.preview && !(ui.preview.docked && hasSceneData(node) && ui.preview.nodeId === node.id) && <PreviewPanel key={ui.preview.key} session={session} />}
         </div>
         </div>

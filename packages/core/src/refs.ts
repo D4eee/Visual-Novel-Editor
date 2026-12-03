@@ -46,6 +46,8 @@ export function findReferences(project: Project, ids: Set<string>): Map<string, 
   walk(project.characters, 'characters', { where: 'character' });
   walk(project.compositions, 'compositions', { where: 'composition' });
   walk(project.effectGraphs, 'effectGraphs', { where: 'effectGraph' });
+  walk(project.transitionGraphs || [], 'transitionGraphs', { where: 'effectGraph' });
+  walk(project.edges.filter((e) => e.transition), 'edges', { where: 'settings' });
   walk(project.behaviors, 'behaviors', { where: 'behavior' });
   walk(project.extensions, 'extensions', { where: 'extension' });
   walk(project.items || [], 'items', { where: 'item' });
@@ -87,7 +89,7 @@ export function usedTypeIds(project: Project): { nodeTypes: Set<string>; layerTy
       blocks(b.else);
     }
   };
-  const graph = (g: any) => { for (const n of g?.nodes || []) r.effectNodes.add(n.type); };
+  const graph = (g: any) => { for (const n of g?.nodes || []) { if (n.type === 'graph.group') graph(n.values); else if (!String(n.type).startsWith('graph.')) r.effectNodes.add(n.type); } };
   const layers = (ls: any[]) => {
     for (const l of ls || []) {
       r.layerTypes.add(l.type);
@@ -103,11 +105,14 @@ export function usedTypeIds(project: Project): { nodeTypes: Set<string>; layerTy
       for (const s of d.scripts || []) { blocks([s.hat]); blocks(s.body); }
       for (const a of d.animations || []) for (const t of a.tracks || []) for (const k of t.keyframes || []) r.interpolators.add(k.ease);
       if (d.transition?.type) r.transitions.add(d.transition.type);
+      if (d.post?.kind === 'inline') graph(d.post.graph);
     }
     if (d && Array.isArray(d.actions)) blocks(d.actions);
   }
   for (const c of project.compositions) layers(c.layers);
   for (const g of project.effectGraphs) graph(g);
+  for (const g of project.transitionGraphs || []) graph(g);
+  for (const e of project.edges) if (e.transition?.type) r.transitions.add(e.transition.type);
   for (const b of project.behaviors) blocks(b.body);
   if (project.settings.defaultTransition?.type) r.transitions.add(project.settings.defaultTransition.type);
   return r;

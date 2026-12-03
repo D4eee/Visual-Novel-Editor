@@ -19,3 +19,4 @@ export { stripForExport } from '../packages/host/src/exporter';
 export { steamPackage, ExportCache, assetSizes } from '../packages/host/src/publish';
 export { scanVst3, vst3Folders } from '../packages/host/src/tools';
 export { runtimeStrings } from '@vne/runtime';
+export { parseCube, lerpPath, glTransitionSource, evaluateArgs, layersWithTag, pageOfLayer, screenEffectsOf, VALUE_NODES } from '@vne/runtime';

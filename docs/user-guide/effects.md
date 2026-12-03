@@ -1,37 +1,76 @@
 # Effects
 
-Effects are **node graphs** attached to a layer: the layer's image flows from **Layer image** (input) through filters into **Output**. Effects belong to an element. In the scene's **Timeline**, click ✦ on the element's row: pick a built-in preset or one of **My presets**, or (when the element already has an effect) **Edit effect graph**. With several elements selected, a preset goes on all of them. To affect the whole screen, add a shape that covers the screen and give it the effect.
+**English** · [简体中文](effects.zh-CN.md)
+
+Effects are **node graphs**. The same kind of graph is used in three places:
+
+| Graph | What flows in | Where |
+| --- | --- | --- |
+| **Element effect** | The element's picture (**Layer image**) | ✦ on the element's row in the Timeline, the inspector's *Effects* tab, or the element's right-click menu |
+| **Screen effect** (2.1) | The whole frame of a page (**Layer image** = the frame) | Page inspector › **Screen effect**, or **Screen** at the top of the effect editor. The global page's screen effect applies to every page, after each page's own |
+| **Transition graph** (2.1) | The last page, the next page and the progress | See [Transitions](transitions.md) |
+
+The picture flows from the input through filters into **Output**. With several elements selected, a preset goes on all of them.
 
 ## Start from a preset
 
-Every preset is an editable graph: *Glow*, *Blur*, *Dreamy bloom*, *Old film*, *Heat wave*, *Ripple*, *Pulse (scale)* and *Spin* (drivers), *Mood from variable*, *Glitch*, *Comic print*, *Neon edges*, *Old monitor*, *Heat haze*, *Burn away*, *Light rays*, *Cinematic grade*, *Speed lines*, *Kaleidoscope*, or an empty graph. Choose one, then adjust or extend it. More presets to download are in the repository's [community folder](../../community/README.md).
+Every preset is an editable graph.
+
+- **Element effects**: *Glow*, *Blur*, *Dreamy bloom*, *Old film*, *Heat wave*, *Ripple*, *Pulse (scale)* and *Spin* (drivers), *Mood from variable*, *Glitch*, *Comic print*, *Neon edges*, *Old monitor*, *Heat haze*, *Burn away*, *Light rays*, *Cinematic grade*, *Speed lines*, *Kaleidoscope*, or an empty graph.
+- **Screen effects**: *Film* (grain and vignette), *Bloom*, *Color grade*, *LUT (.cube)*, *Black & white*, *Retro screen*, *Dream*, or an empty graph.
+
+More presets to download are in the repository's [community folder](../../community/README.md).
 
 ## Nodes
 
 | Category | Nodes |
 | --- | --- |
-| Filter | Blur, Radial blur (zoom or spin), Directional blur, Sharpen, Find edges, Emboss, Stroke (outline), Shadow, Glow, Vignette, CRT screen, Shader (custom GLSL) |
-| Color | Color adjust, Levels, Color balance, Gradient map, Posterize, Halftone, Grayscale, Sepia, Invert, Tint, Opacity |
-| Distort | Turbulent displace, Digital glitch, Kaleidoscope, Pixelate, Wave, Ripple, Chromatic aberration |
-| Generate | Noise, Gradient, Light rays |
-| Composite | Blend (modes), Mask, Shape mask, Dissolve |
-| Value | Time, Number, Parameter, Variable, Layer property, Color |
-| Math | Math, Oscillator, Map range, Smooth noise, Mix colors |
+| Generate | Coordinates (UV, polar, straight / round / angle / diamond gradients, with repeat, offset and rotation), Fractal noise (basic, turbulent, ridged), Cells (Voronoi: distance, edges, cells, colors), Pattern (checker, stripes, dots, rings, grid), Image (a picture from Assets as a texture), Noise, Gradient, Light rays |
+| Color | Color adjust, Levels, Color balance, Color table (LUT), Color ramp, Gradient map, Threshold, Channel, Posterize, Halftone, Grayscale, Sepia, Invert, Tint, Opacity |
+| Filter | Blur, Radial blur (zoom or spin), Directional blur, Sharpen, Find edges, Emboss, Stroke (outline), Shadow, Glow, Bloom, Film grain, Dither, Vignette, CRT screen, Shader (custom GLSL) |
+| Distort | Turbulent displace, Displacement map, Sample by UV, Transform (move, scale, turn, repeat or mirror, pan over time), Twirl, Digital glitch, Kaleidoscope, Pixelate, Wave, Ripple, Chromatic aberration |
+| Composite | Blend (modes), Mix images (by an amount or a mask), Image math, Mask, Shape mask, Dissolve |
+| Value | Time, Number, Random, Parameter, Variable, Element property, Color |
+| Math | Math, Map range, Smooth step, Clamp, Mix, Curve, Wave, Smooth noise, Spring, Mix colors |
 | Drive | Drive property, Drive color |
+| Transition | Last page, Next page, Progress, Wipe by map, GL Transitions code (transition graphs only) |
 
-Connections are typed: image ports only accept images, numbers accept numbers. Value nodes can feed any number input, so an *Oscillator* can make a glow pulse, or a *Variable* can blur the screen as the player's stress rises.
+Connections are typed: image ports only accept images, numbers accept numbers. Value nodes can feed any number input, so a *Wave* can make a glow pulse, or a *Variable* can blur the screen as the player's stress rises.
 
-The nodes in the first rows follow After Effects: *Turbulent displace* wobbles the picture with moving noise, *Radial blur* zooms or spins around a point, *Levels* and *Color balance* grade shadows, midtones and highlights, *Gradient map* recolors by brightness, *Halftone* draws printing dots, *Stroke* outlines the element's shape, and *Dissolve* eats the element away with a glowing edge (keyframe its *Progress* through a parameter for a transition).
+**Pictures as data.** Generators make grayscale or colored pictures the size of the element (or of the screen). They can be fed into other nodes as maps: *Coordinates* (polar) → *Twirl*'s input, *Fractal noise* → *Displacement map*, *Pattern* → *Mask*, *Coordinates* → *Image math* → *Sample by UV*. *Image math* works on every pixel (add, multiply, smooth step, step, invert, fraction, sine bands…) with a second picture or a number.
 
-**Drive** nodes do not change pixels: they set a property of this or another layer each frame (for example sway a character with an oscillator). They never feed back into themselves.
+The nodes in the first rows follow After Effects: *Turbulent displace* wobbles the picture with moving noise, *Fractal noise* makes clouds and smoke, *Radial blur* zooms or spins around a point, *Levels* and *Color balance* grade shadows, midtones and highlights, *Gradient map* recolors by brightness, *Halftone* draws printing dots, *Stroke* outlines the element's shape, and *Dissolve* eats the element away with a glowing edge (keyframe its *Progress* through a parameter for a transition).
+
+**Drive** nodes do not change pixels: they set a property of this or another element each frame (for example sway a character with a wave). *Add* and *Multiply* combine with the element's own value. They never feed back into themselves.
+
+### Shared value nodes (2.1)
+
+Effect graphs and [geometry nodes](geometry.md) use **one set** of value nodes: Time, Number, Random, Variable, Element property, Color, Math, Map range, Smooth step, Clamp, Mix, Curve, Wave, Smooth noise, Spring, Mix colors, Drive property, Drive color. They work the same in both. *Curve* reshapes 0…1 (ease in / out, or a peak 0 → 1 → 0 for effects that are strongest in the middle of a transition); *Math* takes angles in degrees or radians.
+
+Projects from before 2.1 are converted when they are opened (the values are kept). Presets saved before 2.1 are converted when they are applied.
+
+## Color tables (LUT)
+
+A **.cube** file (exported by Premiere's Lumetri, After Effects' *Apply Color LUT*, DaVinci Resolve and most grading tools) recolors the picture exactly like in those programs. Import the .cube file in **Assets**, add a **Color table (LUT)** node (or the *LUT* screen-effect preset) and pick the file. *Amount* mixes between the original and the graded picture. 3D and 1D tables are supported.
+
+## Live previews
+
+Effect, screen-effect and transition nodes show what comes out of them: a small picture for image outputs, the current number next to the title for value nodes. 👁 in the graph toolbar turns previews off (useful on slow computers).
+
+## Groups, reroute points and frames (2.1)
+
+- **Group**: select nodes and press **⌘G / Ctrl+G** (or right-click › *Group selected nodes*). They become one node whose ports are the connections that crossed the selection. **Double-click** opens the group (its inputs and outputs are two boxes; drag to **+ new** to add a port); the path at the bottom left goes back (or **Esc**). **⇧⌘G / Shift+Ctrl+G** ungroups.
+- **My nodes**: right-click a group › *Save to My nodes…*. Saved groups are offered at the end of the add-node menu, in any graph and any project on this computer (effect-type graphs and geometry nodes are kept apart).
+- **Reroute point** (add-node menu › *Organize*): a dot that tidies a long connection.
+- **Frame**: a titled box behind nodes (*Frame selected nodes* in the right-click menu). Drag its title to move it with the nodes inside; drag its corner to resize; double-click the title to rename.
 
 ## Parameters
 
-Add **parameters** to a graph to expose values as layer properties. Parameters can be keyed on the timeline (◆) and set from scripts, so "glitch amount" can be animated like any other property.
+Add **parameters** to an element effect to expose values as element properties. Parameters can be keyed on the timeline (◆) and set from scripts, so "glitch amount" can be animated like any other property.
 
 ## Custom shaders
 
-The *Shader* node runs a GLSL ES 1.0 fragment shader. Inputs: `uniform sampler2D u_image; uniform vec2 u_size; uniform float u_time; varying vec2 uv;`. Write to `gl_FragColor`. Compile errors are shown in the effect editor; the layer is drawn unchanged until the shader compiles.
+The *Shader* node runs a GLSL ES 1.0 fragment shader. Inputs: `uniform sampler2D u_image; uniform vec2 u_size; uniform float u_time; varying vec2 uv;`. Write to `gl_FragColor`. Compile errors are shown in the effect editor; the element is drawn unchanged until the shader compiles.
 
 ## My presets
 
@@ -49,3 +88,5 @@ Presets live in your user folder (`effect-presets/`), not in the project, so the
 **Save as shared effect** turns a graph into a project effect that several layers can link to — editing it updates all of them. **Make a local copy** detaches one layer.
 
 Modules can add effect nodes and transitions; the *Retro FX* example adds *CRT scanlines*, *Posterize* and a *Pixel dissolve* scene transition.
+
+The screen-effect button on the canvas toolbar (shown when a page has a screen effect) hides screen effects while you edit.

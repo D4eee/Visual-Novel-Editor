@@ -75,3 +75,15 @@
 | Appearance | 外观 | The editor's look: solid or glass panels, a theme and an icon (Settings › Appearance); per computer, not per project |
 | Glass | 玻璃 | See-through, blurred panels over the desktop (macOS app) or a wallpaper |
 | Theme family | 色系 | Themes grouped as black, white and gray |
+| Screen effect | 画面效果 | An effect graph over the whole frame of a page; on the global page, over every page (2.1) |
+| Transition graph | 转场图 | A node graph that draws a transition from the last page, the next page and the progress (2.1) |
+| Connection transition | 连线转场 | A transition set on a story connection; it wins over the next page's own (2.1) |
+| Wipe by map | 按贴图擦除 | Transition node: the next page appears where a grayscale picture is darker than the progress |
+| Node group | 节点组 | Several nodes packed into one (⌘G); can be saved to My nodes for reuse |
+| Reroute point / Frame | 转接点 / 框 | Graph helpers: a dot that tidies a connection / a titled box behind nodes |
+| Shared value nodes | 共用数值节点 | Time, math, wave, noise… nodes used by both effect graphs and geometry nodes (val.*) |
+| LUT (.cube) | 调色表（LUT） | A color table exported by Premiere, After Effects or DaVinci; applied by the Color table node |
+| Lottie | Lottie | After Effects animation exported as JSON (Bodymovin); imported as a composition with keyframes |
+| Tag | 标签 | A word on an element (#door) that global scripts can react to on any page |
+| Element of the event | 触发事件的元素 | In an action, the element that started the script (e.g. the one clicked) |
+| Keep running across pages | 跨页面持续运行 | A global script that does not start again on each page |

@@ -113,7 +113,7 @@ test('format 11: older projects load; screens, codex and achievements keep their
   old.formatVersion = 10;
   const loaded = V.loadProject(old);
   assert.equal(loaded.project.formatVersion, V.PROJECT_FORMAT_VERSION);
-  assert.equal(V.PROJECT_FORMAT_VERSION, 11);
+  assert.ok(V.PROJECT_FORMAT_VERSION >= 11);
   const p = V.createProject('Refs');
   for (const id of ['u1', 'c1', 'a1']) p.assets.push({ id, name: `${id}.png`, kind: 'image', path: `a/${id}.png`, tags: [], meta: {} });
   p.ui = V.buildPreset('minimal', p, label, ['menu']);

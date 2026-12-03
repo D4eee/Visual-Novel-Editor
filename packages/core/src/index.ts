@@ -30,3 +30,6 @@ export * from './items';
 export * from './localize';
 export * from './scriptImport';
 export * from './spine';
+export * from './nodeGraphs';
+export * from './transitionPresets';
+export * from './lottie';

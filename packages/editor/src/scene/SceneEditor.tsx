@@ -87,9 +87,10 @@ export function SceneEditor({ session, nodeId }: { session: ProjectSession; node
         )}
         {!isGlobal && <Button small icon="play" className="head-preview" onClick={() => session.setUI({ preview: { scope: 'scene', nodeId, key: Date.now() } })} title={t('preview.thisScene')}><span>{t('preview.thisScene')}</span></Button>}
       </div>
-      {ui.effectsOpen && ui.selectedLayers[0] && (
-        <Modal title={t('effects.editFor', { layer: scene.layers.find((l) => l.id === ui.selectedLayers[0])?.name || '' })} icon={<Icon name="sparkles" size={16} />} width={1100} onClose={() => session.setSceneUI(nodeId, { effectsOpen: false })}>
-          <div className="effects-modal"><EffectsPanel session={session} nodeId={nodeId} /></div>
+      {ui.effectsOpen && (ui.selectedLayers[0] || ui.effectsOpen === 'screen') && (
+        <Modal title={ui.effectsOpen === 'screen' ? `${t('post.graph')} · ${nodeId === GLOBAL_NODE_ID ? t('post.allPages') : session.project.nodes[nodeId]?.name || ''}` : t('effects.editFor', { layer: scene.layers.find((l) => l.id === ui.selectedLayers[0])?.name || '' })}
+          icon={<Icon name={ui.effectsOpen === 'screen' ? 'screenFx' : 'sparkles'} size={16} />} width={1100} onClose={() => session.setSceneUI(nodeId, { effectsOpen: false })}>
+          <div className="effects-modal"><EffectsPanel key={String(ui.effectsOpen)} session={session} nodeId={nodeId} initialMode={ui.effectsOpen === 'screen' ? 'screen' : 'layer'} /></div>
         </Modal>
       )}
       {ui.geoOpen && ui.selectedLayers[0] && (
@@ -139,38 +140,70 @@ function useStoredFlag(key: string): [boolean, (v: boolean) => void] {
 function SceneScripts({ session, nodeId, scene }: { session: ProjectSession; nodeId: string; scene: SceneData }) {
   const t = useT();
   const ui = session.sceneUI(nodeId);
-  const stacks: WStack[] = scene.scripts.map((s) => ({ ...s }));
+  const isGlobal = nodeId === GLOBAL_NODE_ID;
+  // 2.1: on a page, show this page's scripts, the global ones, or both (global ones faded).
+  const scope: 'page' | 'global' | 'both' = isGlobal ? 'page' : ui.scriptScope || 'page';
+  const globalScene = (session.project.nodes[GLOBAL_NODE_ID]?.data as SceneData | undefined) || null;
+  const globalIds = new Set((globalScene?.scripts || []).map((s) => s.id));
+  const pageStacks: WStack[] = scene.scripts.map((s) => ({ ...s }));
+  const globalStacks: WStack[] = (globalScene?.scripts || []).map((s) => ({ ...s }));
+  const stacks = scope === 'global' ? globalStacks : scope === 'both' ? [...globalStacks, ...pageStacks] : pageStacks;
   // The selected element may also be an inherited or a global one.
   const layer = pageElements(session, nodeId).find((e) => e.layer.id === ui.selectedLayers[0])?.layer;
   const [gameOpen, setGameOpen] = useState<GameOpen>(null);
-  const isGlobal = nodeId === GLOBAL_NODE_ID;
   const testing = !!(session.ui.preview?.docked && session.ui.preview.nodeId === nodeId);
   const { width: W, height: H } = session.project.settings.resolution;
+  const hat = () => newBlock(session.engine.blocks.get('core.whenSceneStarts')!);
+  const onChange = (recipe: (draft: WStack[]) => void, label: string) => session.update(label, (d) => {
+    const own = d.nodes[nodeId].data as SceneData;
+    const glob = d.nodes[GLOBAL_NODE_ID]?.data as SceneData | undefined;
+    const list = (scope === 'global' ? [...(glob?.scripts || [])] : scope === 'both' ? [...(glob?.scripts || []), ...own.scripts] : [...own.scripts]) as unknown as WStack[];
+    recipe(list);
+    for (const st of list) if (st.hat === null) st.hat = hat();
+    if (scope === 'page') own.scripts = list as unknown as ScriptStack[];
+    else if (scope === 'global') { if (glob) glob.scripts = list as unknown as ScriptStack[]; }
+    else {
+      // Scripts that were global stay global; new ones belong to this page.
+      if (glob) glob.scripts = list.filter((x) => globalIds.has(x.id)) as unknown as ScriptStack[];
+      own.scripts = list.filter((x) => !globalIds.has(x.id)) as unknown as ScriptStack[];
+    }
+  });
+  const switcher = !isGlobal && (
+    <div className="seg script-scope" role="tablist" aria-label={t('script.scope')}>
+      {(['page', 'global', 'both'] as const).map((k) => (
+        <button key={k} type="button" className={cx('seg-btn', scope === k && 'active')} title={t(`script.scope.${k}Hint`)} onClick={() => session.setSceneUI(nodeId, { scriptScope: k })}>
+          <Icon name={k === 'page' ? 'scene' : k === 'global' ? 'globe' : 'layers'} size={12} />{t(`script.scope.${k}`)}
+          {k !== 'page' && globalIds.size > 0 && <span className="count">{globalIds.size}</span>}
+        </button>
+      ))}
+    </div>
+  );
   return (
     <BlockWorkspace
       stacks={stacks}
       mode="scene"
-      ctx={{ project: session.project, scene, t, engine: session.engine, nodeId }}
+      ctx={{ project: session.project, scene: scope === 'global' && globalScene ? globalScene : scene, t, engine: session.engine, nodeId: scope === 'global' ? GLOBAL_NODE_ID : nodeId, hostPage: scope === 'global' ? nodeId : null }}
       selectedStack={ui.scriptId}
       onSelectStack={(id) => session.setSceneUI(nodeId, { scriptId: id })}
-      onChange={(recipe, label) => updateScene(session, nodeId, label, (s) => {
-        const list = s.scripts as unknown as WStack[];
-        recipe(list);
-        for (const st of list) if (st.hat === null) st.hat = newBlock(session.engine.blocks.get('core.whenSceneStarts')!);
-        s.scripts = list as unknown as ScriptStack[];
-      })}
+      onChange={onChange}
       running={session.runningBlocks}
       selectedLayer={layer?.id || null}
       onSelectLayer={(id) => session.setSceneUI(nodeId, { selectedLayers: [id] })}
       onNewElement={(e) => openMenu(e, addLayerMenu(session, nodeId, t, { x: W / 2, y: H / 2 }, { fromScripts: true }))}
       onOpenElement={(id) => setGameOpen({ kind: 'element', id })}
       categoryExtra={(cat, api) => cat === 'game' ? <GamePanel session={session} nodeId={nodeId} api={api} setOpen={setGameOpen} /> : null}
+      stackClass={(s) => (scope === 'both' && globalIds.has(s.id) ? 'foreign' : undefined)}
+      stackBadge={(s) => ((isGlobal || scope !== 'page') && globalIds.has(s.id) || isGlobal ? <span className="blk-badges">{(isGlobal || scope === 'both') && <Icon name="globe" size={12} title={t('script.globalScript')} />}{s.persist && <Icon name="repeat" size={12} title={t('script.persistOn')} />}</span> : null)}
+      stackMenuExtra={(s) => ((isGlobal || globalIds.has(s.id)) ? [{ label: s.persist ? t('script.persistOff') : t('script.persist'), icon: 'repeat', hint: t('script.persistHint'), onClick: () => onChange((draft) => { const x = draft.find((y) => y.id === s.id); if (x) { if (x.persist) delete x.persist; else x.persist = true; } }, t('script.persist')) }] : [])}
       header={isGlobal ? (
         <div className="blk-test-bar"><Icon name="globe" size={13} /><span className="muted small">{t('global.scriptsHint')}</span>
           <GameModal session={session} nodeId={nodeId} open={gameOpen} onClose={() => setGameOpen(null)} /></div>
       ) : (
         <div className="blk-test-bar">
+          {switcher}
+          {scope === 'global' && <span className="muted small scope-hint" title={t('script.scope.globalNote')}>{t('script.scope.globalNote')}</span>}
           <GameModal session={session} nodeId={nodeId} open={gameOpen} onClose={() => setGameOpen(null)} />
+          <div className="grow" />
           {testing
             ? <Button small icon="stop" onClick={() => session.setUI({ preview: null })}>{t('script.stopTest')}</Button>
             : <Button small kind="primary" icon="play" onClick={() => session.setUI({ preview: { scope: 'scene', nodeId, key: Date.now(), docked: true } })} title={t('script.testHint')}>{t('script.test')}</Button>}

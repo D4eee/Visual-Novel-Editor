@@ -177,7 +177,7 @@ export function classifyOp(p: Project, op: Op): { perm: Perm | 'manage' | 'team'
       const id = segId(path[1]) || (op.k === 'rm' ? op.id : null);
       return { perm: 'story', chapterId: id || undefined };
     }
-    case 'compositions': case 'effectGraphs': case 'behaviors': return { perm: 'scenes' };
+    case 'compositions': case 'effectGraphs': case 'transitionGraphs': case 'behaviors': return { perm: 'scenes' };
     case 'localization': return { perm: 'dialogue' };
     case 'assets': return { perm: 'assets' };
     case 'team': return { perm: 'team' };

@@ -1,4 +1,5 @@
 import { hasSceneData, GLOBAL_NODE_ID } from './defaults';
+import { flattenGraph } from './nodeGraphs';
 import { inheritedInto } from './inherit';
 import type { Inheritance } from './inherit';
 import type { Engine } from './registry';
@@ -165,7 +166,7 @@ function checkVars(expr: Expr | null | undefined, varIds: Set<string>, n: StoryN
   }
 }
 
-function checkBlocks(engine: Engine, blocks: Block[] | undefined, n: StoryNode, scene: SceneData | null, varIds: Set<string>, issues: Issue[], missingType: (t: string, k: string, nodeId?: string, chapterId?: string) => void, local?: Set<string>, extra?: { layers: Set<string>; animations: Set<string>; items: Set<string> }) {
+function checkBlocks(engine: Engine, blocks: Block[] | undefined, n: StoryNode, scene: SceneData | null, varIds: Set<string>, issues: Issue[], missingType: (t: string, k: string, nodeId?: string, chapterId?: string) => void, local?: Set<string>, extra?: { layers: Set<string>; animations: Set<string>; items: Set<string>; anyPage?: Set<string> }) {
   const layerIds = new Set([...(scene?.layers || []).map((l) => l.id), ...(extra?.layers || [])]);
   const animIds = new Set([...(scene?.animations || []).map((a) => a.id), ...(extra?.animations || [])]);
   const walk = (list: Block[] | undefined) => {
@@ -177,7 +178,11 @@ function checkBlocks(engine: Engine, blocks: Block[] | undefined, n: StoryNode, 
         const v = b.args?.[a.id];
         if (isBlockRef(v)) { walk([v.block]); continue; }
         if (a.type === 'item' && v && extra && !extra.items.has(String(v))) issues.push({ severity: 'warning', code: 'script.item', message: 'issue.script.item', params: { node: n.name }, target: { nodeId: n.id, chapterId: n.chapterId } });
-        if (a.type === 'layer' && scene && v && !layerIds.has(String(v))) issues.push({ severity: 'error', code: 'script.layer', message: 'issue.script.layer', params: { node: n.name }, target: { nodeId: n.id, chapterId: n.chapterId } });
+        const sv = String(v ?? '');
+        // "@event" (the element of the event) and "#tag:…" (elements with a tag) are resolved while playing (2.1);
+        // the global page may name elements of any page (they act while that page is shown).
+        const special = sv === '@event' || sv.startsWith('#tag:') || (n.id === GLOBAL_NODE_ID && extra?.anyPage?.has(sv));
+        if (a.type === 'layer' && scene && v && !special && !layerIds.has(sv)) issues.push({ severity: 'error', code: 'script.layer', message: 'issue.script.layer', params: { node: n.name }, target: { nodeId: n.id, chapterId: n.chapterId } });
         if (a.type === 'animation' && scene && v && !animIds.has(String(v))) issues.push({ severity: 'error', code: 'script.animation', message: 'issue.script.animation', params: { node: n.name }, target: { nodeId: n.id, chapterId: n.chapterId } });
         if (a.type === 'variable' && v && !varIds.has(String(v)) && !local?.has(String(v))) issues.push({ severity: 'error', code: 'var.missing', message: 'issue.var.missing', params: { node: n.name }, target: { nodeId: n.id, chapterId: n.chapterId } });
         if (isExpr(v)) checkVars(v, varIds, n, issues, local);
@@ -198,7 +203,7 @@ function checkScene(engine: Engine, project: Project, n: StoryNode, varIds: Set<
     if (!engine.layerTypes.has(l.type)) missingType(l.type, 'layer', n.id, n.chapterId);
     if (l.parentId && !layerIds.has(l.parentId)) issues.push({ severity: 'warning', code: 'layer.parent', message: 'issue.layer.parent', params: { layer: l.name, node: n.name }, target: { ...target, layerId: l.id } });
     checkLayerAssets(l, assetIds, n, issues, env);
-    if (l.effect?.kind === 'inline') for (const en of l.effect.graph.nodes) if (!engine.effectNodes.has(en.type)) missingType(en.type, 'effect', n.id, n.chapterId);
+    if (l.effect?.kind === 'inline') for (const en of flattenGraph(l.effect.graph).nodes) if (!engine.effectNodes.has(en.type)) missingType(en.type, 'effect', n.id, n.chapterId);
     if (l.effect?.kind === 'ref' && !project.effectGraphs.some((g) => g.id === (l.effect as any).graphId)) {
       issues.push({ severity: 'error', code: 'effect.ref', message: 'issue.effect.ref', params: { layer: l.name }, target: { ...target, layerId: l.id } });
     }
@@ -233,12 +238,14 @@ function checkScene(engine: Engine, project: Project, n: StoryNode, varIds: Set<
     layers: new Set([...(gd?.layers || []).map((l) => l.id), ...inh.elements.map((e) => e.layer.id)]),
     animations: new Set((gd?.animations || []).map((a) => a.id)),
     items: new Set(project.items.flatMap((i) => [i.id, i.name])),
+    anyPage: n.id === GLOBAL_NODE_ID ? new Set(Object.values(project.nodes).flatMap((x) => ((x.data as any)?.layers || []).map((l: any) => l.id as string))) : undefined,
   };
   for (const s of d.scripts) {
     checkBlocks(engine, [s.hat], n, d, varIds, issues, missingType, local, extra);
     checkBlocks(engine, s.body, n, d, varIds, issues, missingType, local, extra);
   }
-  if (d.transition?.type && !engine.transitions.has(d.transition.type)) missingType(d.transition.type, 'transition', n.id, n.chapterId);
+  if (d.transition?.type && d.transition.type !== 'graph' && !engine.transitions.has(d.transition.type)) missingType(d.transition.type, 'transition', n.id, n.chapterId);
+  if (d.transition?.type === 'graph' && !(project.transitionGraphs || []).some((g) => g.id === d.transition!.graphId)) issues.push({ severity: 'warning', code: 'transition.graph', message: 'issue.transition.graph', params: { node: n.name }, target: { nodeId: n.id, chapterId: n.chapterId } });
 }
 
 function checkLayerAssets(l: Layer, assetIds: Set<string>, n: StoryNode, issues: Issue[], env: ValidationEnv) {

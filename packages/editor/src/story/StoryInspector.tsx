@@ -8,6 +8,7 @@ import { ChoicesSummary } from '../scene/choices';
 import { sceneLines } from '@vne/core';
 import { Icon } from '../ui/Icon';
 import { nodeTypeLabel } from './nodeModel';
+import { TransitionField } from '../transitions/TransitionField';
 import { stripMarkup } from '@vne/runtime';
 
 export function StoryInspector({ session }: { session: ProjectSession }) {
@@ -16,6 +17,25 @@ export function StoryInspector({ session }: { session: ProjectSession }) {
   const project = session.project;
   const sel = session.ui.selection.nodes.filter((id) => project.nodes[id]);
   const chapter = project.chapters.find((c) => c.id === session.ui.chapterId) || project.chapters[0];
+
+  // A story connection (2.1): its transition.
+  const edgeSel = session.ui.selection.edges.map((id) => project.edges.find((e) => e.id === id)).filter(Boolean);
+  if (!sel.length && edgeSel.length === 1) {
+    const e = edgeSel[0]!;
+    const from = project.nodes[e.from.node], to = project.nodes[e.to.node];
+    const toScene = to?.type === 'core.scene';
+    return (
+      <div className="inspector-body">
+        <div className="insp-title"><Icon name="arrowRight" size={16} /> {t('edge.title')}</div>
+        <div className="muted small">{from?.name} → {to?.name}</div>
+        <Section id="insp.edge.transition" title={t('edge.transition')}>
+          <TransitionField session={session} value={e.transition || null} label={t('scene.transition')} inheritLabel={t('edge.useNext', { name: to?.name || '' })}
+            apply={(label, fn, mk) => session.update(label, (d) => { const x = d.edges.find((y) => y.id === e.id); if (!x) return; const r = fn(d, x.transition || null); if (r) x.transition = r; else delete x.transition; }, mk ? { mergeKey: mk } : undefined)} />
+          {!toScene && <div className="muted small">{t('edge.notScene')}</div>}
+        </Section>
+      </div>
+    );
+  }
 
   if (sel.length > 1) {
     return (

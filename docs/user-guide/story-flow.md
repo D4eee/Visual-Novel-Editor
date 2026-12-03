@@ -10,6 +10,7 @@ The story is a graph of **nodes** connected by **edges**, organised in **chapter
 | Connect | Drag from an output port (right side) to an input port (left side). Incompatible ports refuse the connection and say why |
 | Reconnect / disconnect | Drag an existing connection off its input port; drop it on empty space to remove it |
 | Select | Click; **Shift+drag** for a box; **Ctrl/⌘+A** for all |
+| Transition of a connection | Click a connection: the inspector shows **Connection** with its own transition (2.1). Connections with one carry a ◐ mark — see [Transitions](transitions.md) |
 | Move | Drag nodes. Drag nodes onto a chapter in the outline to move them to that chapter |
 | Copy, paste, duplicate | **Ctrl/⌘+C**, **Ctrl/⌘+V**, **Ctrl/⌘+D** (connections between copied nodes are kept; ids are new) |
 | Open a node | Double-click or **Enter** |

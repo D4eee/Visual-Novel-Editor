@@ -12,6 +12,8 @@
 | [快速上手](user-guide/getting-started.zh-CN.md) | 创建、预览并导出一个拥有两条路线的故事 |
 | [游戏模块指南](user-guide/game-module.zh-CN.md) | 跨页继承、全局元素、精灵、参数、列表与收集物 |
 | [骨骼与几何节点](user-guide/geometry.zh-CN.md) | 用骨骼弯曲任意元素；用节点数学来移动、复制和弯曲元素 |
+| [特效](user-guide/effects.zh-CN.md) | 元素特效和画面效果节点图；LUT；实时预览；节点组 |
+| [转场](user-guide/transitions.zh-CN.md) | 页面和剧情连线的转场；转场图；GL Transitions 代码 |
 | [多人协作](user-guide/collaboration.zh-CN.md) | 共享项目、角色与分工、任务看板、评论、改动记录 |
 | [剧本](user-guide/manuscript.zh-CN.md) | 先写完整个故事，并与场景关联 |
 | [路线测试](user-guide/route-tester.zh-CN.md) | 走遍所有分支，找出玩家永远到不了的内容 |

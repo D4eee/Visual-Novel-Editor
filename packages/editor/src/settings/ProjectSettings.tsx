@@ -1,3 +1,4 @@
+import { TransitionField } from '../transitions/TransitionField';
 import { FontPicker } from '../inspect/PropEditor';
 import type { ProjectSettings as PS } from '@vne/core';
 import type { ProjectSession } from '../state/session';
@@ -34,12 +35,8 @@ export function ProjectSettingsBody({ session }: { session: ProjectSession }) {
           <Section id="set.text" title={t('settings.reading')}>
             <Field label={t('settings.textSpeed')} hint={t('settings.textSpeedHint')}><NumberInput value={s.textSpeed} min={0} max={200} step={5} unit="cps" onChange={(v) => upd((x) => { x.textSpeed = v; }, 'ts')} /></Field>
             <Field label={t('settings.autoDelay')}><NumberInput value={s.autoAdvanceDelay} min={0.2} step={0.1} unit="s" onChange={(v) => upd((x) => { x.autoAdvanceDelay = v; }, 'ad')} /></Field>
-            <Field label={t('settings.defaultTransition')}>
-              <div className="row-inline">
-                <Select value={s.defaultTransition.type} options={session.engine.transitions.list().map((x) => ({ value: x.id, label: t(x.label) }))} onChange={(v) => upd((x) => { x.defaultTransition.type = v; })} />
-                <NumberInput value={s.defaultTransition.duration} min={0} step={0.1} unit="s" onChange={(v) => upd((x) => { x.defaultTransition.duration = v; }, 'dtd')} />
-              </div>
-            </Field>
+            <TransitionField session={session} value={s.defaultTransition} label={t('settings.defaultTransition')}
+              apply={(label, fn, mk) => session.update(label, (d) => { const r = fn(d, d.settings.defaultTransition); if (r) d.settings.defaultTransition = r; }, mk ? { mergeKey: mk } : undefined)} />
           </Section>
           <Section id="set.title" title={t('settings.titleScreen')}>
             <Field label={t('settings.titleBg')}><AssetPicker project={session.project} kind="image" value={s.titleScreen.backgroundAssetId || null} onChange={(v) => upd((x) => { x.titleScreen.backgroundAssetId = v; })} assetUrl={assetUrl} t={t} /></Field>

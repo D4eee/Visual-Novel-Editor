@@ -6,16 +6,18 @@
  * the same undoable updates as the editor's own buttons. Every change is one undo step labelled
  * "AI · …", so the user can step back through what the assistant did.
  */
-import type { Block, Layer, Project, SceneData, StoryNode, VariableDef } from '@vne/core';
+import type { Block, Layer, Project, SceneData, StoryNode, VariableDef, EffectGraph, TransitionRef } from '@vne/core';
+import { VALUE_NODE_MIGRATION, migrateValueNodes, TRANSITION_PRESETS, ensureTransitionPreset, GLOBAL_NODE_ID } from '@vne/core';
 import {
   newId, createNode, createChapter, createLayer, createDialogueLine, createAnimation, nodePorts, connect, deleteNodes, hasSceneData,
   DIALOGUE_LAYER, CHOICE_LAYER, CHOICE_STYLE, choiceLayers, sceneLines, nextSceneNumber, syncSceneChoiceEdges, startNode,
 } from '@vne/core';
 import { normalizeTrack } from '@vne/runtime';
 import type { ProjectSession } from '../state/session';
-import { newBlock } from '../script/BlockEditor';
+import { newBlock, projectTags } from '../script/BlockEditor';
 import { ANIM_PRESETS, STYLE_PRESETS, applyAnimPreset, applyStyle } from '../scene/ElementTabs';
-import { EFFECT_PRESETS } from '../effects/presets';
+import { EFFECT_PRESETS, POST_PRESETS } from '../effects/presets';
+import { importLottieText } from '../lottie/importLottie';
 import { setParent, unlinkDeleted } from '../scene/sceneOps';
 import { applyScript } from '../story/ImportScript';
 import { TEXTBOX_KINDS } from '../scene/textboxKinds';
@@ -159,7 +161,7 @@ const TOOLS: (McpTool & { run: Run })[] = [
           id: c.id, name: c.name,
           nodes: Object.values(p.nodes).filter((n) => n.chapterId === c.id).map((n) => ({
             id: n.id, type: n.type, name: n.name, ...(hasSceneData(n) ? { scene: (n.data as SceneData).number, lines: sceneLines(n.data as SceneData).length, choices: choiceLayers(n.data as SceneData).map((l) => l.props.text) } : {}),
-            next: p.edges.filter((e) => e.from.node === n.id).map((e) => ({ port: e.from.port, to: e.to.node })),
+            next: p.edges.filter((e) => e.from.node === n.id).map((e) => ({ edge_id: e.id, port: e.from.port, to: e.to.node, ...(e.transition ? { transition: e.transition.type === 'graph' ? `graph:${e.transition.graphId}` : e.transition.type } : {}) })),
           })),
         })),
         characters: p.characters.map((c) => ({ id: c.id, name: c.name, color: c.color })),
@@ -168,6 +170,9 @@ const TOOLS: (McpTool & { run: Run })[] = [
         codex: codexOf(p).entries.map((e) => ({ id: e.id, name: e.name })),
         achievements: achievementsOf(p).map((x) => ({ id: x.id, name: x.name })),
         designed_screens: UI_SCREEN_KINDS.filter((k) => customScreen(p, k)),
+        transition_graphs: (p.transitionGraphs || []).map((g) => ({ id: g.id, name: g.name })),
+        default_transition: p.settings.defaultTransition,
+        tags: projectTags(p),
         assets: p.assets.slice(0, 80).map((a: any) => ({ id: a.id, name: a.name, kind: a.kind })),
         open: tab?.kind === 'node' ? tab.nodeId : tab?.kind === 'custom' && tab.id === 'ui' ? 'system screens' : 'story graph',
         selectedNodes: session.ui.selection.nodes,
@@ -589,7 +594,7 @@ const TOOLS: (McpTool & { run: Run })[] = [
   },
   {
     name: 'set_geometry_nodes',
-    description: `Give an element geometry nodes (math that moves, copies and bends it every frame). Either a starting point preset (${GEO_PRESETS.map((p) => p.id).join(', ')}: float = bob and sway, ring = pulsing circle of copies, gridWave = grid of copies with a wave, jelly = squash and wobble, flag = waving bend, swirl = twisting) or a full graph { nodes: [{ id, type, x, y, values }], edges: [{ from: { node, port }, to: { node, port } }] } using geo.* node types (outputs: geo.output takes geometry / deform; geo.move, geo.bone, geo.drive drive properties). remove: true deletes them.`,
+    description: `Give an element geometry nodes (math that moves, copies and bends it every frame). Either a starting point preset (${GEO_PRESETS.map((p) => p.id).join(', ')}: float = bob and sway, ring = pulsing circle of copies, gridWave = grid of copies with a wave, jelly = squash and wobble, flag = waving bend, swirl = twisting) or a full graph { nodes: [{ id, type, x, y, values }], edges: [{ from: { node, port }, to: { node, port } }] } using geo.* node types and the shared value nodes val.* (time, number, random, math, mapRange, mix, curve, wave, noise, spring, variable, layerProp, drive…; also used by effect graphs). Outputs: geo.output takes geometry / deform; geo.move, geo.bone, val.drive drive properties. graph.group / graph.reroute / graph.frame are allowed. remove: true deletes them.`,
     inputSchema: S.obj({ node_id: S.str('Scene'), element_id: S.str('Element'), preset: { type: 'string', enum: GEO_PRESETS.map((p) => p.id) }, graph: S.any('A geometry graph'), remove: S.bool('Remove the geometry nodes') }, ['node_id', 'element_id']),
     run: (session, i, label) => {
       let graph: any = null;
@@ -597,8 +602,10 @@ const TOOLS: (McpTool & { run: Run })[] = [
         if (i.preset) graph = (GEO_PRESETS.find((p) => p.id === i.preset) || fail(`No preset ${i.preset}`)).make();
         else if (i.graph && Array.isArray(i.graph.nodes)) {
           const nodes = i.graph.nodes.map((x: any, k: number) => {
-            const def = session.engine.geoNodes.get(x?.type) || fail(`Unknown geometry node "${x?.type}". Types: ${session.engine.geoNodes.list().map((d) => d.id).join(', ')}`);
-            return { id: String(x.id || `gn${k + 1}`), type: def.id, x: Number(x.x) || k * 260, y: Number(x.y) || 0, values: x.values || {} };
+            if (String(x?.type || '').startsWith('graph.')) return { id: String(x.id || `gn${k + 1}`), type: String(x.type), x: Number(x.x) || k * 260, y: Number(x.y) || 0, values: x.values || {} };
+            const type = VALUE_NODE_MIGRATION[x?.type]?.to || x?.type;
+            const def = session.engine.geoNodes.get(type) || fail(`Unknown geometry node "${x?.type}". Types: ${session.engine.geoNodes.list().filter((d) => !d.hidden).map((d) => d.id).join(', ')}`);
+            return { id: String(x.id || `gn${k + 1}`), type: x.type === type ? def.id : x.type, x: Number(x.x) || k * 260, y: Number(x.y) || 0, values: x.values || {} };
           });
           const has = new Set(nodes.map((x: any) => x.id));
           const edges = (i.graph.edges || []).map((e: any, k: number) => {
@@ -607,12 +614,140 @@ const TOOLS: (McpTool & { run: Run })[] = [
           });
           graph = { nodes, edges };
         } else fail('Give a preset, a graph, or remove: true.');
+        migrateValueNodes(graph);
       }
       session.update(label(i.remove ? 'remove geometry nodes' : 'geometry nodes'), (d) => {
         const l = layerOf(sceneNode(d, i.node_id).data, i.element_id);
         if (graph) l.geometry = graph; else delete l.geometry;
       });
       return 'ok';
+    },
+  },
+  {
+    name: 'list_effect_nodes', readOnly: true,
+    description: 'Node types for effect graphs (element effects, screen effects, transition graphs): id, category, which graphs they fit (effect / post / transition), inputs and outputs with types. Shared value nodes (val.*) are also used by geometry nodes.',
+    inputSchema: S.obj({ kind: { type: 'string', enum: ['effect', 'post', 'transition'] } }),
+    run: (session, i) => session.engine.effectNodes.list().filter((d) => !d.hidden && (!i.kind || !d.kinds || d.kinds.includes(i.kind))).map((d) => ({
+      id: d.id, category: d.category, label: session.i18n.t(d.label), kinds: d.kinds || ['effect', 'post', 'transition'],
+      inputs: d.inputs.map((p) => `${p.id}:${p.type}${p.inlineOnly ? ' (value)' : ''}`), outputs: d.outputs.map((p) => `${p.id}:${p.type}`),
+    })),
+  },
+  {
+    name: 'set_effect_graph',
+    description: `Set a node graph: target "element" (an element's effect; input fx.input = the element), "screen" (the screen effect of a page, or of every page with node_id "global"; fx.input = the whole frame) or "transition" (a transition graph: tr.from, tr.to, tr.progress feed it; returns graph_id; use set_transition to use it). Give a preset (element: ${EFFECT_PRESETS.filter((p) => p.id !== 'empty').map((p) => p.id).join(', ')}; screen: ${POST_PRESETS.map((p) => p.id).join(', ')}; transition: ${TRANSITION_PRESETS.map((p) => p.id).join(', ')}) or a graph { nodes: [{ id, type, x, y, values }], edges: [{ from: { node, port }, to: { node, port } }] }. Every graph ends in fx.output. Node types: list_effect_nodes. remove: true removes an element or screen effect, or deletes a transition graph.`,
+    inputSchema: S.obj({
+      target: { type: 'string', enum: ['element', 'screen', 'transition'] }, node_id: S.str('Scene (element / screen) or "global"'), element_id: S.str('Element (target element)'),
+      graph_id: S.str('Transition graph to replace (default: a new one)'), name: S.str('Name'), preset: S.str('Preset id'), graph: S.any('A graph'), remove: S.bool('Remove'),
+    }, ['target']),
+    run: (session, i, label) => {
+      const kind = i.target === 'screen' ? 'post' : i.target === 'transition' ? 'transition' : 'effect';
+      const build = (): EffectGraph => {
+        if (i.preset) {
+          const list: { id: string; make: () => EffectGraph }[] = kind === 'post' ? POST_PRESETS : kind === 'transition' ? TRANSITION_PRESETS : EFFECT_PRESETS;
+          const g = (list.find((p) => p.id === i.preset) || fail(`No ${i.target} preset "${i.preset}". Presets: ${list.map((p) => p.id).join(', ')}`)).make();
+          migrateValueNodes(g);
+          return g;
+        }
+        if (!i.graph || !Array.isArray(i.graph.nodes)) fail('Give a preset, a graph, or remove: true.');
+        const nodes = i.graph.nodes.map((x: any, k: number) => {
+          const type = String(x?.type || '');
+          if (!type.startsWith('graph.')) {
+            const def = session.engine.effectNodes.get(VALUE_NODE_MIGRATION[type]?.to || type) || fail(`Unknown effect node "${type}". See list_effect_nodes.`);
+            if (def.kinds && !def.kinds.includes(kind as any)) fail(`${type} does not fit a ${i.target} graph`);
+          }
+          return { id: String(x.id || `n${k + 1}`), type, x: Number(x.x) || k * 260, y: Number(x.y) || 0, values: x.values || {} };
+        });
+        const has = new Set(nodes.map((x: any) => x.id));
+        const edges = (i.graph.edges || []).map((e: any, k: number) => {
+          if (!has.has(e?.from?.node) || !has.has(e?.to?.node)) fail('An edge points at a node that is not in the graph.');
+          return { id: String(e.id || `e${k + 1}`), from: { node: e.from.node, port: String(e.from.port) }, to: { node: e.to.node, port: String(e.to.port) } };
+        });
+        const g: EffectGraph = { id: newId('fxg'), name: i.name || 'Graph', kind: kind as any, nodes, edges, params: Array.isArray(i.graph.params) ? i.graph.params : [] };
+        migrateValueNodes(g);
+        return g;
+      };
+      if (i.target === 'transition') {
+        if (i.remove) {
+          const gid = i.graph_id || fail('graph_id is needed to delete a transition graph');
+          session.update(label('delete transition graph'), (d) => {
+            d.transitionGraphs = (d.transitionGraphs || []).filter((g) => g.id !== gid);
+            for (const n of Object.values(d.nodes)) if (hasSceneData(n) && (n.data as SceneData).transition?.graphId === gid) (n.data as SceneData).transition = null;
+            for (const e of d.edges) if (e.transition?.graphId === gid) delete e.transition;
+          });
+          return 'ok';
+        }
+        const g = build();
+        let id = i.graph_id || g.id;
+        session.update(label(`transition graph ${i.name || g.name}`), (d) => {
+          const list = (d.transitionGraphs ||= []);
+          const old = list.find((x) => x.id === i.graph_id);
+          const next = { ...g, id, kind: 'transition' as const, name: i.name || old?.name || g.name };
+          if (old) Object.assign(old, next); else { if (i.graph_id) fail(`No transition graph ${i.graph_id}`); list.push(next); }
+        });
+        return { graph_id: id };
+      }
+      const n = sceneNode(session.project, i.node_id);
+      if (i.target === 'screen') {
+        const g = i.remove ? null : build();
+        session.update(label(i.remove ? 'remove screen effect' : 'screen effect'), (d) => { const s = sceneNode(d, n.id).data; s.post = g ? { kind: 'inline', graph: g } : null; });
+        return 'ok';
+      }
+      const l = layerOf(n.data, i.element_id);
+      const g = i.remove ? null : build();
+      session.update(label(i.remove ? 'remove effect' : 'effect'), (d) => { const x = layerOf(sceneNode(d, n.id).data, l.id); x.effect = g ? { kind: 'inline', graph: g } : null; });
+      return 'ok';
+    },
+  },
+  {
+    name: 'set_transition',
+    description: `Choose a transition for a page's entrance (target "page"), a story connection (target "connection": edge_id, or from_node_id + to_node_id) or the project default ("default"). type: a built-in transition (${''}fade, dissolve, slide, wipe, zoom, blinds, none), or "graph" with graph_id (see set_effect_graph) or preset (a ready-made transition graph, added to the project once: ${TRANSITION_PRESETS.map((p) => p.id).join(', ')}). clear: true removes a page's or connection's own transition.`,
+    inputSchema: S.obj({
+      target: { type: 'string', enum: ['page', 'connection', 'default'] }, node_id: S.str('Page (target page)'), edge_id: S.str('Connection'), from_node_id: S.str('Connection start'), to_node_id: S.str('Connection end'),
+      type: S.str('Built-in transition id or "graph"'), graph_id: S.str('Transition graph'), preset: S.str('Ready-made transition graph'), duration: S.num('Seconds (default 0.8)'), params: S.any('Built-in transition settings'), clear: S.bool('Remove'),
+    }, ['target']),
+    run: (session, i, label) => {
+      const make = (d: Project): TransitionRef | null => {
+        if (i.clear) return null;
+        const duration = Number(i.duration ?? 0.8);
+        if (i.preset) { const g = ensureTransitionPreset(d, i.preset) || fail(`No ready-made transition "${i.preset}"`); return { type: 'graph', graphId: g.id, duration }; }
+        if (i.type === 'graph' || i.graph_id) { const gid = i.graph_id || fail('graph_id is needed'); if (!(d.transitionGraphs || []).some((g) => g.id === gid)) fail(`No transition graph ${gid}`); return { type: 'graph', graphId: gid, duration }; }
+        const def = session.engine.transitions.get(i.type) || fail(`Unknown transition "${i.type}". Built in: ${session.engine.transitions.list().map((x) => x.id).join(', ')}`);
+        return { type: def.id, duration, params: i.params || {} };
+      };
+      let where = '';
+      session.update(label('transition'), (d) => {
+        if (i.target === 'default') { const r = make(d) || fail('The project default cannot be cleared'); d.settings.defaultTransition = r; where = 'default'; return; }
+        if (i.target === 'page') { const n = sceneNode(d, i.node_id); n.data.transition = make(d); where = n.id; return; }
+        const e = i.edge_id ? d.edges.find((x) => x.id === i.edge_id) : d.edges.find((x) => x.from.node === i.from_node_id && x.to.node === i.to_node_id);
+        if (!e) fail('No such connection');
+        const r = make(d);
+        if (r) e!.transition = r; else delete e!.transition;
+        where = e!.id;
+      });
+      return { ok: true, target: where };
+    },
+  },
+  {
+    name: 'set_tags',
+    description: 'Set the tags of an element (e.g. ["door"]). Global scripts react to every element with a tag on any page: element argument "#tag:door".',
+    inputSchema: S.obj({ node_id: S.str('Scene'), element_id: S.str('Element'), tags: S.arr(S.str('Tag'), 'Tags (empty: none)') }, ['node_id', 'element_id', 'tags']),
+    run: (session, i, label) => {
+      const tags = [...new Set((i.tags || []).map((x: any) => String(x).trim().replace(/^#/, '')).filter(Boolean))] as string[];
+      session.update(label('tags'), (d) => { const l = layerOf(sceneNode(d, i.node_id).data, i.element_id); if (tags.length) l.tags = tags; else delete l.tags; });
+      return { tags };
+    },
+  },
+  {
+    name: 'import_lottie',
+    description: 'Import a Lottie animation (Bodymovin JSON text, exported from After Effects) into a page: it becomes a composition of elements with keyframes, placed as a looping composition element. Returns the element id and what could not be converted.',
+    inputSchema: S.obj({ node_id: S.str('Scene'), json: S.str('The Lottie JSON text'), x: S.num('Position x'), y: S.num('Position y') }, ['node_id', 'json']),
+    run: async (session, i) => {
+      sceneNode(session.project, i.node_id);
+      const before = session.project.compositions.length;
+      const id = await importLottieText(session, i.node_id, String(i.json), '', i.x !== undefined ? { x: Number(i.x), y: Number(i.y) || 0 } : undefined);
+      if (!id) fail('Not a Lottie animation');
+      const comp = session.project.compositions[before];
+      return { element_id: id, composition_id: comp?.id, elements: comp?.layers.length };
     },
   },
   {
@@ -667,9 +802,10 @@ const TOOLS: (McpTool & { run: Run })[] = [
   },
   {
     name: 'add_script',
-    description: 'Add an interaction script to a scene: a trigger block and the blocks it runs, as JSON ({type, args, body?, else?}). Element arguments take element ids; expression arguments take a value. Check ids with list_blocks.',
+    description: 'Add an interaction script to a scene, or to the global page (node_id "global": it runs on every page): a trigger block and the blocks it runs, as JSON ({type, args, body?, else?}). Element arguments take element ids; also "@event" (the element of the event that started the script) and "#tag:<tag>" (every element with that tag on the page shown: actions run once per element, triggers fire for any of them). Global scripts may name elements of any page; those blocks act only while that page is shown. persist: true (global page only) keeps the script running from page to page. Check ids with list_blocks.',
     inputSchema: S.obj({
-      node_id: S.str('Scene'),
+      node_id: S.str('Scene, or "global"'),
+      persist: S.bool('Global page only: keep running across pages'),
       trigger: S.obj({ type: S.str('Hat block id, e.g. core.whenSceneStarts, core.whenLayerClicked'), args: S.any('Arguments') }, ['type']),
       blocks: S.arr(S.any('{ "type": "core.wait", "args": { "seconds": 1 } }'), 'Blocks in order'),
     }, ['node_id', 'trigger', 'blocks']),
@@ -680,7 +816,7 @@ const TOOLS: (McpTool & { run: Run })[] = [
       Object.assign(hat.args, i.trigger.args || {});
       const body = buildBlocks(session, i.blocks || []);
       const id = newId('scr');
-      session.update(label('add script'), (d) => { const n = sceneNode(d, i.node_id); n.data.scripts.push({ id, hat, body, enabled: true, x: 40 + (n.data.scripts.length % 3) * 360, y: 40 + Math.floor(n.data.scripts.length / 3) * 260 } as any); });
+      session.update(label('add script'), (d) => { const n = sceneNode(d, i.node_id); n.data.scripts.push({ id, hat, body, enabled: true, ...(i.persist && n.id === GLOBAL_NODE_ID ? { persist: true } : {}), x: 40 + (n.data.scripts.length % 3) * 360, y: 40 + Math.floor(n.data.scripts.length / 3) * 260 } as any); });
       return { script_id: id };
     },
   },

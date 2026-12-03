@@ -10,8 +10,12 @@ export interface GNode {
   headerExtra?: ReactNode; minHeight?: number; tooltip?: string;
   /** A hover card shown when the pointer rests on the node (replaces the tooltip). */
   hover?: () => ReactNode;
+  /** "reroute": a dot that tidies a connection; "frame": a titled box drawn behind nodes (2.1). */
+  variant?: 'reroute' | 'frame';
+  /** Frames: size (also resizable from the corner). */
+  height?: number;
 }
-export interface GEdge { id: string; from: { node: string; port: string }; to: { node: string; port: string }; color: string; dashed?: boolean }
+export interface GEdge { id: string; from: { node: string; port: string }; to: { node: string; port: string }; color: string; dashed?: boolean; /** A small mark at the middle (2.1: the connection has its own transition). */ badge?: string }
 export interface View { x: number; y: number; zoom: number }
 type End = { node: string; port: string };
 
@@ -19,6 +23,7 @@ export const HEADER = 34;
 export const ROW = 24;
 
 export function portPos(n: GNode, side: 'in' | 'out', portId: string): { x: number; y: number } | null {
+  if (n.variant === 'reroute') return { x: n.x + (side === 'in' ? 2 : n.width - 2), y: n.y + n.width / 2 };
   const list = side === 'in' ? n.inputs : n.outputs;
   const i = list.findIndex((p) => p.id === portId);
   if (i < 0) return null;
@@ -45,6 +50,8 @@ export interface GraphCanvasProps {
   onDropConnection?: (from: End & { side: 'out' | 'in'; type: string }, world: { x: number; y: number }, screen: { x: number; y: number }) => void;
   onDetachEdge?: (edgeId: string) => void;
   onNodeDoubleClick?: (id: string) => void;
+  /** Frames: resized from their corner (2.1). */
+  onResizeNode?: (id: string, width: number, height: number) => void;
   onCanvasDoubleClick?: (world: { x: number; y: number }, screen: { x: number; y: number }) => void;
   onContextMenu?: (target: { kind: 'node' | 'edge' | 'canvas' | 'port'; id?: string; port?: string; side?: 'in' | 'out' }, e: React.MouseEvent | PointerEvent, world: { x: number; y: number }) => void;
   onKeyDown?: (e: RKeyboardEvent) => void;
@@ -122,7 +129,7 @@ export function GraphCanvas(p: GraphCanvasProps) {
       if (boxMode && moved) {
         const a = toWorld(Math.min(startX, ev.clientX), Math.min(startY, ev.clientY));
         const b = toWorld(Math.max(startX, ev.clientX), Math.max(startY, ev.clientY));
-        const hits = p.nodes.filter((n) => n.x < b.x && n.x + n.width > a.x && n.y < b.y && n.y + HEADER + 40 > a.y).map((n) => n.id);
+        const hits = p.nodes.filter((n) => n.variant !== 'frame' && n.x < b.x && n.x + n.width > a.x && n.y < b.y && n.y + HEADER + 40 > a.y).map((n) => n.id);
         const keep = e.shiftKey || e.ctrlKey || e.metaKey ? [...p.selectedNodes] : [];
         p.onSelect([...new Set([...keep, ...hits])], []);
         setBox(null);
@@ -151,6 +158,13 @@ export function GraphCanvas(p: GraphCanvasProps) {
     if (additive && !sel.has(id)) return;
     const starts = new Map<string, { x: number; y: number }>();
     for (const sid of sel) { const n = byId.get(sid); if (n) starts.set(sid, { x: n.x, y: n.y }); }
+    // Moving a frame moves the nodes inside it.
+    for (const sid of sel) {
+      const f = byId.get(sid);
+      if (f?.variant !== 'frame') continue;
+      const fh = f.height || 200;
+      for (const n of p.nodes) if (n.id !== f.id && n.variant !== 'frame' && n.x >= f.x && n.y >= f.y && n.x < f.x + f.width && n.y < f.y + fh) starts.set(n.id, { x: n.x, y: n.y });
+    }
     const w0 = toWorld(e.clientX, e.clientY);
     let moved = false;
     let last: { id: string; x: number; y: number }[] = [];
@@ -293,6 +307,7 @@ export function GraphCanvas(p: GraphCanvasProps) {
                   p.onSelect([], [e.id]);
                 }} onContextMenu={(ev) => { ev.preventDefault(); ev.stopPropagation(); p.onSelect([], [e.id]); p.onContextMenu?.({ kind: 'edge', id: e.id }, ev, toWorld(ev.clientX, ev.clientY)); }} />
                 <path d={d} className="gedge-line" stroke={e.color} strokeDasharray={e.dashed ? '6 5' : undefined} />
+                {e.badge && <g className="gedge-badge" transform={`translate(${(pa.x + pb.x) / 2}, ${(pa.y + pb.y) / 2})`}><circle r="9" fill={e.color} /><text textAnchor="middle" dy="4">{e.badge}</text></g>}
               </g>
             );
           })}
@@ -305,7 +320,11 @@ export function GraphCanvas(p: GraphCanvasProps) {
             return <path d={d} className={cx('gedge-line', 'pending', link.reason && 'invalid')} stroke={link.reason ? '#ef5f6b' : link.color} />;
           })()}
         </svg>
-        {shown.map((n) => (
+        {shown.filter((n) => n.variant === 'frame').map((n) => (
+          <FrameView key={n.id} n={n} selected={p.selectedNodes.has(n.id)} onDown={onNodeDown} onDouble={p.onNodeDoubleClick} zoom={v.zoom}
+            onResize={p.onResizeNode} onContext={(e) => { e.preventDefault(); e.stopPropagation(); if (!p.selectedNodes.has(n.id)) p.onSelect([n.id], []); p.onContextMenu?.({ kind: 'node', id: n.id }, e, toWorld(e.clientX, e.clientY)); }} />
+        ))}
+        {shown.filter((n) => n.variant !== 'frame').map((n) => (
           <NodeView key={n.id} n={n} selected={p.selectedNodes.has(n.id)} onDown={onNodeDown} onPortDown={onPortDown}
             onDouble={p.onNodeDoubleClick} onContext={(e) => { e.preventDefault(); e.stopPropagation(); if (!p.selectedNodes.has(n.id)) p.onSelect([n.id], []); p.onContextMenu?.({ kind: 'node', id: n.id }, e, toWorld(e.clientX, e.clientY)); }}
             onPortContext={(e, port, side) => { e.preventDefault(); e.stopPropagation(); p.onContextMenu?.({ kind: 'port', id: n.id, port, side }, e, toWorld(e.clientX, e.clientY)); }}
@@ -337,6 +356,18 @@ const NodeView = memo(function NodeView({ n, selected, onDown, onPortDown, onDou
     const ok = compat ? (side === 'in' ? compat(fromPort, port) : compat(port, fromPort)) : true;
     return ok ? 'target' : 'dim';
   };
+  if (n.variant === 'reroute') {
+    const ip = n.inputs[0], op = n.outputs[0];
+    return (
+      <div className={cx('gnode', 'reroute', selected && 'selected')} data-id={n.id} style={{ left: n.x, top: n.y, width: n.width, height: n.width, ['--node-color' as any]: n.color }}
+        onPointerDown={(e) => onDown(e, n.id)} onContextMenu={onContext} title={n.tooltip}>
+        {ip && <span className={cx('gport', 'in', connectedIn.has(`${n.id}:${ip.id}`) && 'connected', portClass(ip, 'in'), hover?.node === n.id && hover.port === ip.id && 'hover')}
+          data-node={n.id} data-port={ip.id} data-side="in" style={{ ['--port-color' as any]: ip.color }} onPointerDown={(e) => onPortDown(e, n, ip, 'in')} />}
+        {op && <span className={cx('gport', 'out', connectedOut.has(`${n.id}:${op.id}`) && 'connected', portClass(op, 'out'), hover?.node === n.id && hover.port === op.id && 'hover')}
+          data-node={n.id} data-port={op.id} data-side="out" style={{ ['--port-color' as any]: op.color }} onPointerDown={(e) => onPortDown(e, n, op, 'out')} />}
+      </div>
+    );
+  }
   return (
     <div
       className={cx('gnode', selected && 'selected', n.status && `status-${n.status}`, n.className)}
@@ -390,6 +421,35 @@ const NodeView = memo(function NodeView({ n, selected, onDown, onPortDown, onDou
         </div>
       )}
       {n.body && <div className="gnode-body">{n.body}</div>}
+    </div>
+  );
+});
+
+/** A frame: a titled box behind nodes; drag its title to move it with the nodes inside (2.1). */
+const FrameView = memo(function FrameView({ n, selected, onDown, onDouble, onContext, onResize, zoom }: {
+  n: GNode; selected: boolean; onDown: (e: React.PointerEvent, id: string) => void; onDouble?: (id: string) => void;
+  onContext: (e: React.MouseEvent) => void; onResize?: (id: string, w: number, h: number) => void; zoom: number;
+}) {
+  const startResize = (e: React.PointerEvent) => {
+    e.stopPropagation();
+    e.preventDefault();
+    const x0 = e.clientX, y0 = e.clientY, w0 = n.width, h0 = n.height || 200;
+    let last = { w: w0, h: h0 };
+    const el = (e.currentTarget as HTMLElement).parentElement as HTMLElement;
+    const move = (ev: PointerEvent) => {
+      last = { w: Math.max(120, Math.round(w0 + (ev.clientX - x0) / zoom)), h: Math.max(80, Math.round(h0 + (ev.clientY - y0) / zoom)) };
+      el.style.width = `${last.w}px`;
+      el.style.height = `${last.h}px`;
+    };
+    const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); onResize?.(n.id, last.w, last.h); };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  };
+  return (
+    <div className={cx('gframe', selected && 'selected')} data-id={n.id} style={{ left: n.x, top: n.y, width: n.width, height: n.height || 200, ['--node-color' as any]: n.color }}
+      onContextMenu={onContext}>
+      <div className="gframe-head" onPointerDown={(e) => onDown(e, n.id)} onDoubleClick={(e) => { e.stopPropagation(); onDouble?.(n.id); }}>{n.title}</div>
+      {onResize && <span className="gframe-resize" onPointerDown={startResize} />}
     </div>
   );
 });

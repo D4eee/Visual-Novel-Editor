@@ -4,6 +4,7 @@
  * the effect graph (`.vnefx` file, JSON); applying it puts a fresh copy on the
  * element, so projects never depend on the preset file.
  */
+import { migrateValueNodes } from './nodeGraphs';
 import type { EffectGraph, LayerEffect, Project } from './types';
 import { newId } from './util';
 
@@ -67,6 +68,7 @@ export function presetFromEffect(project: Project, effect: LayerEffect, name: st
  */
 export function effectFromPreset(preset: EffectPreset): LayerEffect {
   const g = clone(preset.graph);
+  migrateValueNodes(g); // presets saved before 2.1
   const ids = new Map<string, string>();
   for (const n of g.nodes) { const id = newId('fxn'); ids.set(n.id, id); n.id = id; }
   for (const e of g.edges) {

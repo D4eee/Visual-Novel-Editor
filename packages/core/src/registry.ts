@@ -81,6 +81,8 @@ export interface PropDef {
    * sampling also reports how long ago it was keyed, as `<key>Since` (API 1.6).
    */
   clock?: boolean;
+  /** Animatable path text (SVG path data): keys with the same commands morph from one to the next (2.1). */
+  morph?: boolean;
   type: PropType;
   /** Label: plain text or an i18n key. */
   label: string;
@@ -232,7 +234,7 @@ export interface BlockArgDef {
   translatable?: boolean;
   type: 'number' | 'string' | 'boolean' | 'layer' | 'animation' | 'variable' | 'asset' | 'choice' | 'line'
     | 'key' | 'select' | 'expr' | 'port' | 'node' | 'character' | 'portrait' | 'behavior' | 'prop' | 'ease' | 'message'
-    | 'item' | 'param' | 'motion' | 'expression' | 'codex' | 'achievement' | 'screen';
+    | 'item' | 'param' | 'motion' | 'expression' | 'codex' | 'achievement' | 'screen' | 'page';
   default?: any;
   options?: { value: string | number; label: string }[];
   assetKind?: 'image' | 'audio' | 'video';
@@ -289,7 +291,7 @@ export interface BlockDef extends Registrable {
 export interface EffectPortDef {
   id: string;
   label: string;
-  type: 'image' | 'number' | 'color' | 'boolean' | 'select' | 'string' | 'layer' | 'prop' | 'variable';
+  type: 'image' | 'number' | 'color' | 'boolean' | 'select' | 'string' | 'layer' | 'prop' | 'variable' | 'asset';
   default?: any;
   min?: number;
   max?: number;
@@ -297,17 +299,25 @@ export interface EffectPortDef {
   options?: { value: string | number; label: string }[];
   /** Value-only inputs are edited inline and cannot be connected. */
   inlineOnly?: boolean;
+  /** For "asset" inputs: which assets can be picked ("image", or "lut" for .cube color tables). */
+  assetKind?: string;
 }
+
+export type GraphKind = 'effect' | 'transition' | 'post';
 
 export interface EffectNodeDef extends Registrable {
   label: string;
-  category: 'input' | 'output' | 'color' | 'filter' | 'distort' | 'generate' | 'composite' | 'math' | 'value' | 'drive' | 'module';
+  category: 'input' | 'output' | 'color' | 'filter' | 'distort' | 'generate' | 'composite' | 'math' | 'value' | 'drive' | 'transition' | 'module';
   inputs: EffectPortDef[];
   outputs: EffectPortDef[];
   /** Evaluate the node. Image values are canvases (or canvas-like); numbers are numbers. */
   evaluate(ctx: any, inputs: Record<string, any>, node: any): Record<string, any>;
   /** True if the result depends on time and must be recomputed every frame. */
   animated?: boolean;
+  /** Graphs the node can be added to (2.1; default: every kind). */
+  kinds?: GraphKind[];
+  /** Kept so old graphs still run, but not offered when adding nodes (2.1: replaced by shared nodes). */
+  hidden?: boolean;
 }
 
 /* ------------------------------------------------------------------ */
@@ -341,6 +351,8 @@ export interface AudioEffectDef extends Registrable {
 
 export interface GeoNodeDef extends Registrable {
   label: string;
+  /** Kept so old graphs still run, but not offered when adding nodes (2.1). */
+  hidden?: boolean;
   category: 'input' | 'output' | 'instance' | 'transform' | 'deform' | 'value' | 'math' | 'vector' | 'bone' | 'drive' | 'module';
   inputs: GeoPortDef[];
   outputs: GeoPortDef[];

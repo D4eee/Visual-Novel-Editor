@@ -4,7 +4,7 @@
 
 ## Scope and connection contract
 
-Verified against engine **1.6.0** ([v1.6.0](https://github.com/D4eee/Visual-Novel-Editor/tree/v1.6.0)); the tools are unchanged in application version 2.0.0. This is an operating reference for the **built-in assistant's 48 editor tools**.
+Verified against application version **2.1.0** (engine 1.7.0, [v2.1.0](https://github.com/D4eee/Visual-Novel-Editor/tree/v2.1.0)). This is an operating reference for the **built-in assistant's 53 editor tools**.
 
 **This repository does not currently expose a standalone MCP server.** Tool descriptions use MCP-shaped `name`, `description`, and JSON Schema `inputSchema`, but the built-in agent receives provider tool calls and executes them inside the editor. There is no documented MCP stdio launcher, initialization handshake, `tools/list` or `tools/call` transport, SSE/Streamable HTTP endpoint, or working external `mcpServers` configuration.
 
@@ -44,9 +44,9 @@ There are **no dedicated tools for saving, exporting, uploading to itch.io or St
 
 ### Read-only mode
 
-Only these 11 tools are marked read-only in the source:
+Only these 12 tools are marked read-only in the source:
 
-`get_project_overview`, `get_scene`, `view_scene`, `list_element_types`, `list_blocks`, `get_manuscript`, `test_routes`, `voice_status`, `ui_presets`, `export_size_report`, `open_in_editor`.
+`get_project_overview`, `get_scene`, `view_scene`, `list_element_types`, `list_blocks`, `list_effect_nodes`, `get_manuscript`, `test_routes`, `voice_status`, `ui_presets`, `export_size_report`, `open_in_editor`.
 
 `open_in_editor` can change the visible selection but not story content. **`team_overview` is not marked read-only**, despite being a query, so it is omitted and refused in read-only mode. Do not infer read-only availability from a tool name.
 
@@ -156,10 +156,15 @@ Writing manuscript text alone does not change playable scenes. Already-linked se
 | [`add_text_box`](#add_text_box) | No | `node_id` | `kind`, `name`, `text`, `steps`, `props` |
 | [`add_bones`](#add_bones) | No | `node_id`, `element_id`, `bones` | `bind` |
 | [`set_geometry_nodes`](#set_geometry_nodes) | No | `node_id`, `element_id` | `preset`, `graph`, `remove` |
+| [`list_effect_nodes`](#list_effect_nodes) | Yes | — | `kind` |
+| [`set_effect_graph`](#set_effect_graph) | No | `target` | `node_id`, `element_id`, `graph_id`, `name`, `preset`, `graph`, `remove` |
+| [`set_transition`](#set_transition) | No | `target` | `node_id`, `edge_id`, `from_node_id`, `to_node_id`, `type`, `graph_id`, `preset`, `duration`, `params`, `clear` |
+| [`set_tags`](#set_tags) | No | `node_id`, `element_id`, `tags` | — |
+| [`import_lottie`](#import_lottie) | No | `node_id`, `json` | `x`, `y` |
 | [`team_overview`](#team_overview) | No | — | `include_resolved` |
 | [`add_comment`](#add_comment) | No | `text` | `node_id`, `element_id`, `line_id` |
 | [`set_task`](#set_task) | No | — | `node_id`, `chapter_id`, `status`, `note`, `assignees` |
-| [`add_script`](#add_script) | No | `node_id`, `trigger`, `blocks` | — |
+| [`add_script`](#add_script) | No | `node_id`, `trigger`, `blocks` | `persist` |
 | [`set_variable`](#set_variable) | No | `name` | `type`, `initial`, `description` |
 | [`get_manuscript`](#get_manuscript) | Yes | — | `from`, `count` |
 | [`write_manuscript`](#write_manuscript) | No | `action` | `block_id`, `text` |
@@ -185,7 +190,11 @@ Writing manuscript text alone does not change playable scenes. Already-linked se
 - `make_scenes_from_manuscript`: `section` and `chapter` need `block_id`; use a chapter heading for chapter scope.
 - `sync_manuscript`: `to_game` / `to_manuscript` need a linked `##` scene-heading `block_id`; `link_all` needs none.
 - `set_task`: provide `node_id` or `chapter_id`. Status applies to nodes; notes and assignees can apply to either in the implementation. Assignees replace the list, and only the owner may change them.
-- `set_geometry_nodes`: provide `preset`, `graph`, or `remove: true`; it replaces the existing graph.
+- `set_geometry_nodes`: provide `preset`, `graph`, or `remove: true`; it replaces the existing graph. Since 2.1 value and math nodes are the shared `val.*` nodes (old `geo.*` value ids are converted).
+- `set_effect_graph`: `target` element (needs `node_id`, `element_id`), screen (needs `node_id`, or `"global"` for every page) or transition (returns `graph_id`; `graph_id` replaces an existing graph). Give `preset`, `graph` or `remove: true`; node types and the graphs they fit come from `list_effect_nodes`. Every graph needs an `fx.output`.
+- `set_transition`: `target` page (needs `node_id`), connection (`edge_id`, or `from_node_id` + `to_node_id`) or default. A ready-made `preset` is copied into the project once. A connection's transition wins over the next page's own.
+- `add_script`: `node_id: "global"` adds a global script (every page); `persist: true` keeps it running across pages. Element arguments also accept `"@event"` and `"#tag:<tag>"`.
+- `import_lottie`: `json` is the Lottie text itself; pictures referenced by file name are not found from a tool call (embedded pictures are imported).
 - `apply_look`: provide a meaningful `look` or `effect` ID suitable for the element. Available IDs are defined in [ElementTabs.tsx](../../packages/editor/src/scene/ElementTabs.tsx) and [effect presets](../../packages/editor/src/effects/presets.ts).
 - `add_script`: trigger must be a hat block. Body blocks cannot be hats. Nested blocks use `{type,args,body?,else?}`; use IDs returned by `list_blocks`.
 - `add_keyframes`: `replace: true` clears other keys for that property track. Built-in animation presets also replace affected property keys in their time interval.
@@ -196,7 +205,7 @@ Writing manuscript text alone does not change playable scenes. Already-linked se
 - `set_mixer`: `effects` replaces a bus's effect chain; volumes are linear 0–2; the four default buses cannot be removed. Use `master` as the bus id for the master bus.
 - `set_export_compression` and `set_publishing` only store settings; compression happens during an export started by the user, and uploads happen in the Publish dialog.
 - `generate_image`: only on explicit image requests. Setting a generated image as a background changes the project; generation also creates an asset file and can incur a provider charge. Undo does not refund charges.
-- No tool here directly implements arbitrary shader editing, character rig authoring, translation-table edits, VST3 processing, uploads or game export; do not infer unsupported features from the general authoring manual.
+- No tool here directly implements character rig authoring, translation-table edits, VST3 processing, uploads or game export; do not infer unsupported features from the general authoring manual.
 
 ## Input schema reference
 
@@ -895,7 +904,7 @@ Available in read-only mode: **no**.
 
 ### apply_animation_preset
 
-Apply a built-in animation preset. Existing keys for its properties in the affected interval can be replaced.
+Add a ready-made animation to an element at a time: fadeIn, slideInLeft, slideInRight, slideInUp, popIn, zoomIn, dropIn, pulse, shake, bounce, float, wobble, spin, flash, fadeOut, slideOutLeft, slideOutRight, shrinkOut.
 
 Available in read-only mode: **no**.
 
@@ -954,7 +963,7 @@ Available in read-only mode: **no**.
 
 ### apply_look
 
-Apply a built-in type-specific look or a picture effect. Inspect the source for available look/effect IDs.
+Apply a built-in look to an element: text (title, subtitle, caption, outline, neon, warm), shape (card, glass, outlineShape, accent, shade), button (primary, ghost, pill, light, danger), free dialogue (classic, speech, thought, neonBox, paper, bare); or a picture effect: glow, blur, dream, oldfilm, wave, ripple, pulse, spin, mood, glitch, comic, neon, crt, heat, dissolve, rays, cinematic, speed, kaleido.
 
 Available in read-only mode: **no**.
 
@@ -989,7 +998,7 @@ Available in read-only mode: **no**.
 
 ### add_text_box
 
-Add a text box, optionally with per-click steps, portraits, sound and event messages.
+Add a ready-made text box: basic, adv, nvl, bubble, thought, shout, caption, chat, note, ribbon, toast (adv = bottom dialogue box with name and portrait, nvl = full-screen text, bubble/thought = comic bubbles, shout, caption, chat, note, ribbon = title banner, toast = pop-up notice). Optional steps make it play one click at a time: each step is a string or { text, speaker, color, effect (none|typewriter|fade|slide|pop|wave|shake), speed, image: { asset: assetId, side: left|right } or null, event (message sent when the step shows), sound (assetId) }. props overrides any text box property (e.g. x, y, width, height, advance: click|auto|none, stepMode: replace|append, endAction: stay|hide|loop, imageMode: inside|outside). Returns the element id.
 
 Available in read-only mode: **no**.
 
@@ -1115,7 +1124,7 @@ Available in read-only mode: **no**.
 
 ### set_geometry_nodes
 
-Replace an element's geometry graph using a preset or a full graph, or remove it.
+Give an element geometry nodes (math that moves, copies and bends it every frame). Either a starting point preset (empty, float, ring, gridWave, jelly, flag, swirl: float = bob and sway, ring = pulsing circle of copies, gridWave = grid of copies with a wave, jelly = squash and wobble, flag = waving bend, swirl = twisting) or a full graph { nodes: [{ id, type, x, y, values }], edges: [{ from: { node, port }, to: { node, port } }] } using geo.* node types and the shared value nodes val.* (time, number, random, math, mapRange, mix, curve, wave, noise, spring, variable, layerProp, drive…; also used by effect graphs). Outputs: geo.output takes geometry / deform; geo.move, geo.bone, val.drive drive properties. graph.group / graph.reroute / graph.frame are allowed. remove: true deletes them.
 
 Available in read-only mode: **no**.
 
@@ -1154,6 +1163,219 @@ Available in read-only mode: **no**.
   "required": [
     "node_id",
     "element_id"
+  ],
+  "additionalProperties": false
+}
+```
+
+### list_effect_nodes
+
+Node types for effect graphs (element effects, screen effects, transition graphs): id, category, which graphs they fit (effect / post / transition), inputs and outputs with types. Shared value nodes (val.*) are also used by geometry nodes.
+
+Available in read-only mode: **yes**.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "kind": {
+      "type": "string",
+      "enum": [
+        "effect",
+        "post",
+        "transition"
+      ]
+    }
+  },
+  "required": [],
+  "additionalProperties": false
+}
+```
+
+### set_effect_graph
+
+Set a node graph: target "element" (an element's effect; input fx.input = the element), "screen" (the screen effect of a page, or of every page with node_id "global"; fx.input = the whole frame) or "transition" (a transition graph: tr.from, tr.to, tr.progress feed it; returns graph_id; use set_transition to use it). Give a preset (element: glow, blur, dream, oldfilm, wave, ripple, pulse, spin, mood, glitch, comic, neon, crt, heat, dissolve, rays, cinematic, speed, kaleido; screen: empty, film, bloom, grade, lut, mono, retro, dream; transition: crossfade, noise, burn, linear, clock, iris, diamond, blinds, cells, blocks, ink, pixelate, zoomBlur, swirl, glitch, haze, pushLeft, pushUp, coverLeft, flash, code) or a graph { nodes: [{ id, type, x, y, values }], edges: [{ from: { node, port }, to: { node, port } }] }. Every graph ends in fx.output. Node types: list_effect_nodes. remove: true removes an element or screen effect, or deletes a transition graph.
+
+Available in read-only mode: **no**.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "target": {
+      "type": "string",
+      "enum": [
+        "element",
+        "screen",
+        "transition"
+      ]
+    },
+    "node_id": {
+      "type": "string",
+      "description": "Scene (element / screen) or \"global\""
+    },
+    "element_id": {
+      "type": "string",
+      "description": "Element (target element)"
+    },
+    "graph_id": {
+      "type": "string",
+      "description": "Transition graph to replace (default: a new one)"
+    },
+    "name": {
+      "type": "string",
+      "description": "Name"
+    },
+    "preset": {
+      "type": "string",
+      "description": "Preset id"
+    },
+    "graph": {
+      "description": "A graph"
+    },
+    "remove": {
+      "type": "boolean",
+      "description": "Remove"
+    }
+  },
+  "required": [
+    "target"
+  ],
+  "additionalProperties": false
+}
+```
+
+### set_transition
+
+Choose a transition for a page's entrance (target "page"), a story connection (target "connection": edge_id, or from_node_id + to_node_id) or the project default ("default"). type: a built-in transition (fade, dissolve, slide, wipe, zoom, blinds, none), or "graph" with graph_id (see set_effect_graph) or preset (a ready-made transition graph, added to the project once: crossfade, noise, burn, linear, clock, iris, diamond, blinds, cells, blocks, ink, pixelate, zoomBlur, swirl, glitch, haze, pushLeft, pushUp, coverLeft, flash, code). clear: true removes a page's or connection's own transition.
+
+Available in read-only mode: **no**.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "target": {
+      "type": "string",
+      "enum": [
+        "page",
+        "connection",
+        "default"
+      ]
+    },
+    "node_id": {
+      "type": "string",
+      "description": "Page (target page)"
+    },
+    "edge_id": {
+      "type": "string",
+      "description": "Connection"
+    },
+    "from_node_id": {
+      "type": "string",
+      "description": "Connection start"
+    },
+    "to_node_id": {
+      "type": "string",
+      "description": "Connection end"
+    },
+    "type": {
+      "type": "string",
+      "description": "Built-in transition id or \"graph\""
+    },
+    "graph_id": {
+      "type": "string",
+      "description": "Transition graph"
+    },
+    "preset": {
+      "type": "string",
+      "description": "Ready-made transition graph"
+    },
+    "duration": {
+      "type": "number",
+      "description": "Seconds (default 0.8)"
+    },
+    "params": {
+      "description": "Built-in transition settings"
+    },
+    "clear": {
+      "type": "boolean",
+      "description": "Remove"
+    }
+  },
+  "required": [
+    "target"
+  ],
+  "additionalProperties": false
+}
+```
+
+### set_tags
+
+Set the tags of an element (e.g. ["door"]). Global scripts react to every element with a tag on any page: element argument "#tag:door".
+
+Available in read-only mode: **no**.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "node_id": {
+      "type": "string",
+      "description": "Scene"
+    },
+    "element_id": {
+      "type": "string",
+      "description": "Element"
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "description": "Tag"
+      },
+      "description": "Tags (empty: none)"
+    }
+  },
+  "required": [
+    "node_id",
+    "element_id",
+    "tags"
+  ],
+  "additionalProperties": false
+}
+```
+
+### import_lottie
+
+Import a Lottie animation (Bodymovin JSON text, exported from After Effects) into a page: it becomes a composition of elements with keyframes, placed as a looping composition element. Returns the element id and what could not be converted.
+
+Available in read-only mode: **no**.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "node_id": {
+      "type": "string",
+      "description": "Scene"
+    },
+    "json": {
+      "type": "string",
+      "description": "The Lottie JSON text"
+    },
+    "x": {
+      "type": "number",
+      "description": "Position x"
+    },
+    "y": {
+      "type": "number",
+      "description": "Position y"
+    }
+  },
+  "required": [
+    "node_id",
+    "json"
   ],
   "additionalProperties": false
 }
@@ -1215,7 +1437,7 @@ Available in read-only mode: **no**.
 
 ### set_task
 
-Set scene task status/note or scene/chapter assignees. Assignment changes are owner-only.
+Set a scene's task status (todo, doing, review, done) and note, or who is assigned to a scene or chapter (assignees: names of team people, or "owner"; only the project owner may change assignments).
 
 Available in read-only mode: **no**.
 
@@ -1260,7 +1482,7 @@ Available in read-only mode: **no**.
 
 ### add_script
 
-Add an interaction script to a scene: a trigger block and the blocks it runs, as JSON ({type, args, body?, else?}). Element arguments take element ids; expression arguments take a value. Check ids with list_blocks.
+Add an interaction script to a scene, or to the global page (node_id "global": it runs on every page): a trigger block and the blocks it runs, as JSON ({type, args, body?, else?}). Element arguments take element ids; also "@event" (the element of the event that started the script) and "#tag:<tag>" (every element with that tag on the page shown: actions run once per element, triggers fire for any of them). Global scripts may name elements of any page; those blocks act only while that page is shown. persist: true (global page only) keeps the script running from page to page. Check ids with list_blocks.
 
 Available in read-only mode: **no**.
 
@@ -1270,7 +1492,11 @@ Available in read-only mode: **no**.
   "properties": {
     "node_id": {
       "type": "string",
-      "description": "Scene"
+      "description": "Scene, or \"global\""
+    },
+    "persist": {
+      "type": "boolean",
+      "description": "Global page only: keep running across pages"
     },
     "trigger": {
       "type": "object",

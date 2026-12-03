@@ -52,26 +52,26 @@ export function registerGeometry(engine: Engine, owner = 'core'): void {
   const R = (d: Omit<GeoNodeDef, 'owner'>) => engine.geoNodes.register({ ...d, owner } as GeoNodeDef);
 
   /* Inputs ----------------------------------------------------------------- */
-  R({ id: 'geo.time', label: 'geo.time', category: 'input', inputs: [N('speed', 'speed', 1, undefined, undefined, 0.1)],
+  R({ hidden: true, id: 'geo.time', label: 'geo.time', category: 'input', inputs: [N('speed', 'speed', 1, undefined, undefined, 0.1)],
     outputs: [{ id: 'seconds', label: 'geo.port.seconds', type: 'number' }, { id: 'loop', label: 'geo.port.loop01', type: 'number' }],
     evaluate: (c, i) => ({ seconds: c.time * num(i.speed, 1), loop: fract(c.time * num(i.speed, 1)) }) });
   R({ id: 'geo.index', label: 'geo.index', category: 'input', inputs: [],
     outputs: [{ id: 'index', label: 'geo.port.index', type: 'number' }, { id: 'count', label: 'geo.port.count', type: 'number' }, { id: 'factor', label: 'geo.port.factor', type: 'number' }],
     evaluate: (c) => ({ index: c.instance.index, count: c.instance.count, factor: c.instance.count > 1 ? c.instance.index / (c.instance.count - 1) : 0 }) });
-  R({ id: 'geo.random', label: 'geo.random', category: 'input', inputs: [N('min', 'min', 0), N('max', 'max', 1), N('seed', 'seed', 1, undefined, undefined, 1)],
+  R({ hidden: true, id: 'geo.random', label: 'geo.random', category: 'input', inputs: [N('min', 'min', 0), N('max', 'max', 1), N('seed', 'seed', 1, undefined, undefined, 1)],
     outputs: [VAL],
     evaluate: (c, i) => ({ value: num(i.min) + (num(i.max, 1) - num(i.min)) * hash(c.instance.index * 7.13 + num(i.seed, 1) * 31.7) }) });
   R({ id: 'geo.self', label: 'geo.self', category: 'input', inputs: [],
     outputs: [{ id: 'position', label: 'geo.port.position', type: 'vector' }, { id: 'rotation', label: 'geo.port.rotation', type: 'number' }, { id: 'scale', label: 'geo.port.scale', type: 'number' }, { id: 'width', label: 'geo.port.width', type: 'number' }, { id: 'height', label: 'geo.port.height', type: 'number' }],
     evaluate: (c) => ({ position: { x: num(c.selfProps.x), y: num(c.selfProps.y) }, rotation: num(c.selfProps.rotation), scale: c.selfProps.scaleX === undefined ? 1 : num(c.selfProps.scaleX), width: c.width, height: c.height }) });
-  R({ id: 'geo.layerProp', label: 'geo.layerProp', category: 'input',
+  R({ hidden: true, id: 'geo.layerProp', label: 'geo.layerProp', category: 'input',
     inputs: [{ id: 'layer', label: 'geo.port.layer', type: 'layer', inlineOnly: true, default: '' }, { id: 'prop', label: 'geo.port.prop', type: 'prop', inlineOnly: true, default: 'x' }],
     outputs: [VAL],
     evaluate: (c, i) => { const p = (i.layer ? c.layerProps(i.layer) : c.selfProps) || {}; return { value: num(p[i.prop]) }; } });
-  R({ id: 'geo.variable', label: 'geo.variable', category: 'input', inputs: [{ id: 'variable', label: 'geo.port.variable', type: 'variable', inlineOnly: true, default: '' }],
+  R({ hidden: true, id: 'geo.variable', label: 'geo.variable', category: 'input', inputs: [{ id: 'variable', label: 'geo.port.variable', type: 'variable', inlineOnly: true, default: '' }],
     outputs: [VAL],
     evaluate: (c, i) => { const v = i.variable && c.vars ? c.vars.get(i.variable) : 0; return { value: typeof v === 'boolean' ? (v ? 1 : 0) : num(v) }; } });
-  R({ id: 'geo.value', label: 'geo.value', category: 'value', inputs: [N('value', 'value', 1, undefined, undefined, 0.1)], outputs: [VAL], evaluate: (_c, i) => ({ value: num(i.value) }) });
+  R({ hidden: true, id: 'geo.value', label: 'geo.value', category: 'value', inputs: [N('value', 'value', 1, undefined, undefined, 0.1)], outputs: [VAL], evaluate: (_c, i) => ({ value: num(i.value) }) });
   R({ id: 'geo.vector', label: 'geo.vector', category: 'vector', inputs: [N('x', 'x', 0), N('y', 'y', 0)], outputs: [VEC], evaluate: (_c, i) => ({ vector: { x: num(i.x), y: num(i.y) } }) });
   R({ id: 'geo.separate', label: 'geo.separate', category: 'vector', inputs: [V('vector', 'vector')],
     outputs: [{ id: 'x', label: 'geo.port.x', type: 'number' }, { id: 'y', label: 'geo.port.y', type: 'number' }, { id: 'length', label: 'geo.port.length', type: 'number' }, { id: 'angle', label: 'geo.port.angle', type: 'number' }],
@@ -95,7 +95,7 @@ export function registerGeometry(engine: Engine, owner = 'core'): void {
 
   /* Math ------------------------------------------------------------------- */
   const OPS = ['add', 'subtract', 'multiply', 'divide', 'power', 'min', 'max', 'modulo', 'sin', 'cos', 'abs', 'floor', 'round', 'sqrt', 'snap', 'step'];
-  R({ id: 'geo.math', label: 'geo.math', category: 'math', inputs: [S('op', 'operation', OPS, 'multiply'), N('a', 'a', 1, undefined, undefined, 0.1), N('b', 'b', 1, undefined, undefined, 0.1)], outputs: [VAL],
+  R({ hidden: true, id: 'geo.math', label: 'geo.math', category: 'math', inputs: [S('op', 'operation', OPS, 'multiply'), N('a', 'a', 1, undefined, undefined, 0.1), N('b', 'b', 1, undefined, undefined, 0.1)], outputs: [VAL],
     evaluate: (_c, i) => {
       const a = num(i.a), b = num(i.b);
       const r: Record<string, number> = {
@@ -106,20 +106,20 @@ export function registerGeometry(engine: Engine, owner = 'core'): void {
       const v = r[i.op] ?? a * b;
       return { value: Number.isFinite(v) ? v : 0 };
     } });
-  R({ id: 'geo.mapRange', label: 'geo.mapRange', category: 'math', inputs: [N('value', 'value', 0.5, undefined, undefined, 0.05), N('inMin', 'inMin', 0), N('inMax', 'inMax', 1), N('outMin', 'outMin', 0), N('outMax', 'outMax', 100), B('clamp', 'clamp', true)], outputs: [VAL],
+  R({ hidden: true, id: 'geo.mapRange', label: 'geo.mapRange', category: 'math', inputs: [N('value', 'value', 0.5, undefined, undefined, 0.05), N('inMin', 'inMin', 0), N('inMax', 'inMax', 1), N('outMin', 'outMin', 0), N('outMax', 'outMax', 100), B('clamp', 'clamp', true)], outputs: [VAL],
     evaluate: (_c, i) => {
       const span = num(i.inMax, 1) - num(i.inMin);
       let t = span ? (num(i.value) - num(i.inMin)) / span : 0;
       if (i.clamp) t = Math.max(0, Math.min(1, t));
       return { value: num(i.outMin) + (num(i.outMax, 1) - num(i.outMin)) * t };
     } });
-  R({ id: 'geo.mix', label: 'geo.mix', category: 'math', inputs: [N('a', 'a', 0), N('b', 'b', 1), N('t', 'amount', 0.5, 0, 1, 0.01), S('ease', 'easing', ['linear', 'easeIn', 'easeOut', 'easeInOut', 'smooth'], 'linear')], outputs: [VAL],
+  R({ hidden: true, id: 'geo.mix', label: 'geo.mix', category: 'math', inputs: [N('a', 'a', 0), N('b', 'b', 1), N('t', 'amount', 0.5, 0, 1, 0.01), S('ease', 'easing', ['linear', 'easeIn', 'easeOut', 'easeInOut', 'smooth'], 'linear')], outputs: [VAL],
     evaluate: (_c, i) => {
       let t = Math.max(0, Math.min(1, num(i.t, 0.5)));
       if (i.ease === 'easeIn') t = t * t; else if (i.ease === 'easeOut') t = 1 - (1 - t) * (1 - t); else if (i.ease === 'easeInOut') t = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; else if (i.ease === 'smooth') t = t * t * (3 - 2 * t);
       return { value: num(i.a) + (num(i.b, 1) - num(i.a)) * t };
     } });
-  R({ id: 'geo.wave', label: 'geo.waveValue', category: 'math',
+  R({ hidden: true, id: 'geo.wave', label: 'geo.waveValue', category: 'math',
     inputs: [S('shape', 'shape', ['sine', 'triangle', 'square', 'saw', 'bounce'], 'sine'), N('frequency', 'frequency', 0.5, 0, undefined, 0.05), N('amplitude', 'amplitude', 20, undefined, undefined, 1), N('phase', 'phase', 0, undefined, undefined, 0.05), N('offset', 'offset', 0, undefined, undefined, 1), N('time', 'time', -1, undefined, undefined, 0.1)],
     outputs: [VAL],
     evaluate: (c, i) => {
@@ -129,9 +129,9 @@ export function registerGeometry(engine: Engine, owner = 'core'): void {
       const w = i.shape === 'triangle' ? 1 - 4 * Math.abs(f - 0.5) : i.shape === 'square' ? (f < 0.5 ? 1 : -1) : i.shape === 'saw' ? f * 2 - 1 : i.shape === 'bounce' ? Math.abs(Math.sin(p * Math.PI)) : Math.sin(p * Math.PI * 2);
       return { value: num(i.offset) + w * num(i.amplitude, 20) };
     } });
-  R({ id: 'geo.noise', label: 'geo.noise', category: 'math', inputs: [N('speed', 'speed', 0.5, undefined, undefined, 0.05), N('amplitude', 'amplitude', 10, undefined, undefined, 1), N('seed', 'seed', 1, undefined, undefined, 1), N('spread', 'spread', 1, undefined, undefined, 0.1)], outputs: [VAL],
+  R({ hidden: true, id: 'geo.noise', label: 'geo.noise', category: 'math', inputs: [N('speed', 'speed', 0.5, undefined, undefined, 0.05), N('amplitude', 'amplitude', 10, undefined, undefined, 1), N('seed', 'seed', 1, undefined, undefined, 1), N('spread', 'spread', 1, undefined, undefined, 0.1)], outputs: [VAL],
     evaluate: (c, i) => ({ value: noise1(c.time * num(i.speed, 0.5) + num(i.seed, 1) * 13.7 + c.instance.index * num(i.spread, 1) * 3.1) * num(i.amplitude, 10) }) });
-  R({ id: 'geo.spring', label: 'geo.spring', category: 'math', inputs: [N('time', 'time', 0, undefined, undefined, 0.05), N('frequency', 'frequency', 3, 0.1, undefined, 0.1), N('damping', 'damping', 4, 0, undefined, 0.1), N('from', 'from', 0), N('to', 'to', 1)], outputs: [VAL],
+  R({ hidden: true, id: 'geo.spring', label: 'geo.spring', category: 'math', inputs: [N('time', 'time', 0, undefined, undefined, 0.05), N('frequency', 'frequency', 3, 0.1, undefined, 0.1), N('damping', 'damping', 4, 0, undefined, 0.1), N('from', 'from', 0), N('to', 'to', 1)], outputs: [VAL],
     evaluate: (c, i) => {
       const t = Math.max(0, c.connected('time') ? num(i.time) : c.time);
       const k = 1 - Math.exp(-num(i.damping, 4) * t) * Math.cos(num(i.frequency, 3) * Math.PI * 2 * t);
@@ -275,7 +275,7 @@ export function registerGeometry(engine: Engine, owner = 'core'): void {
   R({ id: 'geo.boneAngle', label: 'geo.boneAngle', category: 'bone', inputs: [{ id: 'bone', label: 'geo.port.bone', type: 'bone', inlineOnly: true, default: '' }],
     outputs: [{ id: 'rotation', label: 'geo.port.rotation', type: 'number' }, { id: 'position', label: 'geo.port.position', type: 'vector' }],
     evaluate: (c, i) => { const p = (i.bone && c.layerProps(i.bone)) || {}; return { rotation: num(p.rotation), position: { x: num(p.x), y: num(p.y) } }; } });
-  R({ id: 'geo.drive', label: 'geo.drive', category: 'drive', sink: true,
+  R({ hidden: true, id: 'geo.drive', label: 'geo.drive', category: 'drive', sink: true,
     inputs: [N('value', 'value', 0, undefined, undefined, 0.1), { id: 'layer', label: 'geo.port.targetLayer', type: 'layer', inlineOnly: true, default: '' }, { id: 'prop', label: 'geo.port.prop', type: 'prop', inlineOnly: true, default: 'rotation' }, S('mode', 'mode', ['set', 'add', 'mul'], 'set')],
     outputs: [],
     evaluate: (c, i) => { if (i.prop) c.result.drives.push({ layerId: i.layer || c.selfId, prop: i.prop, value: num(i.value), mode: i.mode || 'set' }); return {}; } });

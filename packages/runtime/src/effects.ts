@@ -1,4 +1,6 @@
 import type { Engine, EffectGraph, EffectNodeDef, VarScope } from '@vne/core';
+import { flattenGraph } from '@vne/core';
+import type { AssetLoader } from './assets';
 
 export type Canvas = HTMLCanvasElement | OffscreenCanvas;
 
@@ -69,6 +71,7 @@ export class ShaderRunner {
   private programs = new Map<string, { prog: WebGLProgram; locs: Map<string, WebGLUniformLocation | null> } | { error: string }>();
   private tex: WebGLTexture | null = null;
   private tex2: WebGLTexture | null = null;
+  private tex3: WebGLTexture | null = null;
   supported = true;
   lastError: string | null = null;
 
@@ -84,7 +87,8 @@ export class ShaderRunner {
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
       this.tex = gl.createTexture();
       this.tex2 = gl.createTexture();
-      for (const t of [this.tex, this.tex2]) {
+      this.tex3 = gl.createTexture();
+      for (const t of [this.tex, this.tex2, this.tex3]) {
         gl.bindTexture(gl.TEXTURE_2D, t);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -113,7 +117,7 @@ export class ShaderRunner {
     try {
       const prog = gl.createProgram()!;
       gl.attachShader(prog, compile(gl.VERTEX_SHADER, VERT));
-      gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, `precision mediump float;\nvarying vec2 uv;\nuniform sampler2D u_image;\nuniform sampler2D u_image2;\nuniform vec2 u_size;\nuniform float u_time;\n${frag}`));
+      gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, `precision mediump float;\nvarying vec2 uv;\nuniform sampler2D u_image;\nuniform sampler2D u_image2;\nuniform sampler2D u_image3;\nuniform vec2 u_size;\nuniform float u_time;\n${frag}`));
       gl.linkProgram(prog);
       if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog) || 'link error');
       const entry = { prog, locs: new Map<string, WebGLUniformLocation | null>() };
@@ -127,7 +131,7 @@ export class ShaderRunner {
   }
 
   /** Run a fragment shader; returns a 2D canvas from the pool, or the input unchanged if WebGL is unavailable. */
-  run(pool: CanvasPool, frag: string, input: Canvas, uniforms: ShaderUniforms = {}, time = 0, second?: Canvas | null): Canvas {
+  run(pool: CanvasPool, frag: string, input: Canvas, uniforms: ShaderUniforms = {}, time = 0, second?: Canvas | null, third?: Canvas | null): Canvas {
     const gl = this.init();
     if (!gl || !this.canvas) return input;
     const p = this.program(gl, frag);
@@ -150,6 +154,13 @@ export class ShaderRunner {
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, second as any);
       gl.uniform1i(loc('u_image2'), 1);
     }
+    if (third) {
+      gl.activeTexture(gl.TEXTURE2);
+      gl.bindTexture(gl.TEXTURE_2D, this.tex3);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, third as any);
+      gl.uniform1i(loc('u_image3'), 2);
+    }
+    gl.activeTexture(gl.TEXTURE0);
     gl.uniform2f(loc('u_size'), w, h);
     gl.uniform1f(loc('u_time'), time);
     for (const [k, v] of Object.entries(uniforms)) {
@@ -199,11 +210,17 @@ export interface EffectContext {
   width: number;
   height: number;
   errors: string[];
+  /** Images and color tables used by nodes (Image, LUT). */
+  assets?: AssetLoader;
+  /** Transition graphs: the last page, the next page and the progress (0..1). */
+  transition?: { from: Canvas; to: Canvas; progress: number; duration: number } | null;
+  /** Editor previews: called with each node's outputs (2.1). */
+  probe?: (nodeId: string, outputs: Record<string, any>) => void;
 }
 
 export interface EffectResult {
   image: Canvas | null;
-  drives: { layerId: string; prop: string; value: any }[];
+  drives: { layerId: string; prop: string; value: any; mode?: 'set' | 'add' | 'mul' }[];
 }
 
 /**
@@ -211,7 +228,8 @@ export interface EffectResult {
  * inputs; unconnected inputs use the node's inline values. The image chain ends
  * at "fx.output"; "fx.drive" nodes write values to layer properties.
  */
-export function evaluateEffectGraph(graph: EffectGraph, input: Canvas | null, ctx: EffectContext): EffectResult {
+export function evaluateEffectGraph(source: EffectGraph, input: Canvas | null, ctx: EffectContext): EffectResult {
+  const graph = flattenGraph(source);
   const cache = new Map<string, Record<string, any>>();
   const visiting = new Set<string>();
   const nodes = new Map(graph.nodes.map((n) => [n.id, n]));
@@ -242,7 +260,7 @@ export function evaluateEffectGraph(graph: EffectGraph, input: Canvas | null, ct
         if (inputs[p.id] === undefined && p.type === 'image') inputs[p.id] = null;
       }
       try {
-        result = def.evaluate({ ...ctx, input, node, drive: (layerId: string, prop: string, value: any) => drives.push({ layerId: layerId || ctx.selfId, prop, value }) }, inputs, node) || {};
+        result = def.evaluate({ ...ctx, input, node, connected: (port: string) => incoming.has(`${id}:${port}`), drive: (layerId: string, prop: string, value: any, mode?: 'set' | 'add' | 'mul') => drives.push({ layerId: layerId || ctx.selfId, prop, value, mode }) }, inputs, node) || {};
       } catch (err: any) {
         ctx.errors.push(`${def.label}: ${err?.message || err}`);
         result = { image: inputs.image ?? input };
@@ -250,16 +268,19 @@ export function evaluateEffectGraph(graph: EffectGraph, input: Canvas | null, ct
     }
     visiting.delete(id);
     cache.set(id, result);
+    if (ctx.probe) try { ctx.probe(id, result); } catch { /* previews never break the frame */ }
     return result;
   };
 
   let image: Canvas | null = input;
-  const outputNode = graph.nodes.find((n) => n.type === 'fx.output');
+  const outputNode = graph.nodes.find((n) => n.type === 'fx.output') || graph.nodes.find((n) => n.type === 'tr.output');
   if (outputNode) {
     const src = incoming.get(`${outputNode.id}:image`);
     image = src ? evalNode(src.node)[src.port] ?? input : input;
   }
   for (const n of graph.nodes) if (n.type === 'fx.drive' || ctx.engine.effectNodes.get(n.type)?.category === 'drive') evalNode(n.id);
+  // Previews show every node, also those that do not reach the output.
+  if (ctx.probe) for (const n of graph.nodes) evalNode(n.id);
   return { image, drives };
 }
 
@@ -267,4 +288,14 @@ export function graphParamDefaults(graph: EffectGraph): Record<string, any> {
   const out: Record<string, any> = {};
   for (const p of graph.params) out[p.id] = p.default;
   return out;
+}
+
+/**
+ * Editor node previews (2.1): the editor sets `globalThis.__vneFxProbe = { key, node(id, outputs) }`
+ * for the graph it shows ("<layerId>", "post:<pageId>" or "transition:<graphId>"); the renderer
+ * passes the callback to that graph only.
+ */
+export function fxProbe(key: string): ((nodeId: string, outputs: Record<string, any>) => void) | undefined {
+  const p = (globalThis as any).__vneFxProbe;
+  return p && p.key === key && typeof p.node === 'function' ? p.node : undefined;
 }

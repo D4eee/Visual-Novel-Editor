@@ -7,7 +7,7 @@
 | 给谁看 / Audience | 入口 / Guide | 内容 / Contents |
 | --- | --- | --- |
 | **使用软件的人** | [用户指南 · 中文](HUMAN.md) | 配置模型、开始创作、示例指令、撤销、常见问题 |
-| **操作编辑器的 AI** | [AI agent reference · English](AI.md) | 工作流程、全部 48 个工具、参数、结果、限制与调用示例 |
+| **操作编辑器的 AI** | [AI agent reference · English](AI.md) | 工作流程、全部 53 个工具、参数、结果、限制与调用示例 |
 
 > **当前支持范围 / Current support**
 >
@@ -23,11 +23,11 @@
 
 ## 源码依据 / Source baseline
 
-按 **1.6.0** 源码核对（[v1.6.0](https://github.com/D4eee/Visual-Novel-Editor/tree/v1.6.0)）；2.0.0 是外观更新，工具没有变化。安装包中的功能可能随版本不同。
+按 **2.1.0** 源码核对（[v2.1.0](https://github.com/D4eee/Visual-Novel-Editor/tree/v2.1.0)）。2.1.0 新增 5 个工具：`list_effect_nodes`（只读）、`set_effect_graph`、`set_transition`、`set_tags`、`import_lottie`。安装包中的功能可能随版本不同。
 
 | Source | Responsibility |
 | --- | --- |
-| [Editor tools](../../packages/editor/src/ai/tools.ts) | 48 个工具的定义、参数与执行 |
+| [Editor tools](../../packages/editor/src/ai/tools.ts) | 53 个工具的定义、参数与执行 |
 | [Agent loop](../../packages/editor/src/ai/agent.ts) | 上下文、模型循环、只读模式、撤销 |
 | [Model service](../../packages/host/src/ai.ts) | Anthropic / OpenAI-compatible 请求转换 |
 | [Browser host](../../packages/host/src/server.ts) | 编辑器 HTTP 服务；不是 MCP transport |
