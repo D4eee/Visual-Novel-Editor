@@ -8,6 +8,8 @@ declare global {
       onCommand(fn: (cmd: string) => void): () => void;
       setLocale?(locale: string): Promise<boolean>;
       setZoom?(factor: number): Promise<number>;
+      setVibrancy?(mode: 'dark' | 'light' | null): Promise<boolean>;
+      setAppIcon?(data: string | null): Promise<boolean>;
       pathForFile(file: File): string;
     };
   }

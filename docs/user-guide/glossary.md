@@ -72,3 +72,6 @@
 | VST3 processing | VST3 处理 | Running VST3 plugins over a sound file in the editor (through Plugalyzer) and keeping the result |
 | Compression | 压缩 | Exported games can ship pictures as WebP and audio as Opus; the project keeps its files |
 | butler / SteamPipe | butler / SteamPipe | itch.io's uploader / Steam's upload system |
+| Appearance | 外观 | The editor's look: solid or glass panels, a theme and an icon (Settings › Appearance); per computer, not per project |
+| Glass | 玻璃 | See-through, blurred panels over the desktop (macOS app) or a wallpaper |
+| Theme family | 色系 | Themes grouped as black, white and gray |

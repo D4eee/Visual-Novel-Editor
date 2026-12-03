@@ -2,7 +2,7 @@
 
 > **中文说明：**本文写给要修改或扩展本程序的 AI（以及开发者）。读完后应能知道代码在哪里、数据怎么流动、加一个新功能要改哪些文件，以及提交前必须跑哪些检查。使用软件制作作品，请看 [USING.md](USING.md)。
 
-This document describes Visual Novel Editor **1.6.0** (project format 11, module API 1.11, collaboration protocol 2). It is written so that an AI coding agent can start changing the program safely within one read: where things live, how data flows, the recipes for common changes, and the checks to run before committing.
+This document describes Visual Novel Editor **2.0.0** (engine 1.6.0, project format 11, module API 1.11, collaboration protocol 2). From 2.0 the application version and the engine version are separate: `package.json` holds the application version; `ENGINE_VERSION` in `core/src/defaults.ts` changes only when games, projects or modules see a difference. It is written so that an AI coding agent can start changing the program safely within one read: where things live, how data flows, the recipes for common changes, and the checks to run before committing.
 
 For how to *use* the editor to make a game, read [USING.md](USING.md). Longer background: [architecture](../architecture/README.md), [build and release](../architecture/build-and-release.md), [modding guide](../modding/README.md), [API reference](../api/README.md).
 
@@ -99,6 +99,7 @@ Path aliases: `@vne/core`, `@vne/runtime` (see `tsconfig.json`). Build output go
 | Character studio | `editor/src/character/CharacterStudio.tsx` | Skeleton, motions, expressions, import (Spine, image sequences, layered images); opened with `store.openStudio({ characterId, tab })` |
 | Collaboration | `host/src/collab/room.ts`, `host/src/collab/server.ts`, `editor/src/collab/*` | `Room` (shared state, change log, members, presence, long polling), `CollabServer` (HTTP, serves the editor to browsers), `CollabClient` (confirmed state + pending changes, rebase, reconnect), transports, `CollabUI.tsx` (share / join dialogs, members bar, presence on graph and canvas). Protocol: `docs/collab/PROTOCOL.md` |
 | Preset library | `host/src/library.ts`, `editor/src/library/*` | User-folder library of scene, character and system-screen (`ui`, 1.6) presets (`library.ts` save/load/merge, `LibraryPanels.tsx` UI); `library.export` / `library.importFiles` share one entry as a file |
+| Appearance (2.0) | `editor/src/state/prefs.ts`, `editor/src/settings/SettingsWindow.tsx` (`AppearancePrefs`, `GlassPrefs`, `IconPrefs`), `editor/src/ui/AppIcon.tsx`, `resources/icons/choices/` | Themes (`THEMES`, families, `themeVars` writes every color variable; light themes set `html.light`), glass (`html.glass`, panel variables become translucent, wallpapers `GLASS_BACKDROPS`, macOS `vneHost.setVibrancy`), icon (`BUILTIN_ICONS`, custom icons as data URLs, `vneHost.setAppIcon` → `vne:appIcon` saves `userData/app-icon.png` and sets the Dock / window icon). New CSS must use the variables (`--bg`, `--panel*`, `--line*`, `--text*`, `--fg-rgb`, `--accent-rgb`, `--on-accent`, `--popover`, `--float-bg`, `--graph-*`, `--node-bg`), never fixed dark colors. |
 | Game systems (1.6) | `editor/src/systems/*`, `editor/src/export/compress.ts`, `host/src/tools.ts`, `host/src/publish.ts` | System screens designer, codex and achievements editors, mixer and VST3 dialog, Publish dialog, the 🎮 menu (`menu.ts`); export compression; Plugalyzer and butler; Steam folder and export cache |
 | AI assistant | `editor/src/ai/*` | `tools.ts` (MCP-style tools), `agent.ts` (loop), `ChatPanel.tsx`, `snapshot.ts` (scene picture) |
 | i18n | `editor/src/i18n/en.ts`, `zh-CN.ts` | Every UI string, both languages |
@@ -287,7 +288,7 @@ Add the kind to the `dialog` union in `editor/src/state/store.ts`, render it in 
 ```bash
 npm install                 # once
 node scripts/build.mjs      # or npm run build → dist/
-node --test tests/*.test.mjs          # all tests (95 in 1.6.0)
+node --test tests/*.test.mjs          # all tests (95 in 2.0.0)
 npx tsc -p tsconfig.offline.json      # type check (no network type packages needed)
 node scripts/check-i18n.mjs           # en/zh string parity
 node scripts/gen-api-docs.mjs         # regenerate docs/api/README.md after SDK changes

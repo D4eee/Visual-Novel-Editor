@@ -10,7 +10,10 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const src = readFileSync(path.join(root, 'sdk/types/index.d.ts'), 'utf8');
 const pkg = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
-const apiVersion = (readFileSync(path.join(root, 'packages/core/src/defaults.ts'), 'utf8').match(/API_VERSION = '([^']+)'/) || [])[1] || '?';
+const defaults = readFileSync(path.join(root, 'packages/core/src/defaults.ts'), 'utf8');
+const apiVersion = (defaults.match(/API_VERSION = '([^']+)'/) || [])[1] || '?';
+// The engine version (games, projects, modules) is separate from the application version since 2.0.
+const engineVersion = (defaults.match(/ENGINE_VERSION = '([^']+)'/) || [])[1] || pkg.version;
 
 // Split on banner comments:  /* ---- */ /* Title */ /* ---- */
 const parts = src.split(/\/\* -{10,} \*\/\n\/\* (.+?)\s*\*\/\n\/\* -{10,} \*\/\n/);
@@ -23,7 +26,7 @@ const names = (body) => [...body.matchAll(/^export (?:interface|type|declare con
 
 let out = `# API reference
 
-Module API version **${apiVersion}** · engine ${pkg.version}. Generated from [\`sdk/types/index.d.ts\`](../../sdk/types/index.d.ts) by \`npm run docs:api\` — the typings are the source of truth; use them for autocompletion with \`// @ts-check\`.
+Module API version **${apiVersion}** · engine ${engineVersion}. Generated from [\`sdk/types/index.d.ts\`](../../sdk/types/index.d.ts) by \`npm run docs:api\` — the typings are the source of truth; use them for autocompletion with \`// @ts-check\`.
 
 Guides: [runtime extensions](../modding/runtime.md) · [editor extensions](../modding/editor.md) · [manifest](../modding/manifest.md).
 
