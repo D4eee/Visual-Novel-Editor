@@ -193,7 +193,9 @@ export async function runBlocks(ctx: ScriptContext, blocks: Block[]): Promise<vo
           const where = ctx.project ? pageOfLayer(ctx.project, absent[0]) : null;
           ctx.host.reportError('script', new Error(where
             ? `Skipped: "${where.layer}" is on page "${where.page}", not on this page`
-            : `Skipped: the element ${absent[0]} is not on this page`), { blockId: b.id, block: b.type, severity: 'warning' });
+            : `Skipped: the element ${absent[0]} is not on this page`), { blockId: b.id, block: b.type, severity: 'warning',
+            // The editor shows this in its own language.
+            code: where ? 'rt.skippedOtherPage' : 'rt.skippedMissing', params: where ? { layer: where.layer, page: where.page } : { layer: absent[0] } });
         }
         continue;
       }

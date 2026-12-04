@@ -124,7 +124,7 @@ More: [System screens, codex and achievements](system-screens.md), [Mixer](mixer
 1. In the story graph, click the connection between two pages. In the inspector, open **Transition** and pick **Iris** under *Ready-made graphs*. ▶ — the next page opens in a growing circle. **Edit transition graph** shows how it is made: a *Coordinates* picture (from the center) feeds *Wipe by map*. Change the coordinates to *Around the center* for a clock wipe.
 2. Select a page with nothing selected on the canvas. In the inspector, **Screen effect › Add screen effect** and pick **Film**: grain and a vignette over the whole page. On the global page it would be on every page.
 3. Give two characters on different pages the tag **person** (inspector › *Tags*). Open **Interactions** and switch to **Global**. Drag **When … is clicked**, pick *Every element tagged #person*, and add **Shake screen**. ▶ — clicking either character shakes the screen, on whichever page it is.
-4. Optional: **Add element › Animation › Lottie animation** imports an After Effects animation exported with Bodymovin.
+4. Optional: **Add layer › Media › Lottie animation** imports an After Effects animation exported with Bodymovin.
 
 More: [Transitions](transitions.md), [Effects](effects.md), [Interactions](scripting.md#this-page-global-or-both-21).
 

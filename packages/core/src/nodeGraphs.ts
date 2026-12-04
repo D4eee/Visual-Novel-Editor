@@ -196,7 +196,7 @@ export function ungroupNode(g: PlainGraph, groupId: string, freshId: (prefix: st
  * Old value nodes → shared "val.*" nodes. `defaults` are the old node's defaults, written into
  * the node so a graph behaves as before even where the shared node's defaults differ.
  */
-export const VALUE_NODE_MIGRATION: Record<string, { to: string; defaults: Record<string, any>; rename?: Record<string, string>; outRename?: Record<string, string> }> = {
+export const VALUE_NODE_MIGRATION: Record<string, { to: string; defaults: Record<string, any>; rename?: Record<string, string>; outRename?: Record<string, string>; copy?: Record<string, string> }> = {
   'fx.time': { to: 'val.time', defaults: { speed: 1 }, outRename: { value: 'seconds' } },
   'fx.number': { to: 'val.number', defaults: { value: 1 } },
   'fx.math': { to: 'val.math', defaults: { a: 0, b: 1, op: 'multiply', unit: 'rad' } },
@@ -221,6 +221,9 @@ export const VALUE_NODE_MIGRATION: Record<string, { to: string; defaults: Record
   'geo.variable': { to: 'val.variable', defaults: { variable: '' } },
   'geo.layerProp': { to: 'val.layerProp', defaults: { layer: '', prop: 'x' } },
   'geo.drive': { to: 'val.drive', defaults: { value: 0, layer: '', prop: 'rotation', mode: 'set' } },
+  // 2.1.1: Gradient map is a Color ramp with three stops (same result; the third stop is repeated at the end).
+  'fx.gradientMap': { to: 'fx.colorRamp', defaults: { dark: '#1b1440', mid: '#c04a7a', light: '#ffe2a0', amount: 1, p0: 0, p1: 0.5, p2: 1, p3: 1, interp: 'linear', useAlpha: true },
+    copy: { light: 'c3' }, rename: { dark: 'c0', mid: 'c1', light: 'c2' } },
 };
 
 /** Replace old value nodes with the shared ones (mutates; groups included). Returns how many changed. */
@@ -232,9 +235,13 @@ export function migrateValueNodes(g: PlainGraph | null | undefined): number {
     const m = VALUE_NODE_MIGRATION[n.type];
     if (!m) continue;
     const values: Record<string, any> = { ...m.defaults, ...(n.values || {}) };
+    for (const [a, b] of Object.entries(m.copy || {})) if (a in values) values[b] = values[a];
     for (const [a, b] of Object.entries(m.rename || {})) if (a in values) { values[b] = values[a]; delete values[a]; }
     n.values = values;
     if (m.outRename) for (const e of g.edges) if (e.from.node === n.id && m.outRename[e.from.port]) e.from = { ...e.from, port: m.outRename[e.from.port] };
+    // Connections into renamed or copied inputs follow them.
+    for (const [a, b] of Object.entries(m.copy || {})) for (const e of [...g.edges]) if (e.to.node === n.id && e.to.port === a) g.edges.push({ ...e, id: `${e.id}_${b}`, to: { node: n.id, port: b } });
+    for (const e of g.edges) if (e.to.node === n.id && m.rename?.[e.to.port]) e.to = { ...e.to, port: m.rename[e.to.port] };
     n.type = m.to;
     changed++;
   }
@@ -256,4 +263,45 @@ export function forEachNodeGraph(p: any, fn: (g: PlainGraph) => void): void {
   }
   for (const g of p.effectGraphs || []) fn(g);
   for (const g of p.transitionGraphs || []) fn(g);
+}
+
+/**
+ * Lay a graph out in columns, left to right along its connections (2.1.1): a node's column is the
+ * longest path that reaches it; nodes in a column keep their order and are stacked by their real
+ * size, so tall nodes (with previews) never overlap. Frames stay where they are.
+ */
+export function layoutGraph(g: PlainGraph, sizeOf: (n: EffectNode) => { w: number; h: number }, opts: { gapX?: number; gapY?: number } = {}): void {
+  const gapX = opts.gapX ?? 70, gapY = opts.gapY ?? 28;
+  const nodes = g.nodes.filter((n) => n.type !== FRAME_NODE);
+  if (!nodes.length) return;
+  const ids = new Set(nodes.map((n) => n.id));
+  const into = new Map<string, string[]>();
+  for (const e of g.edges) if (ids.has(e.from.node) && ids.has(e.to.node) && e.from.node !== e.to.node) {
+    const l = into.get(e.to.node) || []; l.push(e.from.node); into.set(e.to.node, l);
+  }
+  const depth = new Map<string, number>();
+  const visit = (id: string, seen: Set<string>): number => {
+    if (depth.has(id)) return depth.get(id)!;
+    if (seen.has(id)) return 0; // a loop: stop here
+    seen.add(id);
+    const d = Math.max(-1, ...(into.get(id) || []).map((s) => visit(s, seen))) + 1;
+    seen.delete(id);
+    depth.set(id, d);
+    return d;
+  };
+  for (const n of nodes) visit(n.id, new Set());
+  const minX = Math.min(...nodes.map((n) => n.x)), minY = Math.min(...nodes.map((n) => n.y));
+  const cols: EffectNode[][] = [];
+  for (const n of nodes) (cols[depth.get(n.id)!] ||= []).push(n);
+  const sizes = new Map(nodes.map((n) => [n.id, sizeOf(n)]));
+  const heights = cols.map((c) => (c || []).reduce((s, n) => s + sizes.get(n.id)!.h, 0) + gapY * Math.max(0, (c || []).length - 1));
+  const tallest = Math.max(...heights);
+  let x = minX;
+  cols.forEach((c, i) => {
+    if (!c?.length) return;
+    c.sort((a, b) => a.y - b.y || a.x - b.x);
+    let y = minY + (tallest - heights[i]) / 2;
+    for (const n of c) { n.x = Math.round(x); n.y = Math.round(y); y += sizes.get(n.id)!.h + gapY; }
+    x += Math.max(...c.map((n) => sizes.get(n.id)!.w)) + gapX;
+  });
 }

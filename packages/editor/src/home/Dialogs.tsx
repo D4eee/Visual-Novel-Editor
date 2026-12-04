@@ -244,7 +244,7 @@ function HistoryDialog() {
   const [, force] = useState(0);
   useEffect(() => s.history.subscribe(() => force((x) => x + 1)), [s]);
   const { past, future } = s.history.steps();
-  const time = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const time = (ms: number) => new Date(ms).toLocaleTimeString(st.i18n.locale, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   const rows: { label: string; time: number; at: number; state: 'past' | 'now' | 'future' }[] = [
     ...future.slice().reverse().map((e, k) => ({ ...e, at: future.length - k, state: 'future' as const })),
     { label: t('history.now'), time: Date.now(), at: 0, state: 'now' as const },

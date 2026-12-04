@@ -4,7 +4,7 @@
 
 ## Scope and connection contract
 
-Verified against application version **2.1.0** (engine 1.7.0, [v2.1.0](https://github.com/D4eee/Visual-Novel-Editor/tree/v2.1.0)). This is an operating reference for the **built-in assistant's 53 editor tools**.
+Verified against application version **2.1.1** (engine 1.7.1, [v2.1.1](https://github.com/D4eee/Visual-Novel-Editor/tree/v2.1.1)). This is an operating reference for the **built-in assistant's 53 editor tools**.
 
 **This repository does not currently expose a standalone MCP server.** Tool descriptions use MCP-shaped `name`, `description`, and JSON Schema `inputSchema`, but the built-in agent receives provider tool calls and executes them inside the editor. There is no documented MCP stdio launcher, initialization handshake, `tools/list` or `tools/call` transport, SSE/Streamable HTTP endpoint, or working external `mcpServers` configuration.
 

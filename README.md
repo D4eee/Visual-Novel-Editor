@@ -16,7 +16,7 @@
   <a href="https://github.com/D4eee/Visual-Novel-Editor/releases/latest">Download</a> ·
   <a href="docs/user-guide/README.md">User guide</a> ·
   <a href="docs/mcp/README.md">MCP / AI tools</a> ·
-  <a href="docs/release-notes/v2.1.0.md">Release notes</a> ·
+  <a href="docs/release-notes/v2.1.1.md">Release notes</a> ·
   <a href="community/README.md">Mods & presets</a> ·
   <a href="docs/modding/README.md">Module development</a>
 </p>
@@ -92,16 +92,17 @@ Release assets include `SHA256SUMS.txt` for verifying downloads. From **v1.0.0**
 
 Follow the [getting-started tutorial](docs/user-guide/getting-started.md) for a small story with two routes. For the Chinese tutorial, switch to the [Chinese README](README.zh-CN.md).
 
-## What's new in 2.1.0
+## What's new in 2.1
 
 - **Transitions as node graphs:** build transitions from the last page, the next page and the progress, with 20 ready-made graphs (burn, iris, clock wipe, ink, cells, pixelate, swirl, glitch, push…) and GL Transitions shader code. A connection in the story graph can have its own transition.
 - **Screen effects:** an effect graph over the whole page — film grain, bloom, color grade, a LUT — or, on the global page, over every page.
 - **More nodes, better graphs:** coordinates, fractal noise, cells, patterns, pictures, image math, displacement and UV maps, color ramps, LUTs (.cube from Premiere, After Effects or DaVinci), bloom, grain and dither. Live previews on every node; node groups (⌘G) and My nodes; reroute points and frames. Effect graphs and geometry nodes now share one set of value nodes.
 - **Global scripts from any page:** switch the Interactions panel between this page, global and both; tags, "the element of the event" and page blocks let one global script react on every page; global scripts can keep running across pages.
 - **Lottie import:** After Effects animations exported with Bodymovin become a composition of elements with keyframes; shapes are free paths that morph.
-- Projects open as format 12 (older projects are converted); engine 1.7, module API 1.12.
+- **2.1.1:** a screen effect for every page from the global page's inspector; ready-made and AI-written graphs are laid out without overlapping nodes; fewer look-alike nodes (Gradient map → Color ramp; Noise and Gradient folded into Fractal noise and Coordinates & gradients; clearer names); the Problems panel lists global scripts that act on another page; Lottie moved to Add layer › Media; fixes for the narrow window and Chinese time formats.
+- Projects open as format 13 (older projects are converted); engine 1.7.1, module API 1.12.
 
-Read the [complete release notes](docs/release-notes/v2.1.0.md). The README describes the current source; release notes describe changes in that published version. Earlier: [2.0.0](docs/release-notes/v2.0.0.md), [1.6.0](docs/release-notes/v1.6.0.md), [1.5.0](docs/release-notes/v1.5.0.md), [1.4.0](docs/release-notes/v1.4.0.md), [1.3.1](docs/release-notes/v1.3.1.md), [1.3.0](docs/release-notes/v1.3.0.md), [1.2.0](docs/release-notes/v1.2.0.md), [1.1.1](docs/release-notes/v1.1.1.md), [1.1.0](docs/release-notes/v1.1.0.md), [1.0.0](docs/release-notes/v1.0.0.md), [0.3.1](docs/release-notes/v0.3.1.md).
+Read the [complete release notes](docs/release-notes/v2.1.1.md). The README describes the current source; release notes describe changes in that published version. Earlier: [2.1.0](docs/release-notes/v2.1.0.md), [2.0.0](docs/release-notes/v2.0.0.md), [1.6.0](docs/release-notes/v1.6.0.md), [1.5.0](docs/release-notes/v1.5.0.md), [1.4.0](docs/release-notes/v1.4.0.md), [1.3.1](docs/release-notes/v1.3.1.md), [1.3.0](docs/release-notes/v1.3.0.md), [1.2.0](docs/release-notes/v1.2.0.md), [1.1.1](docs/release-notes/v1.1.1.md), [1.1.0](docs/release-notes/v1.1.0.md), [1.0.0](docs/release-notes/v1.0.0.md), [0.3.1](docs/release-notes/v0.3.1.md).
 
 ## Documentation
 

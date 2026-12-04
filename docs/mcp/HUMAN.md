@@ -6,7 +6,7 @@
 
 ## 1. 先弄清楚：现在怎样连接 AI？
 
-当前版本 **2.1.0** 的 53 个工具使用 MCP 的 `name / description / inputSchema` 结构，但通过**编辑器内置助手**执行。模型返回工具调用后，编辑器把它应用到当前打开的项目。
+当前版本 **2.1.1** 的 53 个工具使用 MCP 的 `name / description / inputSchema` 结构，但通过**编辑器内置助手**执行。模型返回工具调用后，编辑器把它应用到当前打开的项目。
 
 | 你的目标 | 当前方式 |
 | --- | --- |
@@ -106,4 +106,4 @@ API key 保存在本机。桌面版会在系统密钥存储可用时加密；无
 
 ## 源码与版本
 
-本指南核对于 [2.1.0](https://github.com/D4eee/Visual-Novel-Editor/tree/v2.1.0)。实现入口见[指南首页的源码表](README.md#源码依据--source-baseline)。
+本指南核对于 [2.1.1](https://github.com/D4eee/Visual-Novel-Editor/tree/v2.1.1)。实现入口见[指南首页的源码表](README.md#源码依据--source-baseline)。

@@ -100,7 +100,7 @@ export function PreviewPanel({ session }: { session: ProjectSession }) {
       rt.debug.on('var', (e) => { refreshVars(); push({ time: Date.now(), text: `${e.name} = ${JSON.stringify(e.value)}`, kind: 'var' }); });
       rt.debug.on('block', (b) => session.markBlockRunning(b.blockId));
       rt.debug.on('event', (e) => { if (e.type !== 'var.changed') push({ time: Date.now(), text: `${e.type}${e.layerId ? ` · ${layerName(e.layerId)}` : ''}${e.choiceId ? ` · ${choiceText(e.choiceId)}` : ''}${e.animId ? ` · ${animName(e.animId)}` : ''}`, kind: 'event' }); });
-      rt.debug.on('error', (e) => { setErrors((x) => [...x, e]); push({ time: Date.now(), text: `${e.source}: ${e.message}`, kind: e.detail?.severity === 'warning' ? 'warning' : 'error' }); });
+      rt.debug.on('error', (raw) => { const e = raw.detail?.code ? { ...raw, message: t(raw.detail.code, raw.detail.params) } : raw; setErrors((x) => [...x, e]); push({ time: Date.now(), text: `${e.source}: ${e.message}`, kind: e.detail?.severity === 'warning' ? 'warning' : 'error' }); });
       rt.debug.on('log', (e) => push({ time: Date.now(), text: e.message, kind: 'log' }));
       rt.debug.on('state', (e) => setRunning(e.running));
       refreshVars();

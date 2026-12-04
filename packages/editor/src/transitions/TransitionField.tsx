@@ -5,6 +5,7 @@
  */
 import type { Project, TransitionRef } from '@vne/core';
 import { TRANSITION_PRESETS, ensureTransitionPreset, newId } from '@vne/core';
+import { tidyNodeGraph } from '../graph/layout';
 import type { ProjectSession } from '../state/session';
 import { Field, Select, NumberInput, ColorInput, Button } from '../ui/controls';
 
@@ -46,6 +47,9 @@ export function transitionLabel(session: ProjectSession, tr: TransitionRef | nul
  * `value` null = use what comes next (`inheritLabel`); without `inheritLabel` a transition is required.
  * `apply` receives a mutator for the project draft, so picking a ready-made graph can add it.
  */
+/** Built-in transitions with the same look as a ready-made graph: Dissolve = Cross-fade, Blinds = Blinds. */
+const SUPERSEDED = new Set(['dissolve', 'blinds']);
+
 export function TransitionField({ session, value, label, inheritLabel, apply }: {
   session: ProjectSession; value: TransitionRef | null | undefined; label: string; inheritLabel?: string;
   apply: (actionLabel: string, fn: (draft: Project, current: TransitionRef | null) => TransitionRef | null, mergeKey?: string) => void;
@@ -56,7 +60,8 @@ export function TransitionField({ session, value, label, inheritLabel, apply }: 
   const val = !value ? '' : value.type === 'graph' ? `graph:${value.graphId}` : `t:${value.type}`;
   const options = [
     ...(inheritLabel ? [{ value: '', label: inheritLabel }] : []),
-    ...session.engine.transitions.list().map((x) => ({ value: `t:${x.id}`, label: t(x.label), group: t('tr.builtIn') })),
+    // Built-ins that a ready-made graph repeats are listed only where they are already in use (2.1.1).
+    ...session.engine.transitions.list().filter((x) => !SUPERSEDED.has(x.id) || val === `t:${x.id}`).map((x) => ({ value: `t:${x.id}`, label: t(x.label), group: t('tr.builtIn') })),
     ...graphs.map((g) => ({ value: `graph:${g.id}`, label: g.name, group: t('tr.project') })),
     ...TRANSITION_PRESETS.filter((p) => !inProject.has(p.id)).map((p) => ({ value: `preset:${p.id}`, label: t(p.label), group: t('tr.readyMade') })),
     { value: 'new', label: t('tr.new'), group: t('tr.project') },
@@ -66,7 +71,7 @@ export function TransitionField({ session, value, label, inheritLabel, apply }: 
     if (!v) return null;
     if (v.startsWith('t:')) return { type: v.slice(2), duration: dur, params: {} };
     if (v.startsWith('graph:')) return { type: 'graph', graphId: v.slice(6), duration: dur };
-    if (v.startsWith('preset:')) { const g = ensureTransitionPreset(draft, v.slice(7)); return g ? { type: 'graph', graphId: g.id, duration: dur } : null; }
+    if (v.startsWith('preset:')) { const had = (draft.transitionGraphs || []).length; const g = ensureTransitionPreset(draft, v.slice(7)); if (g && (draft.transitionGraphs || []).length > had) { tidyNodeGraph(session.engine, g); const pr = TRANSITION_PRESETS.find((x) => x.id === v.slice(7)); if (pr) g.name = t(pr.label); } return g ? { type: 'graph', graphId: g.id, duration: dur } : null; }
     if (v === 'new') { const id = newTransitionGraph(draft, t('tr.newName', { n: (draft.transitionGraphs || []).length + 1 })); setTimeout(() => openTransitionGraph(session, id), 0); return { type: 'graph', graphId: id, duration: dur }; }
     return null;
   });
