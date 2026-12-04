@@ -66,9 +66,12 @@ export function EffectsPanel({ session, nodeId, initialMode }: { session: Projec
     }, mk ? { mergeKey: mk } : undefined);
   };
 
+  // A camera's effect works on its whole picture, like a screen effect (2.2).
+  const isCam = layer.type === 'core.camera';
+  const presets = isCam ? POST_PRESETS : EFFECT_PRESETS;
   const applyPreset = (id: string) => {
-    const p = EFFECT_PRESETS.find((x) => x.id === id)!;
-    updateScene(session, nodeId, t('effects.add'), (s) => { const l = s.layers.find((x) => x.id === layer.id)!; const g = p.make(); if (p.id !== 'empty') g.name = t(p.label); tidyNodeGraph(session.engine, g); l.effect = { kind: 'inline', graph: g }; });
+    const p = presets.find((x) => x.id === id)!;
+    updateScene(session, nodeId, t('effects.add'), (s) => { const l = s.layers.find((x) => x.id === layer.id)!; const g = p.make(); if (p.id !== 'empty') g.name = t(p.label); if (isCam) g.kind = 'post'; tidyNodeGraph(session.engine, g); l.effect = { kind: 'inline', graph: g }; });
     refit();
   };
 
@@ -77,7 +80,8 @@ export function EffectsPanel({ session, nodeId, initialMode }: { session: Projec
       <div className="effects-empty">
         {switcher}
         <div className="preset-grid">
-          {EFFECT_PRESETS.map((p) => <button key={p.id} type="button" className="preset" onClick={() => applyPreset(p.id)}><Icon name={p.id === 'empty' ? 'plus' : 'sparkles'} size={16} /><span>{t(p.label)}</span></button>)}
+          {isCam && <p className="muted small">{t('cam.effectHint')}</p>}
+          {presets.map((p) => <button key={p.id} type="button" className="preset" onClick={() => applyPreset(p.id)}><Icon name={p.id === 'empty' ? 'plus' : isCam ? 'camera' : 'sparkles'} size={16} /><span>{t(p.label)}</span></button>)}
         </div>
         {!!mine?.length && <>
           <div className="row-label">{t('fxp.mine')}</div>
@@ -129,7 +133,7 @@ export function EffectsPanel({ session, nodeId, initialMode }: { session: Projec
         <div className="grow" />
         <Button small icon="trash" kind="ghost" onClick={() => updateScene(session, nodeId, t('effects.remove'), (s) => { s.layers.find((x) => x.id === layer.id)!.effect = null; })}>{t('effects.remove')}</Button>
       </div>
-      <FxGraph session={session} graph={graph} edit={edit} kind="effect" scene={scene} layer={layer} probeKey={layer.id} frameRef={frameRef} />
+      <FxGraph session={session} graph={graph} edit={edit} kind={isCam ? 'post' : 'effect'} scene={scene} layer={layer} probeKey={isCam ? `camera:${layer.id}` : layer.id} frameRef={frameRef} />
     </div>
   );
 }

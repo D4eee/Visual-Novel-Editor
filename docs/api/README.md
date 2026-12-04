@@ -1,6 +1,6 @@
 # API reference
 
-Module API version **1.12.0** · engine 1.7.1. Generated from [`sdk/types/index.d.ts`](../../sdk/types/index.d.ts) by `npm run docs:api` — the typings are the source of truth; use them for autocompletion with `// @ts-check`.
+Module API version **1.13.0** · engine 1.8.0. Generated from [`sdk/types/index.d.ts`](../../sdk/types/index.d.ts) by `npm run docs:api` — the typings are the source of truth; use them for autocompletion with `// @ts-check`.
 
 Guides: [runtime extensions](../modding/runtime.md) · [editor extensions](../modding/editor.md) · [manifest](../modding/manifest.md).
 
@@ -49,6 +49,10 @@ export interface Layer {
   id: Id; type: string; name: string; parentId: Id | null; visible: boolean; locked: boolean; props: Record<string, any>; data?: Record<string, unknown>;
   /** Set on the group a scene preset was loaded into (API 1.6). */
   presetGroup?: Id;
+  /** API 1.13: a 3D layer — a plane at depth `props.z` turned by `props.rotationX` / `props.rotationY`, filmed by the page's camera. Top-level elements only. */
+  threeD?: boolean;
+  /** API 1.13: with a camera on the page, 'world' = filmed by the camera, 'screen' = fixed on the screen above the camera picture. Unset = the type's default (see LayerTypeDef.screenFixed). */
+  space?: 'screen' | 'world';
   /** Custom parameters (API 1.2). */
   params?: ParamDef[];
   /** Global page only: drawn in front of (default) or behind each page's elements (API 1.2). */
@@ -153,7 +157,8 @@ export interface PropDef {
   default?: any;
   min?: number; max?: number; step?: number; unit?: string;
   options?: { value: string | number; label: string }[];
-  assetKind?: 'image' | 'audio' | 'video' | 'font';
+  /** 'lut' (API 1.13): a .cube color table. */
+  assetKind?: 'image' | 'audio' | 'video' | 'font' | 'lut';
   /** Show ◆ keyframe controls; numbers and colors interpolate, other types hold. */
   animatable?: boolean;
   /** Sampling a timeline key of this prop also reports `<key>Since`: seconds since that key (API 1.6). */
@@ -415,6 +420,8 @@ export interface LayerTypeDef {
   pointer?(layer: Layer, props: Record<string, any>, x: number, y: number, size: { width: number; height: number }, ctx: { emit(e: RuntimeEvent): void; runtime: GameApi }): boolean;
   /** Always receives clicks, even when no script listens (API 1.2). */
   interactive?: boolean;
+  /** API 1.13: stays fixed on the screen (above the camera picture) when a camera films the page, like text boxes and buttons. */
+  screenFixed?: boolean;
 }
 
 export interface PropertyExtensionDef {

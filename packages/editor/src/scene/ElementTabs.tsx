@@ -14,7 +14,7 @@ import type { ProjectSession } from '../state/session';
 import { store, useT } from '../state/store';
 import { call } from '../host';
 import { ensureClip, keyStateFor, setLayerProps, toggleKey, updateScene } from './sceneOps';
-import { EFFECT_PRESETS } from '../effects/presets';
+import { EFFECT_PRESETS, POST_PRESETS } from '../effects/presets';
 import { applyEffectPreset, saveEffectAsPreset, useEffectPresets, openPresetManager } from '../effects/userPresets';
 import { Button, ColorInput, Empty, Field, IconButton, NumberInput, Section, Select, Toggle, cx } from '../ui/controls';
 import { Icon } from '../ui/Icon';
@@ -33,11 +33,13 @@ export function EffectsTab({ session, nodeId, scene, layer }: { session: Project
   const ui = session.sceneUI(nodeId);
   const def = session.engine.layerTypes.get(layer.type);
   const mine = useEffectPresets();
-  if (def?.visual === false) return <Empty icon="sparkles" title={t('insp.noEffects')}>{t('insp.noEffectsText')}</Empty>;
+  if (def?.visual === false && layer.type !== 'core.camera') return <Empty icon="sparkles" title={t('insp.noEffects')}>{t('insp.noEffectsText')}</Empty>;
   const values = animatedProps(session.engine, scene, layer, ui.clipId, ui.time);
   const graph = layer.effect ? effectGraphOf(session.project, layer.effect) : null;
   const params = graph?.params || [];
-  const applyBuiltIn = (make: () => any, label: string) => updateScene(session, nodeId, t('fxp.applyNamed', { name: label }), (s) => { const l = s.layers.find((x) => x.id === layer.id); if (l) l.effect = { kind: 'inline', graph: make() }; });
+  // A camera's effect is a picture effect on everything it films (2.2).
+  const isCam = layer.type === 'core.camera';
+  const applyBuiltIn = (make: () => any, label: string) => updateScene(session, nodeId, t('fxp.applyNamed', { name: label }), (s) => { const l = s.layers.find((x) => x.id === layer.id); if (l) { const g = make(); if (isCam) g.kind = 'post'; l.effect = { kind: 'inline', graph: g }; } });
   const edit = () => session.setSceneUI(nodeId, { selectedLayers: [layer.id], effectsOpen: true });
   return (
     <>
@@ -52,6 +54,7 @@ export function EffectsTab({ session, nodeId, scene, layer }: { session: Project
             </div>
           </div>
         ) : <p className="muted small">{t('insp.noEffectYet')}</p>}
+        {isCam && <p className="muted small">{t('cam.effectHint')}</p>}
         {params.map((p) => (
           <Field key={p.id} label={<>{p.name}<IconButton icon="keyframe" size={12} className={`key-toggle ${keyStateFor(session, scene, layer.id, `fx.${p.id}`)}`} title={t('timeline.addKey')} onClick={() => toggleKey(session, nodeId, layer.id, `fx.${p.id}`)} /></>}>
             {p.type === 'number' ? <NumberInput value={Number(values[`fx.${p.id}`] ?? p.default)} min={p.min} max={p.max} step={0.01} onChange={(v, tr) => setLayerProps(session, nodeId, layer.id, { [`fx.${p.id}`]: v }, tr ? { mergeKey: `fx-${p.id}` } : {})} />
@@ -60,7 +63,7 @@ export function EffectsTab({ session, nodeId, scene, layer }: { session: Project
           </Field>
         ))}
       </Section>
-      <Section id="insp.geo" title={t('geo.sectionTitle')} tip={t('geo.sectionTip')}>
+      {!isCam && <Section id="insp.geo" title={t('geo.sectionTitle')} tip={t('geo.sectionTip')}>
         <div className="fx-current">
           <div className="fx-current-name"><Icon name="geoNodes" size={15} /><span>{layer.geometry ? t('geo.nodesCount', { n: layer.geometry.nodes.length }) : t('geo.none')}</span></div>
           <div className="fx-current-actions">
@@ -69,12 +72,12 @@ export function EffectsTab({ session, nodeId, scene, layer }: { session: Project
           </div>
         </div>
         {layer.type !== 'core.group' && <BonesBox session={session} nodeId={nodeId} scene={scene} layer={layer} />}
-      </Section>
+      </Section>}
       <Section id="insp.fx.builtin" title={t('fxp.builtIn')} tip={t('insp.effectPresetsTip')}>
         <div className="preset-grid">
-          {EFFECT_PRESETS.map((p) => (
+          {(isCam ? POST_PRESETS : EFFECT_PRESETS).map((p) => (
             <button key={p.id} type="button" className="preset-card" onClick={() => { applyBuiltIn(p.make, t(p.label)); if (p.id === 'empty') edit(); }}>
-              <span className={cx('preset-swatch fx', `fx-${p.id}`)}><Icon name={p.id === 'empty' ? 'plus' : 'sparkles'} size={14} /></span>
+              <span className={cx('preset-swatch fx', isCam && p.id !== 'empty' ? 'fx-cam' : `fx-${p.id}`)}><Icon name={p.id === 'empty' ? 'plus' : isCam ? 'camera' : 'sparkles'} size={14} /></span>
               <span className="preset-name">{t(p.label)}</span>
             </button>
           ))}
@@ -89,12 +92,12 @@ export function EffectsTab({ session, nodeId, scene, layer }: { session: Project
               </button>
             ))}</div>}
       </Section>
-      <Section id="insp.layer.blend" title={t('insp.blending')}>
+      {!isCam && <Section id="insp.layer.blend" title={t('insp.blending')}>
         <Field label={t('prop.blend')}>
           <Select value={layer.blend || 'normal'} options={['normal', 'multiply', 'screen', 'overlay', 'lighter', 'darken', 'lighten', 'color-dodge', 'color-burn', 'soft-light', 'hard-light', 'difference'].map((b) => ({ value: b, label: t(`blend.${b === 'normal' ? 'source-over' : b}`) }))}
             onChange={(v) => updateScene(session, nodeId, t('layer.edit'), (s) => { s.layers.find((l) => l.id === layer.id)!.blend = v === 'normal' ? undefined : v; })} />
         </Field>
-      </Section>
+      </Section>}
     </>
   );
 }
@@ -106,7 +109,7 @@ export function EffectsTab({ session, nodeId, scene, layer }: { session: Project
 type Base = Record<string, number>;
 /** Keyframes of one property: [position 0–1 within the preset, value from the element's current values, ease to the next key]. */
 type KeySpec = [number, (b: Base) => number, string?];
-export interface AnimPreset { id: string; group: 'in' | 'emphasis' | 'out'; icon: string; tracks: Record<string, KeySpec[]> }
+export interface AnimPreset { id: string; group: 'in' | 'emphasis' | 'out' | 'move' | 'lens'; icon: string; tracks: Record<string, KeySpec[]>; duration?: number }
 
 const at = (k: string, f = (v: number) => v) => (b: Base) => f(b[k]);
 const SLIDE = 360;
@@ -133,6 +136,29 @@ export const ANIM_PRESETS: AnimPreset[] = [
 ];
 
 /**
+ * Camera moves (2.2), keyed from the camera's current values. Push/pull move the camera in depth;
+ * the dolly zoom keeps the focus plane the same size while the background swells or shrinks.
+ */
+const dist = (b: Base) => Math.max(1, (b.focusZ ?? 0) - b.z);
+const wobble = (k: string, amp: number, seed: number) => Array.from({ length: 9 }, (_, i) => [i / 8, (b: Base) => b[k] + (i === 0 || i === 8 ? 0 : Math.sin(i * 2.17 + seed) * amp * (0.6 + 0.4 * Math.cos(i * 1.3 + seed))), 'easeInOut'] as KeySpec);
+export const CAMERA_PRESETS: AnimPreset[] = [
+  { id: 'pushIn', group: 'move', icon: 'zoomIn', duration: 2, tracks: { z: [[0, at('z'), 'easeInOut'], [1, at('z', (v) => v + 420)]] } },
+  { id: 'pullOut', group: 'move', icon: 'zoomOut', duration: 2, tracks: { z: [[0, at('z'), 'easeInOut'], [1, at('z', (v) => v - 420)]] } },
+  { id: 'truckLeft', group: 'move', icon: 'arrowLeft', duration: 2, tracks: { x: [[0, at('x'), 'easeInOut'], [1, at('x', (v) => v - 260)]] } },
+  { id: 'truckRight', group: 'move', icon: 'arrowRight', duration: 2, tracks: { x: [[0, at('x'), 'easeInOut'], [1, at('x', (v) => v + 260)]] } },
+  { id: 'craneUp', group: 'move', icon: 'arrowUp', duration: 2, tracks: { y: [[0, at('y'), 'easeInOut'], [1, at('y', (v) => v - 220)]], rotationX: [[0, at('rotationX'), 'easeInOut'], [1, at('rotationX', (v) => v - 5)]] } },
+  { id: 'panTurn', group: 'move', icon: 'refresh', duration: 2.5, tracks: { rotationY: [[0, at('rotationY'), 'easeInOut'], [1, at('rotationY', (v) => v + 14)]] } },
+  { id: 'orbit', group: 'move', icon: 'rotate3d', duration: 3, tracks: { x: [[0, at('x'), 'easeInOut'], [1, (b) => b.x - dist(b) * Math.sin((16 * Math.PI) / 180)]], z: [[0, at('z'), 'easeInOut'], [1, (b) => b.z + dist(b) * (1 - Math.cos((16 * Math.PI) / 180))]], rotationY: [[0, at('rotationY'), 'easeInOut'], [1, at('rotationY', (v) => v + 16)]] } },
+  { id: 'handheld', group: 'move', icon: 'wave', duration: 4, tracks: { x: wobble('x', 7, 1), y: wobble('y', 5, 4), rotation: wobble('rotation', 0.6, 7) } },
+  { id: 'cameraShake', group: 'move', icon: 'workArea', duration: 0.6, tracks: { x: [[0, at('x'), 'linear'], [0.12, at('x', (v) => v - 18), 'linear'], [0.3, at('x', (v) => v + 15), 'linear'], [0.5, at('x', (v) => v - 9), 'linear'], [0.7, at('x', (v) => v + 5), 'linear'], [1, at('x')]], y: [[0, at('y'), 'linear'], [0.2, at('y', (v) => v + 10), 'linear'], [0.45, at('y', (v) => v - 8), 'linear'], [0.75, at('y', (v) => v + 3), 'linear'], [1, at('y')]] } },
+  { id: 'zoomLens', group: 'lens', icon: 'search', duration: 1.5, tracks: { focalLength: [[0, at('focalLength'), 'easeInOut'], [1, at('focalLength', (v) => v * 1.8)]] } },
+  { id: 'dollyZoom', group: 'lens', icon: 'focus', duration: 3, tracks: {
+    z: [[0, at('z'), 'easeInOut'], [1, at('z', (v) => v + 600)]],
+    focalLength: [[0, at('focalLength'), 'easeInOut'], [1, (b) => b.focalLength * Math.max(1, dist(b) - 600) / dist(b)]] } },
+  { id: 'rackFocus', group: 'lens', icon: 'aperture', duration: 1.2, tracks: { focusZ: [[0, at('focusZ'), 'easeInOut'], [1, at('focusZ', (v) => v + 1500)]] } },
+];
+
+/**
  * Write an animation preset as keyframes on the element, starting at the playhead: keys of
  * the same properties inside that time span are replaced; the clip grows to fit.
  */
@@ -145,7 +171,7 @@ export function applyAnimPreset(session: ProjectSession, nodeId: string, layerId
     const t0 = Math.max(0, start ?? session.sceneUI(nodeId).time);
     const cur = animatedProps(session.engine, s, layer, clipId, t0);
     const base: Base = {};
-    for (const k of ['x', 'y', 'scaleX', 'scaleY', 'rotation', 'opacity']) base[k] = Number(cur[k] ?? layer.props[k] ?? (k.startsWith('scale') || k === 'opacity' ? 1 : 0));
+    for (const k of new Set(['x', 'y', 'scaleX', 'scaleY', 'rotation', 'opacity', 'z', 'rotationX', 'rotationY', 'focalLength', 'focusZ', ...Object.keys(preset.tracks)])) base[k] = Number(cur[k] ?? layer.props[k] ?? (k.startsWith('scale') || k === 'opacity' ? 1 : k === 'focalLength' ? 50 : 0));
     for (const [prop, keys] of Object.entries(preset.tracks)) {
       let track = clip.tracks.find((tr) => tr.layerId === layerId && tr.prop === prop);
       if (!track) { track = { id: newId('trk'), layerId, prop, keyframes: [] }; clip.tracks.push(track); }
@@ -241,6 +267,7 @@ export function PresetsTab({ session, nodeId, scene, layer }: { session: Project
   const mine = useElementPresets();
   const ui = session.sceneUI(nodeId);
   const visual = def?.visual !== false;
+  const isCam = layer.type === 'core.camera';
   const styles = STYLE_PRESETS[layer.type] || [];
   const ours = (mine || []).filter((p) => p.layerType === layer.type);
 
@@ -265,18 +292,18 @@ export function PresetsTab({ session, nodeId, scene, layer }: { session: Project
 
   return (
     <>
-      {visual && (
-        <Section id="insp.presets.anim" title={t('insp.animPresets')} tip={t('insp.animPresetsTip')}>
+      {(visual || isCam) && (
+        <Section id="insp.presets.anim" title={isCam ? t('cam.moves') : t('insp.animPresets')} tip={t('insp.animPresetsTip')}>
           <div className="anim-preset-head">
-            <Field label={t('insp.presetLength')}><NumberInput value={dur} min={0.1} max={10} step={0.1} unit="s" onChange={(v) => { setDur(v); try { localStorage.setItem('vne.anim.presetDuration', String(v)); } catch { /* ignore */ } }} /></Field>
+            {!isCam && <Field label={t('insp.presetLength')}><NumberInput value={dur} min={0.1} max={10} step={0.1} unit="s" onChange={(v) => { setDur(v); try { localStorage.setItem('vne.anim.presetDuration', String(v)); } catch { /* ignore */ } }} /></Field>}
             <span className="muted small">{t('insp.presetStartsAt', { time: ui.time.toFixed(2) })}</span>
           </div>
-          {(['in', 'emphasis', 'out'] as const).map((g) => (
+          {(isCam ? (['move', 'lens'] as const) : (['in', 'emphasis', 'out'] as const)).map((g) => (
             <div key={g} className="anim-group">
               <div className="anim-group-title">{t(`insp.anim.${g}`)}</div>
               <div className="chip-wrap">
-                {ANIM_PRESETS.filter((p) => p.group === g).map((p) => (
-                  <button key={p.id} type="button" className="chip-btn" onClick={() => applyAnimPreset(session, nodeId, layer.id, p, dur, t('insp.applyAnim', { name: t(`anim.preset.${p.id}`) }))} title={t('insp.applyAnimHint')}>
+                {(isCam ? CAMERA_PRESETS : ANIM_PRESETS).filter((p) => p.group === g).map((p) => (
+                  <button key={p.id} type="button" className="chip-btn" onClick={() => applyAnimPreset(session, nodeId, layer.id, p, isCam ? p.duration || 2 : dur, t('insp.applyAnim', { name: t(`anim.preset.${p.id}`) }))} title={t('insp.applyAnimHint')}>
                     <Icon name={p.icon} size={13} />{t(`anim.preset.${p.id}`)}
                   </button>
                 ))}

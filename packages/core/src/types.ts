@@ -10,7 +10,7 @@
 export type Id = string;
 
 export const PROJECT_FORMAT = 'vne.project';
-export const PROJECT_FORMAT_VERSION = 13;
+export const PROJECT_FORMAT_VERSION = 14;
 
 export interface Project {
   format: typeof PROJECT_FORMAT;
@@ -434,6 +434,16 @@ export interface Layer {
   presetGroup?: Id;
   /** Tags (2.1): global scripts can react to every element with a tag, on any page. */
   tags?: string[];
+  /**
+   * 3D layer (2.2): the element has a depth (`z`, larger = farther) and turns around X and Y
+   * (`rotationX`, `rotationY`); seen through a camera it is drawn in perspective.
+   */
+  threeD?: boolean;
+  /**
+   * Seen through a camera (2.2): `'screen'` stays fixed on the screen on top of the camera's
+   * picture (text boxes, buttons…), `'world'` is filmed by the camera. Unset: the element type decides.
+   */
+  space?: 'screen' | 'world';
 }
 
 export type LayerEffect =

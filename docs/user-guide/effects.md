@@ -2,12 +2,13 @@
 
 **English** · [简体中文](effects.zh-CN.md)
 
-Effects are **node graphs**. The same kind of graph is used in three places:
+Effects are **node graphs**. The same kind of graph is used in four places:
 
 | Graph | What flows in | Where |
 | --- | --- | --- |
 | **Element effect** | The element's picture (**Layer image**) | ✦ on the element's row in the Timeline, the inspector's *Effects* tab, or the element's right-click menu |
 | **Screen effect** (2.1) | The whole frame of a page (**Layer image** = the frame) | Page inspector › **Screen effect**, or **Screen** at the top of the effect editor. For every page: open **Global (every page)** › inspector › **Screen effect (every page)**; it applies after each page's own, and each page's inspector names it |
+| **Camera effect** (2.2) | Everything a camera films (**Layer image** = the camera's picture) | Select the camera › inspector › *Effects*. It switches with the camera; elements fixed on the screen are not affected. See [Cameras](cameras.md#camera-effects) |
 | **Transition graph** (2.1) | The last page, the next page and the progress | See [Transitions](transitions.md) |
 
 The picture flows from the input through filters into **Output**. With several elements selected, a preset goes on all of them. Opened without an element selected, the effect editor lists the page's elements to pick from.

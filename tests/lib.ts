@@ -20,3 +20,6 @@ export { steamPackage, ExportCache, assetSizes } from '../packages/host/src/publ
 export { scanVst3, vst3Folders } from '../packages/host/src/tools';
 export { runtimeStrings } from '@vne/runtime';
 export { parseCube, lerpPath, glTransitionSource, evaluateArgs, layersWithTag, pageOfLayer, screenEffectsOf, VALUE_NODES } from '@vne/runtime';
+// 2.2 cameras
+export { cameraParams, makeCamera, resolveCamera, projectPoint, planePointAt, exposureGain, isoGrain, whiteBalanceGain, circleOfConfusion, worldOrder, screenOrder, layerContainsThroughCamera, elementZ, cameraFrameOnPage, blendCameraParams } from '@vne/runtime';
+export { hitTest } from '@vne/runtime';
