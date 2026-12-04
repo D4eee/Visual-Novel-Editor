@@ -94,3 +94,36 @@ test('a global script that acts on another page is listed (info), not an error',
   assert.equal(info[0].severity, 'info');
   assert.deepEqual(info[0].params, { layer: 'Lamp', page: s2.name });
 });
+
+test('transition nodes: own graph, inserted on a connection, followed by routes, checked', () => {
+  const p = project('T', 2);
+  const [a, b] = Object.values(p.nodes).filter((n) => n.type === 'core.scene');
+  const t1 = V.createNode(engine, p, 'core.transition', p.chapters[0].id, 0, 0, 'T1');
+  p.nodes[t1.id] = t1;
+  const g1 = t1.data.transition;
+  assert.equal(g1.type, 'graph');
+  const graph = p.transitionGraphs.find((g) => g.id === g1.graphId);
+  assert.ok(graph && !graph.presetId, 'a graph of its own, not the shared ready-made copy');
+  // Two nodes never share a graph.
+  const t2 = V.createNode(engine, p, 'core.transition', p.chapters[0].id, 0, 0, 'T2');
+  assert.notEqual(t2.data.transition.graphId, g1.graphId);
+  // Insert on a connection: A → node → B; the connection's transition moves into the node.
+  const start = V.createNode(engine, p, 'core.start', p.chapters[0].id, -300, 0, 'Start');
+  p.nodes[start.id] = start;
+  V.connect(engine, p, { node: start.id, port: 'out' }, { node: a.id, port: 'in' });
+  const edgeId = V.connect(engine, p, { node: a.id, port: 'next' }, { node: b.id, port: 'in' });
+  p.edges.find((e) => e.id === edgeId).transition = { type: 'wipe', duration: 1, params: {} };
+  const before = p.transitionGraphs.length;
+  const n = V.insertTransitionNode(engine, p, edgeId, 'Wipe');
+  assert.deepEqual(n.data.transition, { type: 'wipe', duration: 1, params: {} });
+  assert.equal(p.transitionGraphs.length, before, 'the unused new graph is dropped');
+  assert.ok(!p.edges.some((e) => e.id === edgeId));
+  assert.ok(p.edges.some((e) => e.from.node === a.id && e.to.node === n.id));
+  assert.ok(p.edges.some((e) => e.from.node === n.id && e.to.node === b.id));
+  // Routes go through it.
+  const r = V.exploreRoutes(engine, p);
+  assert.ok(r.reached.includes(n.id) && r.reached.includes(b.id), 'the route passes the transition node to the next page');
+  // A transition node whose graph was deleted is a warning.
+  p.nodes[t1.id].data.transition = { type: 'graph', graphId: 'gone', duration: 1 };
+  assert.ok(V.validateProject(engine, p).some((i) => i.code === 'transition.graph' && i.target?.nodeId === t1.id));
+});

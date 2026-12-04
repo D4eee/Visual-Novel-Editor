@@ -40,6 +40,12 @@ export function validateProject(engine: Engine, project: Project, env: Validatio
     issues.push({ severity: 'error', code: 'start.unconnected', message: 'issue.start.unconnected', target: { nodeId: starts[0].id, chapterId: starts[0].chapterId } });
   }
 
+  /* Transition nodes (2.1.1) ----------------------------------------- */
+  for (const n of nodes) {
+    const tr = n.type === 'core.transition' ? (n.data as any)?.transition : null;
+    if (tr?.type === 'graph' && !(project.transitionGraphs || []).some((g) => g.id === tr.graphId)) issues.push({ severity: 'warning', code: 'transition.graph', message: 'issue.transition.graph', params: { node: nodeLabel(n) }, target: { nodeId: n.id, chapterId: n.chapterId } });
+  }
+
   /* Duplicate ids ------------------------------------------------------ */
   const seen = new Map<string, string>();
   const checkId = (id: string, what: string, nodeId?: string) => {

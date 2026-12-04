@@ -158,7 +158,7 @@ Writing manuscript text alone does not change playable scenes. Already-linked se
 | [`set_geometry_nodes`](#set_geometry_nodes) | No | `node_id`, `element_id` | `preset`, `graph`, `remove` |
 | [`list_effect_nodes`](#list_effect_nodes) | Yes | — | `kind` |
 | [`set_effect_graph`](#set_effect_graph) | No | `target` | `node_id`, `element_id`, `graph_id`, `name`, `preset`, `graph`, `remove` |
-| [`set_transition`](#set_transition) | No | `target` | `node_id`, `edge_id`, `from_node_id`, `to_node_id`, `type`, `graph_id`, `preset`, `duration`, `params`, `clear` |
+| [`set_transition`](#set_transition) | No | `target` | `as_node`, `node_id`, `edge_id`, `from_node_id`, `to_node_id`, `type`, `graph_id`, `preset`, `duration`, `params`, `clear` |
 | [`set_tags`](#set_tags) | No | `node_id`, `element_id`, `tags` | — |
 | [`import_lottie`](#import_lottie) | No | `node_id`, `json` | `x`, `y` |
 | [`team_overview`](#team_overview) | No | — | `include_resolved` |
@@ -192,7 +192,7 @@ Writing manuscript text alone does not change playable scenes. Already-linked se
 - `set_task`: provide `node_id` or `chapter_id`. Status applies to nodes; notes and assignees can apply to either in the implementation. Assignees replace the list, and only the owner may change them.
 - `set_geometry_nodes`: provide `preset`, `graph`, or `remove: true`; it replaces the existing graph. Since 2.1 value and math nodes are the shared `val.*` nodes (old `geo.*` value ids are converted).
 - `set_effect_graph`: `target` element (needs `node_id`, `element_id`), screen (needs `node_id`, or `"global"` for every page) or transition (returns `graph_id`; `graph_id` replaces an existing graph). Give `preset`, `graph` or `remove: true`; node types and the graphs they fit come from `list_effect_nodes`. Every graph needs an `fx.output`.
-- `set_transition`: `target` page (needs `node_id`), connection (`edge_id`, or `from_node_id` + `to_node_id`) or default. A ready-made `preset` is copied into the project once. A connection's transition wins over the next page's own.
+- `set_transition`: `target` page (needs `node_id`), connection (`edge_id`, or `from_node_id` + `to_node_id`; `as_node: true` puts a transition node on it and returns `node_id`), node (a transition node, `node_id`) or default. A ready-made `preset` is copied into the project once. A connection's transition wins over the next page's own.
 - `add_script`: `node_id: "global"` adds a global script (every page); `persist: true` keeps it running across pages. Element arguments also accept `"@event"` and `"#tag:<tag>"`.
 - `import_lottie`: `json` is the Lottie text itself; pictures referenced by file name are not found from a tool call (embedded pictures are imported).
 - `apply_look`: provide a meaningful `look` or `effect` ID suitable for the element. Available IDs are defined in [ElementTabs.tsx](../../packages/editor/src/scene/ElementTabs.tsx) and [effect presets](../../packages/editor/src/effects/presets.ts).
@@ -1247,7 +1247,7 @@ Available in read-only mode: **no**.
 
 ### set_transition
 
-Choose a transition for a page's entrance (target "page"), a story connection (target "connection": edge_id, or from_node_id + to_node_id) or the project default ("default"). type: a built-in transition (fade, dissolve, slide, wipe, zoom, blinds, none), or "graph" with graph_id (see set_effect_graph) or preset (a ready-made transition graph, added to the project once: crossfade, noise, burn, linear, clock, iris, diamond, blinds, cells, blocks, ink, pixelate, zoomBlur, swirl, glitch, haze, pushLeft, pushUp, coverLeft, flash, code). clear: true removes a page's or connection's own transition.
+Choose a transition for a page's entrance (target "page"), a story connection (target "connection": edge_id, or from_node_id + to_node_id), a transition node in the story graph (target "node": node_id) or the project default ("default"). With target "connection" and as_node: true, a transition node is put on the connection (A → transition → B; returns node_id); the user double-clicks it to edit its graph. type: a built-in transition (fade, dissolve, slide, wipe, zoom, blinds, none), or "graph" with graph_id (see set_effect_graph) or preset (a ready-made transition graph, added to the project once: crossfade, noise, burn, linear, clock, iris, diamond, blinds, cells, blocks, ink, pixelate, zoomBlur, swirl, glitch, haze, pushLeft, pushUp, coverLeft, flash, code). clear: true removes a page's or connection's own transition.
 
 Available in read-only mode: **no**.
 
@@ -1260,8 +1260,13 @@ Available in read-only mode: **no**.
       "enum": [
         "page",
         "connection",
+        "node",
         "default"
       ]
+    },
+    "as_node": {
+      "type": "boolean",
+      "description": "Connection: insert a transition node"
     },
     "node_id": {
       "type": "string",

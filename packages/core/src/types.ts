@@ -668,6 +668,11 @@ export interface WaitData {
   seconds: number;
 }
 
+/** A transition node in the story graph (2.1.1): the next page opens with this transition. `null` = no change. */
+export interface TransitionNodeData {
+  transition: TransitionRef | null;
+}
+
 export interface CommentData {
   text: string;
   width: number;

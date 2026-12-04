@@ -6,6 +6,7 @@ import { ExprInput } from '../script/ExprInput';
 import { BlockWorkspace, WStack } from '../script/BlockEditor';
 import { PropEditor } from '../inspect/PropEditor';
 import { Icon } from '../ui/Icon';
+import { TransitionField, openTransitionNode } from '../transitions/TransitionField';
 
 /** Type-specific editing for logic nodes. `full` is the dedicated workspace (larger editors). */
 export function NodeForm({ session, node, full }: { session: ProjectSession; node: StoryNode; full?: boolean }) {
@@ -44,6 +45,18 @@ export function NodeForm({ session, node, full }: { session: ProjectSession; nod
             </div>
           ))}
           <Button small icon="plus" onClick={() => upd(t('random.add'), (x) => { x.branches.push({ id: newId('br'), label: String.fromCharCode(65 + x.branches.length), weight: 1 }); })}>{t('random.add')}</Button>
+        </div>
+      );
+    }
+    case 'core.transition': {
+      // A transition between pages (2.1.1): pick or edit it; double-click the node to open its graph.
+      const tr = (node.data as any).transition || null;
+      return (
+        <div className="node-form">
+          <TransitionField session={session} value={tr} label={t('scene.transition')} inheritLabel={t('trnode.none')}
+            apply={(label, fn, mk) => session.update(label, (d) => { const n = d.nodes[node.id]; if (!n) return; (n.data as any).transition = fn(d, (n.data as any).transition || null); }, mk ? { mergeKey: mk } : undefined)} />
+          {(!tr || tr.type !== 'graph') && <Button small icon="transition" onClick={() => openTransitionNode(session, node.id)}>{t('trnode.makeGraph')}</Button>}
+          <p className="muted small">{t('trnode.help')}</p>
         </div>
       );
     }

@@ -151,6 +151,8 @@ export class GameRuntime {
   private transition: { from: Canvas; start: number; dur: number; type: string; params: Record<string, any>; graphId?: string } | null = null;
   /** Transition of the connection the story just went along (2.1); used by the next page. */
   private edgeTransition: TransitionRef | null = null;
+  /** The transition the current page opened with (for the editor and tests). */
+  lastTransition: TransitionRef | null = null;
   private shakeFx: { until: number; intensity: number; start: number } | null = null;
   private flashEl: HTMLDivElement;
   private disposed = false;
@@ -520,6 +522,8 @@ export class GameRuntime {
       const port = String(result);
       const edge = this.project.edges.find((e) => e.from.node === node.id && e.from.port === port);
       if (!edge) { await this.deadEnd(node, port); return; }
+      // A transition node (2.1.1) sets the next page's transition; a transition on a later connection still wins.
+      if (node.type === 'core.transition') this.edgeTransition = (node.data as any).transition || this.edgeTransition;
       if (edge.transition) this.edgeTransition = edge.transition;
       else if (node.type === 'core.scene') this.edgeTransition = null;
       id = edge.to.node;
@@ -591,6 +595,7 @@ export class GameRuntime {
     // The connection's transition (2.1), else the page's own, else the project's.
     const tr = this.edgeTransition || node.data.transition || this.project.settings.defaultTransition;
     this.edgeTransition = null;
+    this.lastTransition = tr || null;
     const from = prev ? this.snapshot() : null;
     // What is still running on the last page continues on this one.
     let carry: Carry | null = null;

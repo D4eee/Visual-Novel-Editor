@@ -33,3 +33,4 @@ export * from './spine';
 export * from './nodeGraphs';
 export * from './transitionPresets';
 export * from './lottie';
+export * from './transitionNodes';

@@ -77,6 +77,7 @@
 | Theme family | 色系 | Themes grouped as black, white and gray |
 | Screen effect | 画面效果 | An effect graph over the whole frame of a page; on the global page, over every page (2.1) |
 | Transition graph | 转场图 | A node graph that draws a transition from the last page, the next page and the progress (2.1) |
+| Transition node | 转场节点 | A story node between two pages: the next page opens with its transition; double-click it to edit its graph (2.1.1) |
 | Connection transition | 连线转场 | A transition set on a story connection; it wins over the next page's own (2.1) |
 | Wipe by map | 按贴图擦除 | Transition node: the next page appears where a grayscale picture is darker than the progress |
 | Node group | 节点组 | Several nodes packed into one (⌘G); can be saved to My nodes for reuse |

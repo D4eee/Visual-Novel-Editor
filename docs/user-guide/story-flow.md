@@ -27,6 +27,7 @@ The story is a graph of **nodes** connected by **edges**, organised in **chapter
 | **Event** | input, output | Runs actions (blocks) as the story passes: set variables, play sounds, run behaviors… |
 | **Condition** | input; *True*, *False* | Evaluates an expression on variables |
 | **Random** | input; one weighted output per branch | Picks a branch at random |
+| **Transition** (2.1.1) | input, output | The next page opens with this transition. Double-click opens its transition graph; right-click a connection › *Insert transition node* puts one between two pages. See [Transitions](transitions.md) |
 | **Wait** | input, output | Pauses while the current scene stays on screen |
 | **Jump In** | input | Continues at the **Jump Out** with the same number — in any chapter |
 | **Jump Out** | output | Destination of Jump In nodes with its number |
