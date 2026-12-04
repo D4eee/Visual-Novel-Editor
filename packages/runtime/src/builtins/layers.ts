@@ -805,6 +805,8 @@ function createMediaInstance(layer: Layer, rt: LayerRuntime, kind: 'video' | 'au
   let track: { setBase(v: number): void; untrack(): void } | null = null;
   let started = false;
   let editLast = -1;
+  /** 2.3: volume of the timeline clip that is playing (clip volume × fades). */
+  let clipGain = 1;
   if (url && !useMusicChannel) {
     el = kind === 'video' ? document.createElement('video') : new Audio();
     el.preload = 'auto';
@@ -820,13 +822,15 @@ function createMediaInstance(layer: Layer, rt: LayerRuntime, kind: 'video' | 'au
   }
   const inst = {
     element: el,
-    play(offset = 0) {
+    play(offset = 0, rate = 1) {
       started = true;
       if (useMusicChannel) { if (p.assetId) rt.audio.playMusic(p.assetId, num(p.volume, 1), p.loop !== false); return; }
       if (!el) return;
+      try { el.playbackRate = rate > 0 ? rate : 1; } catch { /* ignore */ }
       try { if (offset) el.currentTime = offset; } catch { /* not seekable yet */ }
       el.play().catch(() => {});
     },
+    clipGain(g: number) { clipGain = Math.max(0, g); },
     pause() { if (useMusicChannel) { if (rt.audio.musicAssetId === p.assetId) rt.audio.pauseMusic(); return; } el?.pause(); },
     /** Still sounding (continues on the next page)? */
     isPlaying() {
@@ -841,7 +845,7 @@ function createMediaInstance(layer: Layer, rt: LayerRuntime, kind: 'video' | 'au
     },
     seek(s: number) { if (el) try { el.currentTime = s; } catch { /* ignore */ } },
     update(_dt: number, props: Record<string, any>, time: number) {
-      if (track) track.setBase(num(props.volume, 1));
+      if (track) track.setBase(Math.min(1, num(props.volume, 1) * clipGain));
       if (rt.mode === 'edit' && el && kind === 'video' && el.readyState >= 1) {
         // Editor: follow the playhead. While time runs forward smoothly let the element play
         // (correcting large drift only); when the playhead jumps or stops, pause and seek.

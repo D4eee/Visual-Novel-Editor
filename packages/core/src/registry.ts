@@ -194,7 +194,10 @@ export interface LayerTypeDef extends Registrable {
 export interface LayerInstance {
   update?(dt: number, props: Record<string, any>, time: number): void;
   draw?(rc: any, props: Record<string, any>): void;
-  play?(offset?: number): void;
+  /** `rate` (2.3): playback speed of the timeline clip. */
+  play?(offset?: number, rate?: number): void;
+  /** 2.3: volume of the playing timeline clip (clip volume × fades), multiplies the element's volume. */
+  clipGain?(gain: number): void;
   pause?(): void;
   stop?(): void;
   seek?(seconds: number): void;
@@ -284,6 +287,11 @@ export interface BlockDef extends Registrable {
    * callback that runs the stack. Return a cleanup function.
    */
   setup?(ctx: any, args: Record<string, any>, fire: () => void): (() => void) | void;
+  /**
+   * API 1.14: how long the block takes, for the timeline. `seconds` = the argument with the
+   * length; `waits` = the script waits for it (true, or the id of a boolean argument that says so).
+   */
+  timing?: { seconds: string; waits?: boolean | string };
 }
 
 /* ------------------------------------------------------------------ */

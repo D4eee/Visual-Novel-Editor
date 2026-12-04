@@ -51,7 +51,7 @@ Global scripts start again on each page. **Keep running across pages** (in the s
 | Category | Blocks |
 | --- | --- |
 | Elements | The scene's elements with their blocks; *Start* (show, play media and its timeline clips; optionally wait), *Stop* |
-| Events | When scene starts / ends, when page *any / page* starts, when *element* is clicked, pointer enters / leaves, when the mouse enters *element* (any element, exact shape), key pressed, animation finished, media ended, variable changes, line shown, dialogue ends, choice selected, message received, after *n* seconds, every *n* seconds |
+| Events | When scene starts / ends, when page *any / page* starts, when *element* is clicked, pointer enters / leaves, when the mouse enters *element* (any element, exact shape), key pressed, animation finished, **animation reaches *n* s** (a time cue, 2.3, shown and dragged on the [timeline](timeline.md#blocks-on-the-timeline)), media ended, variable changes, line shown, dialogue ends, choice selected, message received, after *n* seconds, every *n* seconds |
 | Control | Wait, wait until, if, if / else, repeat, repeat until, forever, stop, broadcast message, run behavior, log |
 | Game | Element transforms (turn, point, spin, move by, glide by, size, scale, opacity, fade in/out, flip, front/back); *when the page changes, remove / pause*, pause, resume; element parameters; labels; sprite frames; collectibles — see [Game module](game-module.md) |
 | Looks | Show, hide, move to x y, glide to x y, set size, set opacity, set / change property, tween property, play / stop animation, set text, set image, set portrait, shake screen, flash screen, switch camera, camera focus on, camera look at (2.2, see [Cameras](cameras.md#blocks)) |

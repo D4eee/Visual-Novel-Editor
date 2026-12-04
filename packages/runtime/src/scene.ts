@@ -20,6 +20,7 @@ import type { SceneView } from './render';
 import { hitTest, computeDrives, layerContains, layerBounds, effectiveVisible, layerLocalPoint } from './render';
 import { lerp, lerpColor, num } from './math';
 import { portraitAsset } from './builtins/layers';
+import { TIME_CUE_BLOCK } from './builtins/timeline';
 import type { GameRuntime } from './game';
 
 /** An element that keeps running from the previous page. */
@@ -154,8 +155,22 @@ export class ScenePlayer {
       (layerId, prop) => this.propDef(layerId, prop),
       (layerId, prop, v) => this.writeProp(layerId, prop, v),
       (animId) => this.dispatch({ type: 'anim.finished', animId }),
-      { play: (id, offset) => this.instances.get(id)?.play?.(offset), stop: (id) => this.instances.get(id)?.stop?.() },
+      {
+        play: (id, offset, rate) => this.instances.get(id)?.play?.(offset, rate),
+        stop: (id) => this.instances.get(id)?.stop?.(),
+        gain: (id, g) => this.instances.get(id)?.clipGain?.(g),
+        sound: this.timelineSounds(),
+        length: (assetId) => { const d = Number(rt.project.assets.find((a) => a.id === assetId)?.meta?.duration); return d > 0 ? d : undefined; },
+        layerAsset: (id) => this.layers.find((l) => l.id === id)?.props.assetId,
+      },
       (k) => { const ls = this.view.layers; const l = ls.find((x) => x.id === k) || ls.find((x) => x.name.toLowerCase() === k.toLowerCase()); return l ? { id: l.id, props: this.view.props(l) } : undefined; },
+      // 2.3: "when the animation reaches … seconds" — only when a script listens, and without the debug log.
+      (animId, from, to) => {
+        if (!this.allStacks.some((st) => st.hat?.type === TIME_CUE_BLOCK)) return;
+        const e: RuntimeEvent = { type: 'anim.time', animId, from, to };
+        this.scripts.dispatch(e);
+        this.rt.globals.dispatch(e);
+      },
     );
     const host: ScriptHost = {
       engine, project: rt.project, vars: rt.vars, scene: this, runtime: rt.api,
@@ -408,9 +423,36 @@ export class ScenePlayer {
     return { layers, scripts, clips };
   }
 
+  /** Sound clips of the timeline's audio tracks (2.3), played through the mixer buses. */
+  private sounds = new Map<string, { el: HTMLAudioElement; tr: { setBase(v: number): void; untrack(): void } }>();
+  private timelineSounds() {
+    const stop = (id: string) => { const x = this.sounds.get(id); if (!x) return; x.el.pause(); x.el.removeAttribute('src'); x.tr.untrack(); this.sounds.delete(id); };
+    return {
+      start: (id: string, assetId: string, offset: number, rate: number, bus: string) => {
+        stop(id);
+        const url = this.rt.assets.url(assetId);
+        if (!url || typeof Audio === 'undefined') return;
+        const el = new Audio(url);
+        el.preload = 'auto';
+        el.playbackRate = rate;
+        const tr = this.rt.audio.track(el, bus || 'sfx', 1);
+        if (offset > 0.01) {
+          const seek = () => { try { el.currentTime = offset; } catch { /* not seekable yet */ } };
+          if (el.readyState >= 1) seek(); else el.addEventListener('loadedmetadata', seek, { once: true });
+        }
+        el.addEventListener('ended', () => { if (this.sounds.get(id)?.el === el) stop(id); });
+        el.play().catch(() => {});
+        this.sounds.set(id, { el, tr });
+      },
+      gain: (id: string, g: number) => this.sounds.get(id)?.tr.setBase(Math.max(0, Math.min(1, g))),
+      stop,
+    };
+  }
+
   dispose(): void {
     this.scripts.stopAll();
     this.anim.stopAll();
+    for (const id of [...this.sounds.keys()]) this.timelineSounds().stop(id);
     for (const c of this.components) {
       try { c.def.sceneExit?.(this.componentContext(c.inst), c.inst.data, c.state); }
       catch (err) { this.rt.reportError(`module:${c.inst.moduleId}`, err, { nodeId: this.node.id }); }

@@ -10,7 +10,7 @@
 export type Id = string;
 
 export const PROJECT_FORMAT = 'vne.project';
-export const PROJECT_FORMAT_VERSION = 14;
+export const PROJECT_FORMAT_VERSION = 15;
 
 export interface Project {
   format: typeof PROJECT_FORMAT;
@@ -463,11 +463,64 @@ export interface AnimationClip {
    * the animation plays, the element is shown only from `in` to `out` (seconds; `out` null =
    * to the end). Elements without an entry are shown the whole time.
    */
-  spans?: Record<Id, { in: number; out: number | null }>;
+  spans?: Record<Id, ClipSpan>;
   /** Named points in time (editor aid: snapping and jumping). */
   markers?: { id: Id; t: number; label: string; color?: string }[];
   /** Part of the animation the editor previews and loops (editor only). */
   workArea?: { start: number; end: number } | null;
+  /** Audio tracks of the timeline (2.3): music, sound effects, voices… in their own lanes. */
+  audioTracks?: AudioTrack[];
+  /** Sound clips on the audio tracks (2.3). */
+  audio?: AudioClipItem[];
+}
+
+/** In and out points of an element in an animation; fades cross-dissolve it in and out (2.3). */
+export interface ClipSpan {
+  in: number;
+  out: number | null;
+  /** Seconds to fade the element in after `in` (opacity), 2.3. */
+  fadeIn?: number;
+  /** Seconds to fade the element out before `out` (opacity), 2.3. */
+  fadeOut?: number;
+}
+
+/** A timeline audio track (2.3). */
+export interface AudioTrack {
+  id: Id;
+  name: string;
+  /** Mixer bus the clips play through: bgm, sfx, voice, ambient or a project bus. */
+  bus: string;
+  /** Track volume, 0–2 (1 = unchanged). */
+  volume?: number;
+  mute?: boolean;
+  solo?: boolean;
+  /** Locked tracks can't be edited in the timeline. */
+  lock?: boolean;
+}
+
+/** A sound clip on an audio track (2.3). */
+export interface AudioClipItem {
+  id: Id;
+  trackId: Id;
+  assetId: Id;
+  /** Start on the timeline, seconds. */
+  start: number;
+  /** Seconds skipped at the start of the sound. */
+  trimIn: number;
+  /** Length on the timeline (seconds); null = to the end of the sound. */
+  duration: number | null;
+  /** Playback speed (1 = normal). */
+  speed?: number;
+  /** Clip volume, 0–2 (1 = unchanged). */
+  gain?: number;
+  fadeIn?: number;
+  fadeOut?: number;
+  /** Off clips stay on the timeline but don't play. */
+  enabled?: boolean;
+  /** Clips with the same link id are selected, moved and cut together. */
+  linkId?: Id;
+  /** Display name (defaults to the sound's name). */
+  name?: string;
 }
 
 export interface Track {
@@ -495,6 +548,17 @@ export interface MediaClip {
   start: number;
   trimIn: number;
   duration: number | null;
+  /** 2.3: playback speed (1 = normal). */
+  speed?: number;
+  /** 2.3: volume of this clip, 0–2 (multiplies the element's volume). */
+  gain?: number;
+  /** 2.3: fade the sound (and a video's picture) in / out, seconds. */
+  fadeIn?: number;
+  fadeOut?: number;
+  /** 2.3: off clips don't play. */
+  enabled?: boolean;
+  /** 2.3: clips with the same link id are selected, moved and cut together. */
+  linkId?: Id;
 }
 
 export interface DialogueLine {

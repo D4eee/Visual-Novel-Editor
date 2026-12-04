@@ -36,6 +36,14 @@ export interface SceneUI {
   geoOpen?: boolean;
   /** Tab of the element inspector: options (properties), effects or presets. */
   inspectorTab?: 'options' | 'effects' | 'presets';
+  /** Playback speed and direction of the timeline (2.3: J / K / L); 1 = normal. */
+  playRate?: number;
+  /** Show a panel of the scene editor (2.3): set with a new `at` to open / bring it forward. */
+  reveal?: { panel: string; at: number } | null;
+  /** Selected clips on the timeline (2.3): "m:<media id>", "a:<sound id>", "s:<element id>". */
+  selectedClips?: string[];
+  /** Timeline tool (2.3). */
+  tool?: 'select' | 'razor' | 'ripple' | 'roll' | 'slip' | 'slide';
 }
 
 export const defaultSceneUI = (): SceneUI => ({

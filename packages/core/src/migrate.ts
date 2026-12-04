@@ -103,6 +103,11 @@ export const migrations: { from: number; describe: string; run(p: any): void }[]
     describe: 'Format 14: cameras and 3D layers (2.2). Nothing to convert.',
     run() { /* new optional fields only */ },
   },
+  {
+    from: 14,
+    describe: 'Format 15: timeline audio tracks, clip speed and fades, time cues (2.3). Nothing to convert.',
+    run() { /* new optional fields only */ },
+  },
 ];
 
 export class ProjectFormatError extends Error {
