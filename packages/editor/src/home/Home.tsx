@@ -136,7 +136,7 @@ export function Home() {
                 <button type="button" className="recent" onClick={() => st.openProject(r.path)} title={t('home.recentHint')}>
                   <Icon name="book" size={16} />
                   <span><b>{r.name}</b><span className="muted small">{r.path}</span></span>
-                  <span className="muted small">{new Date(r.opened).toLocaleDateString()}</span>
+                  <span className="muted small">{new Date(r.opened).toLocaleDateString(store.i18n.locale)}</span>
                 </button>
                 <IconButton icon="close" size={13} title={t('home.removeRecent')} onClick={async () => { await call('recent.remove', { path: r.path }); setRecent(await call('recent.list')); }} />
               </div>

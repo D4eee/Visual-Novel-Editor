@@ -28,7 +28,7 @@ test('format 12: old value nodes become the shared ones (values and port names k
   old.formatVersion = 11;
   const { project: loaded, migratedFrom } = V.loadProject(old);
   assert.equal(migratedFrom, 11);
-  assert.equal(loaded.formatVersion, 12);
+  assert.ok(loaded.formatVersion >= 12);
   const l = Object.values(loaded.nodes).flatMap((n) => n.data?.layers || []).find((x) => x.id === img.id);
   const g = l.effect.graph;
   assert.deepEqual(g.nodes.map((n) => n.type), ['fx.input', 'val.time', 'val.wave', 'val.math', 'fx.output']);

@@ -39,7 +39,7 @@ float pnoise(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f*f*f*(f*(f*6.0-
  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y) * 0.7071 + 0.5; }`;
 const LUMA = `float luma(vec3 c){ return dot(c, vec3(0.299, 0.587, 0.114)); }`;
 
-const COORDS = `uniform float mode; uniform vec2 tile; uniform vec2 offset; uniform float rot; uniform vec2 center;
+const COORDS = `uniform float mode; uniform vec2 tile; uniform vec2 offset; uniform float rot; uniform vec2 center; uniform vec4 colA; uniform vec4 colB;
 void main(){ vec2 P = vec2(uv.x, 1.0 - uv.y); float asp = u_size.x / max(1.0, u_size.y);
  vec2 q = P - center; q.x *= asp; float c = cos(rot), s = sin(rot); q = mat2(c, s, -s, c) * q; q.x /= asp;
  vec2 t = (q + center) * tile + offset; float v = 0.0; vec2 rg = vec2(0.0);
@@ -47,9 +47,9 @@ void main(){ vec2 P = vec2(uv.x, 1.0 - uv.y); float asp = u_size.x / max(1.0, u_
  if (mode < 0.5) rg = fract(t); else if (mode < 1.5) rg = vec2(ang, r * 2.0 / max(asp, 1.0));
  else if (mode < 2.5) v = fract(t.x); else if (mode < 3.5) v = fract(t.y); else if (mode < 4.5) v = clamp(r * 2.0 / max(asp, 1.0), 0.0, 1.0);
  else if (mode < 5.5) v = ang; else v = clamp((abs(d.x) + abs(d.y)) * 1.4142 / max(asp, 1.0), 0.0, 1.0);
- if (mode < 1.5) gl_FragColor = vec4(rg, 0.0, 1.0); else gl_FragColor = vec4(vec3(v), 1.0); }`;
+ if (mode < 1.5) gl_FragColor = vec4(rg, 0.0, 1.0); else gl_FragColor = mix(colA, colB, v); }`;
 
-const FRACTAL = `uniform float kind; uniform float scale; uniform float octaves; uniform float speed; uniform float contrast; uniform float brightness; uniform float seed; uniform vec2 offset;
+const FRACTAL = `uniform float kind; uniform float scale; uniform float octaves; uniform float speed; uniform float contrast; uniform float brightness; uniform float seed; uniform vec2 offset; uniform vec4 colA; uniform vec4 colB;
 ${HASH}
 void main(){ vec2 P = vec2(uv.x, 1.0 - uv.y) * u_size / max(1.0, scale) + offset + seed * 17.13; float z = u_time * speed;
  float sum = 0.0, amp = 0.5, norm = 0.0; vec2 p = P;
@@ -57,7 +57,7 @@ void main(){ vec2 P = vec2(uv.x, 1.0 - uv.y) * u_size / max(1.0, scale) + offset
   float v = pnoise(p + vec2(z * 0.7, -z * 0.45) * float(k + 1));
   if (kind > 1.5) v = 1.0 - abs(v * 2.0 - 1.0), v = v * v; else if (kind > 0.5) v = abs(v * 2.0 - 1.0);
   sum += v * amp; norm += amp; amp *= 0.5; p = p * 2.03 + vec2(1.7, 9.2); }
- float v = sum / max(1e-4, norm); v = (v - 0.5) * contrast + 0.5 + brightness; gl_FragColor = vec4(vec3(clamp(v, 0.0, 1.0)), 1.0); }`;
+ float v = sum / max(1e-4, norm); v = (v - 0.5) * contrast + 0.5 + brightness; gl_FragColor = mix(colA, colB, clamp(v, 0.0, 1.0)); }`;
 
 const VORONOI = `uniform float scale; uniform float jitter; uniform float mode; uniform float speed; uniform float seed;
 ${HASH}
@@ -98,12 +98,12 @@ vec3 look(vec3 c){ c = clamp(c, 0.0, 1.0);
  return mix(a, d, f); }
 void main(){ vec4 c = texture2D(u_image, uv); vec3 v = c.rgb / max(c.a, 1e-4); gl_FragColor = vec4(mix(v, look(v), amount) * c.a, c.a); }`;
 
-const RAMP = `uniform vec4 c0; uniform vec4 c1; uniform vec4 c2; uniform vec4 c3; uniform vec4 pos; uniform float interp; uniform float useAlpha;
+const RAMP = `uniform vec4 c0; uniform vec4 c1; uniform vec4 c2; uniform vec4 c3; uniform vec4 pos; uniform float interp; uniform float useAlpha; uniform float amount;
 ${LUMA}
 vec4 seg(vec4 a, vec4 b, float p0, float p1, float t){ float k = clamp((t - p0) / max(1e-4, p1 - p0), 0.0, 1.0); if (interp > 1.5) k = step(1.0, k); else if (interp > 0.5) k = k * k * (3.0 - 2.0 * k); return mix(a, b, k); }
-void main(){ vec4 s = texture2D(u_image, uv); float t = luma(s.rgb / max(s.a, 1e-4));
+void main(){ vec4 s = texture2D(u_image, uv); vec3 v = s.rgb / max(s.a, 1e-4); float t = luma(v);
  vec4 r = t <= pos.x ? c0 : t <= pos.y ? seg(c0, c1, pos.x, pos.y, t) : t <= pos.z ? seg(c1, c2, pos.y, pos.z, t) : t <= pos.w ? seg(c2, c3, pos.z, pos.w, t) : c3;
- float a = useAlpha > 0.5 ? s.a * r.a : r.a; gl_FragColor = vec4(r.rgb * a, a); }`;
+ float a = useAlpha > 0.5 ? s.a * r.a : r.a; gl_FragColor = vec4(mix(v, r.rgb, amount) * a, a); }`;
 
 const THRESHOLD = `uniform float level; uniform float soft; uniform float inv;
 ${LUMA}
@@ -230,14 +230,16 @@ export function registerEffects21(engine: Engine): void {
   /* Generators ----------------------------------------------------------------- */
   R({ id: 'fx.coords', label: 'fx.coords', category: 'generate',
     inputs: [sel('mode', 'fx.port.mode', ['uv', 'polar', 'linearX', 'linearY', 'radial', 'angle', 'diamond'], 'uv'), n('tileX', 'fx.port.tileX', 1, -100, 100, 0.1), n('tileY', 'fx.port.tileY', 1, -100, 100, 0.1),
-      n('offsetX', 'fx.port.offsetX', 0, -100, 100, 0.01), n('offsetY', 'fx.port.offsetY', 0, -100, 100, 0.01), n('rotation', 'fx.port.rotation', 0, -3600, 3600, 1), n('cx', 'fx.port.centerX', 0.5, -1, 2, 0.01), n('cy', 'fx.port.centerY', 0.5, -1, 2, 0.01)],
+      n('offsetX', 'fx.port.offsetX', 0, -100, 100, 0.01), n('offsetY', 'fx.port.offsetY', 0, -100, 100, 0.01), n('rotation', 'fx.port.rotation', 0, -3600, 3600, 1), n('cx', 'fx.port.centerX', 0.5, -1, 2, 0.01), n('cy', 'fx.port.centerY', 0.5, -1, 2, 0.01),
+      col('colorA', 'fx.port.colorA', '#000000'), col('colorB', 'fx.port.colorB', '#ffffff')],
     outputs: OUT,
-    evaluate: (ctx, i) => ({ image: run(ctx, COORDS, W(ctx, i), { mode: ['uv', 'polar', 'linearX', 'linearY', 'radial', 'angle', 'diamond'].indexOf(i.mode || 'uv'), tile: [num(i.tileX, 1), num(i.tileY, 1)], offset: [num(i.offsetX), num(i.offsetY)], rot: deg(i.rotation), center: [num(i.cx, 0.5), num(i.cy, 0.5)] }) }) });
+    evaluate: (ctx, i) => ({ image: run(ctx, COORDS, W(ctx, i), { mode: ['uv', 'polar', 'linearX', 'linearY', 'radial', 'angle', 'diamond'].indexOf(i.mode || 'uv'), tile: [num(i.tileX, 1), num(i.tileY, 1)], offset: [num(i.offsetX), num(i.offsetY)], rot: deg(i.rotation), center: [num(i.cx, 0.5), num(i.cy, 0.5)], colA: rgb(i.colorA ?? '#000000'), colB: rgb(i.colorB ?? '#ffffff') }) }) });
   R({ id: 'fx.fractalNoise', label: 'fx.fractalNoise', category: 'generate', animated: true,
     inputs: [sel('kind', 'fx.port.noiseType', ['basic', 'turbulent', 'ridged'], 'basic'), n('scale', 'fx.port.size', 120, 1, 4000, 1), n('octaves', 'fx.port.octaves', 5, 1, 8, 1), n('speed', 'fx.port.evolution', 0.3, -20, 20, 0.05),
-      n('contrast', 'fx.port.contrast', 1, 0, 10, 0.05), n('brightness', 'fx.port.brightness', 0, -1, 1, 0.01), n('seed', 'fx.port.seed', 1, 0, 1000, 1), n('offsetX', 'fx.port.offsetX', 0, -1e4, 1e4, 0.1), n('offsetY', 'fx.port.offsetY', 0, -1e4, 1e4, 0.1)],
+      n('contrast', 'fx.port.contrast', 1, 0, 10, 0.05), n('brightness', 'fx.port.brightness', 0, -1, 1, 0.01), n('seed', 'fx.port.seed', 1, 0, 1000, 1), n('offsetX', 'fx.port.offsetX', 0, -1e4, 1e4, 0.1), n('offsetY', 'fx.port.offsetY', 0, -1e4, 1e4, 0.1),
+      col('colorA', 'fx.port.colorA', '#000000'), col('colorB', 'fx.port.colorB', '#ffffff')],
     outputs: OUT,
-    evaluate: (ctx, i) => ({ image: run(ctx, FRACTAL, W(ctx, i), { kind: ['basic', 'turbulent', 'ridged'].indexOf(i.kind || 'basic'), scale: num(i.scale, 120), octaves: num(i.octaves, 5), speed: num(i.speed, 0.3), contrast: num(i.contrast, 1), brightness: num(i.brightness), seed: num(i.seed, 1), offset: [num(i.offsetX), num(i.offsetY)] }) }) });
+    evaluate: (ctx, i) => ({ image: run(ctx, FRACTAL, W(ctx, i), { kind: ['basic', 'turbulent', 'ridged'].indexOf(i.kind || 'basic'), scale: num(i.scale, 120), octaves: num(i.octaves, 5), speed: num(i.speed, 0.3), contrast: num(i.contrast, 1), brightness: num(i.brightness), seed: num(i.seed, 1), offset: [num(i.offsetX), num(i.offsetY)], colA: rgb(i.colorA ?? '#000000'), colB: rgb(i.colorB ?? '#ffffff') }) }) });
   R({ id: 'fx.voronoi', label: 'fx.voronoi', category: 'generate', animated: true,
     inputs: [sel('mode', 'fx.port.mode', ['distance', 'edges', 'cells', 'colors'], 'distance'), n('scale', 'fx.port.size', 80, 2, 4000, 1), n('jitter', 'fx.port.randomness', 1, 0, 1, 0.01), n('speed', 'fx.port.speed', 0, -20, 20, 0.05), n('seed', 'fx.port.seed', 1, 0, 1000, 1)],
     outputs: OUT,
@@ -273,10 +275,10 @@ export function registerEffects21(engine: Engine): void {
   R({ id: 'fx.colorRamp', label: 'fx.colorRamp', category: 'color',
     inputs: [img(), col('c0', 'fx.port.stop1', '#000000'), n('p0', 'fx.port.at1', 0, 0, 1, 0.01), col('c1', 'fx.port.stop2', '#3a2a7a'), n('p1', 'fx.port.at2', 0.35, 0, 1, 0.01),
       col('c2', 'fx.port.stop3', '#e0607e'), n('p2', 'fx.port.at3', 0.7, 0, 1, 0.01), col('c3', 'fx.port.stop4', '#ffe9b0'), n('p3', 'fx.port.at4', 1, 0, 1, 0.01),
-      sel('interp', 'fx.port.interpolation', ['linear', 'smooth', 'constant'], 'linear'), bool('useAlpha', 'fx.port.keepAlpha', true)],
+      sel('interp', 'fx.port.interpolation', ['linear', 'smooth', 'constant'], 'linear'), bool('useAlpha', 'fx.port.keepAlpha', true), n('amount', 'fx.port.amount', 1, 0, 1, 0.01)],
     outputs: OUT,
     evaluate: (ctx, i) => ({ image: i.image ? run(ctx, RAMP, i.image, { c0: rgb(i.c0 ?? '#000'), c1: rgb(i.c1 ?? '#3a2a7a'), c2: rgb(i.c2 ?? '#e0607e'), c3: rgb(i.c3 ?? '#ffe9b0'),
-      pos: [num(i.p0), Math.max(num(i.p0), num(i.p1, 0.35)), Math.max(num(i.p1, 0.35), num(i.p2, 0.7)), Math.max(num(i.p2, 0.7), num(i.p3, 1))], interp: ['linear', 'smooth', 'constant'].indexOf(i.interp || 'linear'), useAlpha: i.useAlpha === false ? 0 : 1 }) : null }) });
+      pos: [num(i.p0), Math.max(num(i.p0), num(i.p1, 0.35)), Math.max(num(i.p1, 0.35), num(i.p2, 0.7)), Math.max(num(i.p2, 0.7), num(i.p3, 1))], interp: ['linear', 'smooth', 'constant'].indexOf(i.interp || 'linear'), useAlpha: i.useAlpha === false ? 0 : 1, amount: num(i.amount, 1) }) : null }) });
   R({ id: 'fx.threshold', label: 'fx.threshold', category: 'color',
     inputs: [img(), n('level', 'fx.port.level', 0.5, 0, 1, 0.01), n('soft', 'fx.port.softness', 0.02, 0, 1, 0.01), bool('invert', 'fx.port.invert')],
     outputs: OUT,

@@ -16,7 +16,7 @@
   <a href="https://github.com/D4eee/Visual-Novel-Editor/releases/latest">下载编辑器</a> ·
   <a href="docs/user-guide/README.zh-CN.md">使用指南</a> ·
   <a href="docs/mcp/README.md">MCP / AI 工具指南</a> ·
-  <a href="docs/release-notes/v2.1.0.md#简体中文">更新说明</a> ·
+  <a href="docs/release-notes/v2.1.1.md#简体中文">更新说明</a> ·
   <a href="community/README.zh-CN.md">模组与预设</a> ·
   <a href="docs/modding/getting-started.zh-CN.md">模块开发入门</a>
 </p>
@@ -92,16 +92,17 @@ codesign --force --deep --sign - "/Applications/Visual Novel Editor.app"
 
 [快速上手教程](docs/user-guide/getting-started.zh-CN.md) 会带你完成一个拥有两条路线的小故事。
 
-## 2.1.0 更新亮点
+## 2.1 更新亮点
 
 - **用节点图做转场：** 用“上一页 / 下一页 / 进度”搭建转场，内置 20 个现成的转场图（燃烧、圆形开合、时钟擦除、墨水、碎片、像素化、漩涡、故障、推移……），还能粘贴 GL Transitions 着色器代码。剧情图里的每条连线都可以有自己的转场。
 - **画面效果：** 作用于整个页面的特效节点图——胶片颗粒、辉光、调色、LUT；加在全局页面上则作用于所有页面。
 - **更多节点，更好用的节点图：** 坐标、分形噪声、细胞、图案、图片、图像运算、置换和 UV 贴图、颜色渐变映射、LUT（Premiere、After Effects、DaVinci 导出的 .cube）、辉光、颗粒、抖动。每个节点都有实时预览；节点组（⌘G）和“我的节点”；转接点和框。特效节点图和几何节点现在共用一套数值节点。
 - **在任何页面编辑全局脚本：** 交互面板可以切换“本页 / 全局 / 都显示”；借助标签、“触发事件的元素”和页面积木，一个全局脚本就能在所有页面起作用；全局脚本还可以跨页面持续运行。
 - **导入 Lottie：** 用 Bodymovin 从 After Effects 导出的动画会转成由元素和关键帧组成的合成，形状是可以变形的自由路径。
-- 项目以格式 12 打开（旧项目会自动转换）；引擎 1.7、模组 API 1.12。
+- **2.1.1：** 在全局页面的属性栏里就能添加作用于所有页面的画面效果；现成的和 AI 写的节点图自动排好、节点不再重叠；减少相似的节点（渐变映射并入颜色渐变映射，噪声和渐变并入分形噪声和“坐标与渐变”，名称更清楚）；问题面板会列出作用于其他页面的全局脚本；Lottie 移到“添加图层 › 媒体”；修复窄窗口和中文时间格式的问题。
+- 项目以格式 13 打开（旧项目会自动转换）；引擎 1.7.1、模组 API 1.12。
 
-查看[完整更新说明](docs/release-notes/v2.1.0.md#简体中文)。首页介绍以当前源码为准；更新说明记录对应已发布版本的变化。之前的版本：[2.0.0](docs/release-notes/v2.0.0.md#简体中文)、[1.6.0](docs/release-notes/v1.6.0.md#简体中文)、[1.5.0](docs/release-notes/v1.5.0.md#简体中文)、[1.4.0](docs/release-notes/v1.4.0.md#简体中文)、[1.3.1](docs/release-notes/v1.3.1.md#简体中文)、[1.3.0](docs/release-notes/v1.3.0.md#简体中文)、[1.2.0](docs/release-notes/v1.2.0.md#简体中文)、[1.1.1](docs/release-notes/v1.1.1.md#简体中文)、[1.1.0](docs/release-notes/v1.1.0.md#简体中文)、[1.0.0](docs/release-notes/v1.0.0.md#简体中文)、[0.3.1](docs/release-notes/v0.3.1.md#简体中文)。
+查看[完整更新说明](docs/release-notes/v2.1.1.md#简体中文)。首页介绍以当前源码为准；更新说明记录对应已发布版本的变化。之前的版本：[2.1.0](docs/release-notes/v2.1.0.md#简体中文)、[2.0.0](docs/release-notes/v2.0.0.md#简体中文)、[1.6.0](docs/release-notes/v1.6.0.md#简体中文)、[1.5.0](docs/release-notes/v1.5.0.md#简体中文)、[1.4.0](docs/release-notes/v1.4.0.md#简体中文)、[1.3.1](docs/release-notes/v1.3.1.md#简体中文)、[1.3.0](docs/release-notes/v1.3.0.md#简体中文)、[1.2.0](docs/release-notes/v1.2.0.md#简体中文)、[1.1.1](docs/release-notes/v1.1.1.md#简体中文)、[1.1.0](docs/release-notes/v1.1.0.md#简体中文)、[1.0.0](docs/release-notes/v1.0.0.md#简体中文)、[0.3.1](docs/release-notes/v0.3.1.md#简体中文)。
 
 ## 文档导航
 

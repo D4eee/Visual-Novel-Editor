@@ -23,7 +23,7 @@
 
 ## 源码依据 / Source baseline
 
-按 **2.1.0** 源码核对（[v2.1.0](https://github.com/D4eee/Visual-Novel-Editor/tree/v2.1.0)）。2.1.0 新增 5 个工具：`list_effect_nodes`（只读）、`set_effect_graph`、`set_transition`、`set_tags`、`import_lottie`。安装包中的功能可能随版本不同。
+按 **2.1.1** 源码核对（[v2.1.1](https://github.com/D4eee/Visual-Novel-Editor/tree/v2.1.1)）。2.1.1 没有增减工具：`set_effect_graph` 和 `set_transition` 添加的节点图会自动排版，现成节点图用编辑器当前语言命名。2.1.0 新增 5 个工具：`list_effect_nodes`（只读）、`set_effect_graph`、`set_transition`、`set_tags`、`import_lottie`。安装包中的功能可能随版本不同。
 
 | Source | Responsibility |
 | --- | --- |

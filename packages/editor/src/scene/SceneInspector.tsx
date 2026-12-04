@@ -62,6 +62,7 @@ export function SceneInspector({ session, nodeId }: { session: ProjectSession; n
           <p className="muted small">{t('global.note')}</p>
           <p className="muted small">{t('global.inspectorHelp')}</p>
         </div>
+        <GlobalScreenEffect session={session} />
       </div>
     );
   }
@@ -176,6 +177,7 @@ function SceneProps({ session, nodeId, scene }: { session: ProjectSession; nodeI
   const node = session.project.nodes[nodeId];
   const upd = (label: string, fn: (s: SceneData) => void, mk?: string) => updateScene(session, nodeId, label, fn, mk);
   const tr = scene.transition;
+  const globalPost = (session.project.nodes[GLOBAL_NODE_ID]?.data as SceneData | undefined)?.post || null;
   const ui = session.sceneUI(nodeId);
   const tab = ui.inspectorTab === 'presets' ? 'presets' : 'options';
   return (
@@ -197,6 +199,10 @@ function SceneProps({ session, nodeId, scene }: { session: ProjectSession; nodeI
           <span className="muted small grow">{scene.post ? (effectGraphOf(session.project, scene.post)?.name || t('post.graph')) : t('common.none')}</span>
           <Button small icon="screenFx" onClick={() => session.setSceneUI(nodeId, { effectsOpen: 'screen' })}>{scene.post ? t('common.edit') : t('post.add')}</Button>
         </div>
+        {globalPost && <div className="row-inline post-global-note">
+          <Icon name="globe" size={12} /><span className="muted small grow">{t('post.alsoGlobal', { name: effectGraphOf(session.project, globalPost)?.name || t('post.graph') })}</span>
+          <Button small kind="ghost" onClick={() => openGlobalScreenEffect(session)}>{t('common.edit')}</Button>
+        </div>}
       </Section>
       <Section id="scene.transition" title={t('scene.transitionIn')}>
         <TransitionField session={session} value={tr} label={t('scene.transition')} inheritLabel={t('scene.transitionDefault')}
@@ -247,5 +253,25 @@ function TagsField({ session, value, onChange }: { session: ProjectSession; valu
         <datalist id="vne-tags">{known.map((k) => <option key={k} value={k} />)}</datalist>
       </div>
     </Field>
+  );
+}
+
+/** Open the global page with its screen effect (it applies to every page). */
+function openGlobalScreenEffect(session: ProjectSession): void {
+  session.openNode(GLOBAL_NODE_ID);
+  session.setSceneUI(GLOBAL_NODE_ID, { effectsOpen: 'screen' });
+}
+
+/** The global page's screen effect: shown over every page, after each page's own (2.1.1). */
+function GlobalScreenEffect({ session }: { session: ProjectSession }) {
+  const t = useT();
+  const post = (session.project.nodes[GLOBAL_NODE_ID]?.data as SceneData | undefined)?.post || null;
+  return (
+    <Section id="global.post" title={t('post.graphAll')} tip={t('post.introGlobal')}>
+      <div className="row-inline">
+        <span className="muted small grow">{post ? (effectGraphOf(session.project, post)?.name || t('post.graph')) : t('common.none')}</span>
+        <Button small icon="screenFx" onClick={() => session.setSceneUI(GLOBAL_NODE_ID, { effectsOpen: 'screen' })}>{post ? t('common.edit') : t('post.add')}</Button>
+      </div>
+    </Section>
   );
 }

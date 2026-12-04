@@ -14,9 +14,9 @@ Going to a page with a *Go to* block or a jump uses the page's own transition (t
 
 Every transition picker lists:
 
-- **Built in**: Fade (through a color), Dissolve, Slide, Wipe, Zoom, Blinds, None. Some have settings (color, direction, softness, count).
+- **Built in**: Fade through color, Slide, Wipe, Zoom, Cut. Some have settings (color, direction, softness). Since 2.1.1 the built-in *Dissolve* and *Blinds* are listed only where a project already uses them (they still work): pick the ready-made *Cross-fade* and *Blinds* instead.
 - **Transition graphs**: the project's own graphs.
-- **Ready-made graphs**: Cross-fade, Noise dissolve, Burn, Linear wipe, Clock wipe, Iris, Diamond, Blinds, Cells, Blocks, Ink, Pixelate, Zoom blur, Swirl, Glitch, Heat haze, Push left, Push up, Cover from the right, Flash, GL Transitions code. Picking one copies it into the project as a transition graph you can change.
+- **Ready-made graphs**: Cross-fade, Noise dissolve, Burn, Linear wipe, Clock wipe, Iris, Diamond, Blinds, Cells, Blocks, Ink, Pixelate, Zoom blur, Swirl, Glitch, Heat haze, Push left, Push up, Cover from the right, Flash, GL Transitions code. Picking one copies it into the project as a transition graph you can change, named in the editor's language and laid out so no nodes overlap.
 - **New transition graph…**: an empty graph (a cross-fade) that opens in its own tab.
 
 **Duration** is in seconds. **Edit transition graph** opens the graph.

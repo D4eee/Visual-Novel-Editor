@@ -219,7 +219,7 @@ export function EffectPresetManager({ session, nodeId, layerIds, onClose }: { se
               <span><Icon name="workflow" size={12} /> {t('fxp.nodes', { n: cur.graph.nodes.length })}</span>
               <span><Icon name="sliders" size={12} /> {cur.graph.params.length ? cur.graph.params.map((p) => p.name).join(', ') : t('fxp.noParams')}</span>
               {cur.requires.length > 0 && <span title={t('fxp.requiresHint')}><Icon name="module" size={12} /> {cur.requires.join(', ')}</span>}
-              <span className="muted">{new Date(cur.savedAt).toLocaleString()}</span>
+              <span className="muted">{new Date(cur.savedAt).toLocaleString(store.i18n.locale)}</span>
             </div>
             <div className="fxp-chain">
               {cur.graph.nodes.slice().sort((a, b) => a.x - b.x || a.y - b.y).map((n) => {

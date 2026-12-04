@@ -42,7 +42,7 @@ Global scripts can react to what happens on any page:
 - **Tags**: give elements tags in the inspector (for example *#door* on every door of every page). In an element slot, *Every element tagged #door* makes a trigger fire for any of them (*When [every element tagged #door] is clicked*) and makes an action run once for each of them on the page shown.
 - **The element of the event**: in an action, *The element of the event* is the element that started the script (the door that was clicked), so one script can open whichever door the player chose.
 - **Pages**: *When page [any page / a page] starts*, *current page*, *the page is [page]*, *[element] has tag [tag]*.
-- **Elements of other pages**: a global script may pick an element of any page; the picker names its page (*Door · Hall*). Blocks that act on it run only while that page is shown, and are skipped elsewhere (the preview lists them as a warning).
+- **Elements of other pages**: a global script may pick an element of any page; the picker names its page (*Door · Hall*). Blocks that act on it run only while that page is shown, and are skipped elsewhere: the preview lists each one as a warning, and the **Problems** panel lists every such element with its page (as information, not an error).
 
 Global scripts start again on each page. **Keep running across pages** (in the script's ⋯ menu; 🔁 on the trigger) keeps one running from page to page — for timers and loops that watch the whole game.
 

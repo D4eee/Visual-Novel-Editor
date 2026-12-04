@@ -5,6 +5,7 @@ import type { ProjectSession } from '../state/session';
 import { useSession, useT, store } from '../state/store';
 import { sceneOf, updateScene } from '../scene/sceneOps';
 import { EFFECT_PRESETS, POST_PRESETS } from './presets';
+import { tidyNodeGraph } from '../graph/layout';
 import { FxGraph } from './FxGraph';
 import { effectMenuItems, saveEffectAsPreset, applyEffectPreset, useEffectPresets } from './userPresets';
 import { Button, IconButton, Select, Empty, TextInput, cx } from '../ui/controls';
@@ -26,15 +27,31 @@ export function EffectsPanel({ session, nodeId, initialMode }: { session: Projec
   const frameRef = useRef<() => void>(() => {});
   const refit = () => setTimeout(() => frameRef.current(), 60);
 
+  // The window's title follows the mode (it is keyed by `effectsOpen`).
+  const switchMode = (m: 'layer' | 'screen') => { setMode(m); session.setSceneUI(nodeId, { effectsOpen: m === 'screen' ? 'screen' : true }); };
   const switcher = (
     <div className="seg fx-mode" role="tablist">
-      <button type="button" className={cx('seg-btn', mode === 'layer' && 'active')} onClick={() => setMode('layer')} title={t('post.elementHint')}><Icon name="sparkles" size={12} />{t('post.element')}</button>
-      <button type="button" className={cx('seg-btn', mode === 'screen' && 'active')} onClick={() => setMode('screen')} title={t('post.screenHint')}><Icon name="screenFx" size={12} />{t('post.screen')}</button>
+      <button type="button" className={cx('seg-btn', mode === 'layer' && 'active')} onClick={() => switchMode('layer')} title={t('post.elementHint')}><Icon name="sparkles" size={12} />{t('post.element')}</button>
+      <button type="button" className={cx('seg-btn', mode === 'screen' && 'active')} onClick={() => switchMode('screen')} title={t('post.screenHint')}><Icon name="screenFx" size={12} />{t('post.screen')}</button>
     </div>
   );
 
   if (mode === 'screen') return <ScreenEffect session={session} nodeId={nodeId} scene={scene} switcher={switcher} />;
-  if (!layer) return <div className="effects-empty">{switcher}<Empty icon="sparkles" title={t('effects.selectLayer')}>{t('effects.selectLayerText')}</Empty></div>;
+  if (!layer) {
+    // Pick the element here instead of a dead end (2.1.1).
+    const visual = scene.layers.filter((l) => session.engine.layerTypes.get(l.type)?.visual !== false && l.type !== 'core.bone');
+    return (
+      <div className="effects-empty">{switcher}
+        <Empty icon="sparkles" title={t('effects.pickElement')}>{t('effects.selectLayerText')}</Empty>
+        <div className="fx-pick-list">
+          {visual.map((l) => <button key={l.id} type="button" className="fx-pick" onClick={() => session.setSceneUI(nodeId, { selectedLayers: [l.id] })}>
+            <Icon name={(session.engine.layerTypes.get(l.type) as any)?.icon || 'layers'} size={14} /><span className="grow">{l.name}</span>{l.effect ? <Icon name="sparkles" size={12} className="muted" /> : null}
+          </button>)}
+          {!visual.length && <span className="muted small">{t('effects.noElements')}</span>}
+        </div>
+      </div>
+    );
+  }
 
   const linked = layer.effect?.kind === 'ref' ? session.project.effectGraphs.find((g) => g.id === (layer.effect as any).graphId) : null;
   const graph: EffectGraph | null = layer.effect?.kind === 'inline' ? layer.effect.graph : linked || null;
@@ -51,7 +68,7 @@ export function EffectsPanel({ session, nodeId, initialMode }: { session: Projec
 
   const applyPreset = (id: string) => {
     const p = EFFECT_PRESETS.find((x) => x.id === id)!;
-    updateScene(session, nodeId, t('effects.add'), (s) => { const l = s.layers.find((x) => x.id === layer.id)!; l.effect = { kind: 'inline', graph: p.make() }; });
+    updateScene(session, nodeId, t('effects.add'), (s) => { const l = s.layers.find((x) => x.id === layer.id)!; const g = p.make(); if (p.id !== 'empty') g.name = t(p.label); tidyNodeGraph(session.engine, g); l.effect = { kind: 'inline', graph: g }; });
     refit();
   };
 
@@ -130,8 +147,8 @@ function ScreenEffect({ session, nodeId, scene, switcher }: { session: ProjectSe
     if (s.post?.kind === 'inline') fn(s.post.graph);
     else if (s.post?.kind === 'ref') { const g = d.effectGraphs.find((x) => x.id === (s.post as any).graphId); if (g) fn(g); }
   }, mk ? { mergeKey: mk } : undefined);
-  const use = (make: () => EffectGraph) => {
-    updateScene(session, nodeId, t('post.add'), (s) => { const g = make(); g.kind = 'post'; s.post = { kind: 'inline', graph: g }; });
+  const use = (make: () => EffectGraph, name?: string) => {
+    updateScene(session, nodeId, t('post.add'), (s) => { const g = make(); g.kind = 'post'; if (name) g.name = name; tidyNodeGraph(session.engine, g); s.post = { kind: 'inline', graph: g }; });
     setTimeout(() => frameRef.current(), 60);
   };
   const hint = <p className="muted small">{isGlobal ? t('post.introGlobal') : t('post.intro')}</p>;
@@ -141,7 +158,7 @@ function ScreenEffect({ session, nodeId, scene, switcher }: { session: ProjectSe
         {switcher}
         {hint}
         <div className="preset-grid">
-          {POST_PRESETS.map((p) => <button key={p.id} type="button" className="preset" onClick={() => use(p.make)}><Icon name={p.id === 'empty' ? 'plus' : 'screenFx'} size={16} /><span>{t(p.label)}</span></button>)}
+          {POST_PRESETS.map((p) => <button key={p.id} type="button" className="preset" onClick={() => use(p.make, p.id === 'empty' ? undefined : t(p.label))}><Icon name={p.id === 'empty' ? 'plus' : 'screenFx'} size={16} /><span>{t(p.label)}</span></button>)}
         </div>
         {session.project.effectGraphs.length > 0 && (
           <div className="row-inline">

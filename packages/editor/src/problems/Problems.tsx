@@ -1,4 +1,4 @@
-import { hasSceneData } from '@vne/core';
+import { GLOBAL_NODE_ID, hasSceneData } from '@vne/core';
 import type { Issue } from '@vne/core';
 import type { ProjectSession } from '../state/session';
 import { useSession, useT, store } from '../state/store';
@@ -40,7 +40,7 @@ export function IssueList({ session, issues, limit = 200 }: { session: ProjectSe
             <button type="button" className={cx('issue', i.severity)} onClick={() => goToIssue(session, i)} disabled={!i.target}>
               <Icon name={i.severity === 'error' ? 'error' : i.severity === 'warning' ? 'warning' : 'info'} size={14} />
               <span className="issue-text">{t(i.message, translateParams(session, i.params))}</span>
-              {node && <span className="issue-where">{node.name}</span>}
+              {node && <span className="issue-where">{node.id === GLOBAL_NODE_ID ? t('global.title') : node.name}</span>}
             </button>
           </li>
         );
@@ -75,7 +75,7 @@ export function ProblemsPanel({ session }: { session: ProjectSession }) {
     const n = i.target?.nodeId ? session.project.nodes[i.target.nodeId] : null;
     const ch = !n && i.target?.chapterId ? session.project.chapters.find((c) => c.id === i.target!.chapterId) : null;
     const key = n ? `n:${n.id}` : ch ? `c:${ch.id}` : 'project';
-    const label = n ? n.name : ch ? ch.name : t('console.project');
+    const label = n ? (n.id === GLOBAL_NODE_ID ? t('global.title') : n.name) : ch ? ch.name : t('console.project');
     const icon = n ? session.engine.nodeTypes.get(n.type)?.icon || 'scene' : ch ? 'book' : 'settings';
     if (!groups.has(key)) groups.set(key, { label, icon, items: [] });
     groups.get(key)!.items.push(i);

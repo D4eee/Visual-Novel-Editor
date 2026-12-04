@@ -263,10 +263,12 @@ export function NodeGraphEditor(p: NodeGraphEditorProps) {
 
   const frameAll = () => {
     const r = ref.current?.getBoundingClientRect();
-    if (r) setView(fitView(gnodes.filter((n) => n.variant !== 'frame').map((n) => ({ x: n.x, y: n.y, width: n.width + 10 })), r.width, r.height, 40));
+    // Real node heights (previews make nodes tall); offsetHeight is not affected by the zoom.
+    const heightOf = (id: string) => (ref.current?.querySelector(`.gnode[data-id="${CSS.escape(id)}"]`) as HTMLElement | null)?.offsetHeight || 140;
+    if (r) setView(fitView(gnodes.filter((n) => n.variant !== 'frame').map((n) => ({ x: n.x, y: n.y, width: n.width + 10, height: heightOf(n.id) })), r.width, r.height, 40));
   };
   if (p.frameRef) p.frameRef.current = frameAll;
-  useEffect(() => { const h = setTimeout(frameAll, 30); return () => clearTimeout(h); }, [path.join('/')]);
+  useEffect(() => { const h = setTimeout(frameAll, 30), h2 = setTimeout(frameAll, 400); return () => { clearTimeout(h); clearTimeout(h2); }; }, [path.join('/')]);
 
   const deleteSel = () => editCur(t('effects.delete'), (g, parent) => {
     const ids = sel.nodes.filter((id) => id !== GIN && id !== GOUT);

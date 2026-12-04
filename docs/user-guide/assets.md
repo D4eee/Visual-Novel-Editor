@@ -12,7 +12,7 @@ Supported: PNG, JPEG, WebP, AVIF, GIF, SVG, BMP · MP3, OGG/Opus, WAV, M4A/AAC, 
 
 ## Lottie animations (After Effects)
 
-**Add element → Animation → Lottie animation (After Effects)…** imports a `.json` exported with [Bodymovin](https://aescripts.com/bodymovin/) (or from LottieFiles). It becomes a **composition** of ordinary elements with keyframes, placed on the page and looping:
+**Add layer → Media → Lottie animation (After Effects)…** imports a `.json` exported with [Bodymovin](https://aescripts.com/bodymovin/) (or from LottieFiles). It becomes a **composition** of ordinary elements with keyframes, placed on the page and looping:
 
 - each Lottie layer becomes a group (position, scale, rotation, opacity) with a group for its anchor point;
 - shape groups become **free shapes** (SVG paths; animated paths morph between keys), with their fill and stroke (two-color gradients);
