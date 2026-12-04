@@ -15,8 +15,7 @@ import { ModuleWorkspace } from '../modules/ModuleWorkspace';
 import { Tabs, Button } from '../ui/controls';
 import { DockArea, useStoredLayout, layoutPanels, removePanel, reopen, tabs as dockTabs, split as dockSplit } from '../ui/dock/Dock';
 import type { DockLayout, DockNode, PanelSpec } from '../ui/dock/Dock';
-import { Sequence } from './Sequence';
-import { usePlayback } from './playback';
+import { VideoEditor } from './VideoEditor';
 import { Icon } from '../ui/Icon';
 import { Modal } from '../ui/Modal';
 import { GLOBAL_NODE_ID } from '@vne/core';
@@ -33,10 +32,9 @@ export function SceneEditor({ session, nodeId }: { session: ProjectSession; node
   const node = session.project.nodes[nodeId];
   const scene = sceneOf(session, nodeId);
   const ui = session.sceneUI(nodeId);
-  usePlayback(session, nodeId, scene || null);
   const bottomPanels = session.ext.panels.filter((p) => p.location === 'bottom');
   const modIds = bottomPanels.map((p) => `mod:${p.id}`);
-  const known = new Set(['layers', 'canvas', 'timeline', 'keyframes', 'behaviors', ...modIds]);
+  const known = new Set(['layers', 'canvas', 'timeline', 'behaviors', ...modIds]);
   const [layout, setLayout] = useStoredLayout('vne.dock.scene.v1', () => scenePreset('default', modIds), known, ['canvas']);
   const [maximized, setMaximized] = useState<string | null>(null);
   const revealRef = useRef<((p: string) => void) | null>(null);
@@ -70,8 +68,7 @@ export function SceneEditor({ session, nodeId }: { session: ProjectSession; node
       </div>
     ) },
     { id: 'layers', title: t('scene.layersShort'), icon: 'layers', render: () => <div className="scene-layers"><LayersPanel session={session} nodeId={nodeId} /></div> },
-    { id: 'timeline', title: t('scene.timeline'), icon: 'timeline', badge: scene.animations.length > 1 ? scene.animations.length : null, render: () => <Sequence session={session} nodeId={nodeId} /> },
-    { id: 'keyframes', title: t('dock.keyframes'), icon: 'keyframe', render: () => <Timeline session={session} nodeId={nodeId} mode="keys" /> },
+    { id: 'timeline', title: t('scene.timeline'), icon: 'timeline', badge: scene.animations.length > 1 ? scene.animations.length : null, render: () => <Timeline session={session} nodeId={nodeId} /> },
     { id: 'behaviors', title: t('scene.behaviors'), icon: 'script', badge: scene.scripts.length || null, render: () => <SceneScripts session={session} nodeId={nodeId} scene={scene} /> },
     ...bottomPanels.map((p) => ({ id: `mod:${p.id}`, title: t(p.title), icon: p.icon || 'module', render: () => <ModulePanelHost key={p.id} session={session} panel={p} nodeId={nodeId} /> })),
   ];
@@ -128,6 +125,7 @@ export function SceneEditor({ session, nodeId }: { session: ProjectSession; node
           <div className="effects-modal"><EffectsPanel key={String(ui.effectsOpen)} session={session} nodeId={nodeId} initialMode={ui.effectsOpen === 'screen' ? 'screen' : 'layer'} /></div>
         </Modal>
       )}
+      {ui.videoEdit && <VideoEditor session={session} hostId={nodeId} node={ui.videoEdit.node} blockId={ui.videoEdit.blockId} onClose={() => session.setSceneUI(nodeId, { videoEdit: null })} />}
       {ui.geoOpen && ui.selectedLayers[0] && (
         <Modal title={t('geo.editFor', { layer: scene.layers.find((l) => l.id === ui.selectedLayers[0])?.name || '' })} icon={<Icon name="geoNodes" size={16} />} width={1180} onClose={() => session.setSceneUI(nodeId, { geoOpen: false })}>
           <div className="effects-modal"><GeoNodesPanel session={session} nodeId={nodeId} /></div>
@@ -145,26 +143,22 @@ export function SceneEditor({ session, nodeId }: { session: ProjectSession; node
 
 /* ---------------- window layouts ---------------- */
 
-const SCENE_PRESETS = ['default', 'editing', 'animation', 'scripting'] as const;
-const PRESET_ICONS: Record<string, string> = { default: 'layout', editing: 'scissors', animation: 'keyframe', scripting: 'script' };
+const SCENE_PRESETS = ['default', 'animation', 'scripting'] as const;
+const PRESET_ICONS: Record<string, string> = { default: 'layout', animation: 'keyframe', scripting: 'script' };
 
 /** The scene editor's preset layouts. */
 export function scenePreset(id: string, mods: string[] = []): DockLayout {
   const L = () => dockTabs(['layers']);
   const C = () => dockTabs(['canvas']);
   let root: DockNode;
-  if (id === 'editing') {
-    root = dockSplit('col', [dockSplit('row', [dockTabs(['layers', 'behaviors']), C(), dockTabs(['keyframes'])], [0.18, 0.57, 0.25]), dockTabs(['timeline', ...mods])], [0.5, 0.5]);
-  } else if (id === 'animation') {
-    root = dockSplit('col', [dockSplit('row', [L(), C()], [0.2, 0.8]), dockSplit('row', [dockTabs(['keyframes']), dockTabs(['timeline', 'behaviors', ...mods])], [0.6, 0.4])], [0.55, 0.45]);
+  if (id === 'animation') {
+    root = dockSplit('col', [dockSplit('row', [L(), C()], [0.22, 0.78]), dockTabs(['timeline', 'behaviors', ...mods])], [0.5, 0.5]);
   } else if (id === 'scripting') {
-    root = dockSplit('row', [L(), dockSplit('col', [C(), dockTabs(['behaviors', 'timeline', 'keyframes', ...mods])], [0.45, 0.55])], [0.18, 0.82]);
+    root = dockSplit('row', [L(), dockSplit('col', [C(), dockTabs(['behaviors', 'timeline', ...mods])], [0.45, 0.55])], [0.2, 0.8]);
   } else {
     id = 'default';
-    // On narrower screens the keyframes share the timeline's group (clicking an element switches to them).
     const narrow = typeof window !== 'undefined' && window.innerWidth < 1500;
-    const bottom = narrow ? dockTabs(['timeline', 'keyframes', 'behaviors', ...mods]) : dockSplit('row', [dockTabs(['timeline', 'behaviors', ...mods]), dockTabs(['keyframes'])], [0.62, 0.38]);
-    root = dockSplit('row', [L(), dockSplit('col', [C(), bottom], [0.56, 0.44])], narrow ? [0.25, 0.75] : [0.2, 0.8]);
+    root = dockSplit('row', [L(), dockSplit('col', [C(), dockTabs(['timeline', 'behaviors', ...mods])], [0.6, 0.4])], narrow ? [0.25, 0.75] : [0.2, 0.8]);
   }
   return { v: 1, root, floats: [], preset: id };
 }
@@ -221,7 +215,7 @@ function SceneScripts({ session, nodeId, scene }: { session: ProjectSession; nod
     <BlockWorkspace
       stacks={stacks}
       mode="scene"
-      ctx={{ project: session.project, scene: scope === 'global' && globalScene ? globalScene : scene, t, engine: session.engine, nodeId: scope === 'global' ? GLOBAL_NODE_ID : nodeId, hostPage: scope === 'global' ? nodeId : null }}
+      ctx={{ project: session.project, scene: scope === 'global' && globalScene ? globalScene : scene, t, engine: session.engine, nodeId: scope === 'global' ? GLOBAL_NODE_ID : nodeId, hostPage: scope === 'global' ? nodeId : null, openMediaEdit: (blockId) => session.setSceneUI(nodeId, { videoEdit: { node: scope === 'global' ? GLOBAL_NODE_ID : nodeId, blockId } }) }}
       selectedStack={ui.scriptId}
       onSelectStack={(id) => session.setSceneUI(nodeId, { scriptId: id })}
       onChange={onChange}

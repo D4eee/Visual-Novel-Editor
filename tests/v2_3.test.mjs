@@ -147,3 +147,29 @@ test('sequence edits: cut, ripple delete, ripple / roll trims, slip, slide, spee
   S.rippleTrimToPlayhead(c, at, 0.5, 'before', len);
   assert.ok(near(get('a').start, 0) && near(get('a').trimIn, 1));
 });
+
+test('2.3.1 video edits: what plays when, length, the play block passes its edit', () => {
+  const len = (id) => ({ v1: 10, v2: 4, s: 6 })[id];
+  const e = {
+    video: [{ id: 'a', trackId: 'V1', assetId: 'v1', start: 0, trimIn: 2, duration: 3 }, { id: 'b', trackId: 'V1', assetId: 'v2', start: 4, trimIn: 0, duration: 2, speed: 2, fadeIn: 1 }],
+    videoTrack: { volume: 0.5 },
+    audioTracks: [{ id: 'A1', name: 'Music', bus: 'bgm' }, { id: 'A2', name: 'FX', bus: 'sfx', mute: true }],
+    audio: [{ id: 's1', trackId: 'A1', assetId: 's', start: 1, trimIn: 0, duration: 6 }, { id: 's2', trackId: 'A2', assetId: 's', start: 0, trimIn: 0, duration: 2 }],
+  };
+  assert.equal(V.hasEdit(e), true);
+  assert.equal(V.hasEdit(V.emptyEdit()), false);
+  assert.ok(near(V.editLength(e, len), 7), 'ends with its last clip (the sound at 1 + 6)');
+  let st = V.editStateAt(e, 1.5, len);
+  assert.equal(st.video.clip.id, 'a');
+  assert.ok(near(st.video.local, 3.5) && near(st.video.gain, 0.5));
+  assert.deepEqual(st.sounds.map((x) => [x.clip.id, x.bus]), [['s1', 'bgm']], 'muted tracks stay silent');
+  st = V.editStateAt(e, 3.5, len);
+  assert.equal(st.video, null, 'a gap between clips');
+  st = V.editStateAt(e, 4.5, len);
+  assert.ok(st.video.clip.id === 'b' && near(st.video.local, 1) && near(st.video.gain, 0.25) && st.video.speed === 2);
+  const def = engine.blocks.get('core.playMedia');
+  assert.ok(def.args.some((a) => a.id === 'edit' && a.type === 'mediaEdit'));
+  const calls = [];
+  def.run({ scene: { media: (...x) => calls.push(x) } }, { layer: 'vid', edit: e });
+  assert.equal(calls[0][2], e);
+});

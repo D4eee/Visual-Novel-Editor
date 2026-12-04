@@ -468,9 +468,9 @@ export interface AnimationClip {
   markers?: { id: Id; t: number; label: string; color?: string }[];
   /** Part of the animation the editor previews and loops (editor only). */
   workArea?: { start: number; end: number } | null;
-  /** Audio tracks of the timeline (2.3): music, sound effects, voices… in their own lanes. */
+  /** Audio tracks made with 2.3.0's page timeline (still played; since 2.3.1 sound is edited in a video block's edit). */
   audioTracks?: AudioTrack[];
-  /** Sound clips on the audio tracks (2.3). */
+  /** Sound clips of those tracks (2.3.0). */
   audio?: AudioClipItem[];
 }
 
@@ -498,7 +498,21 @@ export interface AudioTrack {
   lock?: boolean;
 }
 
-/** A sound clip on an audio track (2.3). */
+/**
+ * A video edit (2.3.1), kept on a "play" block: video clips on one video track (each clip can
+ * use any video file) and sound clips on audio tracks. Plays from 0 to its last clip.
+ */
+export interface MediaEdit {
+  /** Video clips; their `trackId` is "V1". */
+  video: AudioClipItem[];
+  /** The video track: mute its sound, lock it. */
+  videoTrack?: { mute?: boolean; lock?: boolean; volume?: number };
+  audioTracks: AudioTrack[];
+  audio: AudioClipItem[];
+  markers?: { id: Id; t: number; label: string }[];
+}
+
+/** A clip of a file on a track: a sound on an audio track, or (2.3.1) a video clip of a video edit. */
 export interface AudioClipItem {
   id: Id;
   trackId: Id;

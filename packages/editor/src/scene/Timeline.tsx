@@ -49,12 +49,7 @@ export function fmtTime(t: number, mode = getPrefs().timeDisplay, fps = getPrefs
 
 interface PropRowInfo { key: string; label: string; def?: PropDef; group: string }
 
-/**
- * `mode="keys"` (2.3): the Keyframes panel — only the selected elements, opened, with their
- * properties, keys and the graph editor. The PR-style timeline of every element is Sequence.tsx.
- */
-export function Timeline({ session, nodeId, mode }: { session: ProjectSession; nodeId: string; mode?: 'keys' }) {
-  const keysMode = mode === 'keys';
+export function Timeline({ session, nodeId }: { session: ProjectSession; nodeId: string }) {
   useSession(session);
   const t = useT();
   const prefs = usePrefs();
@@ -73,6 +68,7 @@ export function Timeline({ session, nodeId, mode }: { session: ProjectSession; n
   const [scroll, setScroll] = useState({ left: 0, top: 0, w: 800, h: 300 });
   const rootRef = useRef<HTMLDivElement>(null);
   const laneRef = useRef<HTMLDivElement>(null);
+  const audioRef = useRef(new Map<string, HTMLAudioElement>());
   const fps = Math.max(1, prefs.fps || 30);
 
   // Pick the first clip automatically.
@@ -114,6 +110,52 @@ export function Timeline({ session, nodeId, mode }: { session: ProjectSession; n
     return () => el.removeEventListener('wheel', wheel);
   }, [!!clip]);
 
+  // Editor playback: plays the clip (or loops the work area), audio clips in sync.
+  useEffect(() => {
+    if (!ui.playing || !clip) return;
+    let raf = 0;
+    let last = performance.now();
+    const wa = clip.workArea;
+    const end = wa ? wa.end : Math.max(0.1, clipEnd(clip));
+    const start = wa ? wa.start : 0;
+    if (wa && (ui.time < start || ui.time >= end)) session.setSceneUI(nodeId, { time: start });
+    const step = (now: number) => {
+      const s = session.sceneUI(nodeId);
+      let time = s.time + (now - last) / 1000;
+      last = now;
+      if (time >= end) {
+        if (clip.loop || wa) { time = start + ((time - start) % Math.max(0.01, end - start)); stopAudio(); }
+        else { session.setSceneUI(nodeId, { time: end, playing: false }); stopAudio(); return; }
+      }
+      syncAudio(time);
+      session.setSceneUI(nodeId, { time });
+      raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => { cancelAnimationFrame(raf); stopAudio(); };
+  }, [ui.playing, clip?.id, clip?.workArea?.start, clip?.workArea?.end]);
+
+  const stopAudio = () => { for (const a of audioRef.current.values()) { a.pause(); } audioRef.current.clear(); };
+  const syncAudio = (time: number) => {
+    if (!clip) return;
+    for (const m of clip.media) {
+      const layer = scene.layers.find((l) => l.id === m.layerId);
+      if (!layer || layer.type !== 'core.audio') continue;
+      const url = session.assets.url(layer.props.assetId);
+      if (!url) continue;
+      const local = time - m.start + m.trimIn;
+      const inRange = time >= m.start && (m.duration == null || time < m.start + m.duration);
+      let el = audioRef.current.get(m.id);
+      if (inRange && !el) {
+        el = new Audio(url);
+        el.volume = Math.max(0, Math.min(1, Number(layer.props.volume ?? 1)));
+        el.currentTime = Math.max(0, local);
+        el.play().catch(() => {});
+        audioRef.current.set(m.id, el);
+      } else if (!inRange && el) { el.pause(); audioRef.current.delete(m.id); }
+    }
+  };
+
   const quant = (time: number) => Math.round(time * fps) / fps;
   const setTime = (time: number) => session.setSceneUI(nodeId, { time: Math.max(0, Math.round(time * 1000) / 1000) });
   const upd = (label: string, fn: (c: AnimationClip, s: SceneData) => void, mk?: string) => updateScene(session, nodeId, label, (s) => { const c = s.animations.find((a) => a.id === ui.clipId); if (c) fn(c, s); }, mk);
@@ -126,8 +168,7 @@ export function Timeline({ session, nodeId, mode }: { session: ProjectSession; n
     session.setSceneUI(nodeId, { clipId: c.id, time: 0 });
   };
 
-  const rowsAll = useMemo(() => layerTree(scene).map((r) => r.layer).filter((l) => l.type !== DIALOGUE_LAYER), [scene.layers]);
-  const rowsLayers = keysMode ? rowsAll.filter((l) => ui.selectedLayers.includes(l.id)) : rowsAll;
+  const rowsLayers = useMemo(() => layerTree(scene).map((r) => r.layer).filter((l) => l.type !== DIALOGUE_LAYER), [scene.layers]);
 
   if (!clip) {
     return (
@@ -154,7 +195,7 @@ export function Timeline({ session, nodeId, mode }: { session: ProjectSession; n
   };
   const groupLabel = (g: string) => (g === 'effect' ? t('effects.title') : t(`group.${g}`) !== `group.${g}` ? t(`group.${g}`) : t('timeline.group.other'));
   const trackOf = (layerId: string, prop: string) => clip.tracks.find((tr) => tr.layerId === layerId && tr.prop === prop);
-  const isLayerOpen = (l: Layer) => layerOpen.get(l.id) ?? (keysMode || selLayers.has(l.id) || clip.tracks.some((tr) => tr.layerId === l.id && tr.keyframes.length));
+  const isLayerOpen = (l: Layer) => layerOpen.get(l.id) ?? (selLayers.has(l.id) || clip.tracks.some((tr) => tr.layerId === l.id && tr.keyframes.length));
 
   /* ---------------- snapping ---------------- */
   const snapTargets = (skip: Set<string> = new Set(), withPlayhead = true): number[] => {
@@ -777,15 +818,8 @@ export function Timeline({ session, nodeId, mode }: { session: ProjectSession; n
   shown = shown.slice(0, 8).map((g, i) => ({ ...g, color: GRAPH_COLORS[i % GRAPH_COLORS.length] }));
 
   return (
-    <div className={cx('timeline', keysMode && 'keys-mode')} tabIndex={0} ref={rootRef} onKeyDown={onKeyDown}>
+    <div className="timeline" tabIndex={0} ref={rootRef} onKeyDown={onKeyDown}>
       <div className="tl-head">
-        {keysMode ? (
-          <span className="tl-keys-title" title={t('dock.keyframesHint')}>
-            <Icon name="keyframe" size={13} />
-            {rowsLayers.length === 1 ? rowsLayers[0].name : rowsLayers.length ? t('dock.nElements', { n: rowsLayers.length }) : t('dock.keyframes')}
-            <span className="muted"> · {clip.name}</span>
-          </span>
-        ) : <>
         <Select value={clip.id} options={scene.animations.map((a) => ({ value: a.id, label: a.name }))} onChange={(v) => session.setSceneUI(nodeId, { clipId: v, time: 0, playing: false, selectedKeys: [] })} title={t('anim.clip')} />
         <IconButton icon="plus" size={14} title={t('anim.add')} onClick={addClip} />
         <IconButton icon="more" size={14} title={t('common.more')} onClick={(e) => openMenu(e, [
@@ -794,20 +828,17 @@ export function Timeline({ session, nodeId, mode }: { session: ProjectSession; n
           { separator: true },
           { label: t('common.delete'), icon: 'trash', danger: true, onClick: async () => { if (!(await store.confirm(t('anim.deleteTitle'), t('anim.deleteMessage', { name: clip.name }), t('common.delete'), true))) return; updateScene(session, nodeId, t('anim.delete'), (s) => { s.animations = s.animations.filter((a) => a.id !== clip.id); }); session.setSceneUI(nodeId, { clipId: null }); } },
         ])} />
-        </>}
         <span className="sep" />
-        {!keysMode && <IconButton icon="skipBack" size={15} title={`${t('timeline.toStart')} (Home)`} onClick={() => { session.setSceneUI(nodeId, { playing: false }); setTime(clip.workArea?.start ?? 0); }} />}
-        {!keysMode && <IconButton icon="stepBack" size={15} title={`${t('timeline.prevFrame')} (←)`} onClick={() => setTime(quant(ui.time) - 1 / fps)} />}
+        <IconButton icon="skipBack" size={15} title={`${t('timeline.toStart')} (Home)`} onClick={() => { session.setSceneUI(nodeId, { playing: false }); setTime(clip.workArea?.start ?? 0); }} />
+        <IconButton icon="stepBack" size={15} title={`${t('timeline.prevFrame')} (←)`} onClick={() => setTime(quant(ui.time) - 1 / fps)} />
         <IconButton icon={ui.playing ? 'pause' : 'play'} size={15} title={`${ui.playing ? t('timeline.pause') : t('timeline.play')} (Space)`} active={ui.playing} onClick={() => session.setSceneUI(nodeId, { playing: !ui.playing, time: !ui.playing && ui.time >= end ? 0 : ui.time })} />
-        {!keysMode && <IconButton icon="stepForward" size={15} title={`${t('timeline.nextFrame')} (→)`} onClick={() => setTime(quant(ui.time) + 1 / fps)} />}
+        <IconButton icon="stepForward" size={15} title={`${t('timeline.nextFrame')} (→)`} onClick={() => setTime(quant(ui.time) + 1 / fps)} />
         <IconButton icon="record" size={15} className={cx('rec', ui.record && 'on')} title={t('timeline.recordHint')} active={ui.record} onClick={() => session.setSceneUI(nodeId, { record: !ui.record })} />
         <span className="tl-time" title={t('prefs.timeDisplay')}>{fmtTime(ui.time)}</span>
-        {!keysMode && <>
         <span className="sep" />
         <NumberInput value={clip.duration} min={0.1} step={0.1} unit="s" label={t('anim.duration')} onChange={(v) => upd(t('anim.edit'), (c) => { c.duration = v; }, 'clipdur')} />
         <Toggle value={clip.loop} onChange={(v) => upd(t('anim.edit'), (c) => { c.loop = v; })} label={t('anim.loop')} />
         <Toggle value={clip.autoplay} onChange={(v) => upd(t('anim.edit'), (c) => { c.autoplay = v; })} label={t('anim.autoplay')} title={t('anim.autoplayHint')} />
-        </>}
         <span className="grow" />
         <IconButton icon="marker" size={14} title={`${t('timeline.addMarker')} (M)`} onClick={addMarker} />
         <IconButton icon="workArea" size={14} active={!!clip.workArea} title={`${t('timeline.workAreaHint')} (B / N)`} onClick={() => setWorkArea(clip.workArea ? null : { start: 0, end: Math.max(0.1, clip.duration) })} />
@@ -816,6 +847,12 @@ export function Timeline({ session, nodeId, mode }: { session: ProjectSession; n
         <IconButton icon="keyboard" size={14} title={t('timeline.shortcutsHint')} onClick={(e) => openMenu(e, TL_SHORTCUTS.map(([k, l]) => ({ label: t(l), hint: k, onClick: () => {} })))} />
         <input type="range" min={20} max={600} value={pps} onChange={(e) => setPps(Number(e.target.value))} aria-label={t('timeline.zoom')} title={`${t('timeline.zoom')} (Ctrl/⌘ + wheel)`} className="tl-zoom" />
       </div>
+      {(clip.audio?.length || clip.audioTracks?.length) ? (
+        <div className="tl-legacy muted small">
+          <Icon name="music" size={12} /> {t('vedit.legacyAudio', { n: clip.audio?.length || 0 })}
+          <Button small kind="ghost" onClick={() => upd(t('vedit.legacyRemove'), (c) => { delete c.audio; delete c.audioTracks; })}>{t('vedit.legacyRemove')}</Button>
+        </div>
+      ) : null}
       <div className="tl-body" ref={laneRef}>
         <div className="tl-inner" style={{ width: LEFT + width }}>
           <div className="tl-ruler-row">
@@ -839,7 +876,7 @@ export function Timeline({ session, nodeId, mode }: { session: ProjectSession; n
             </div>
           </div>
           {rows}
-          {!rows.length && <div className="tl-hint muted small">{keysMode ? t('dock.keyframesEmpty') : t('timeline.noElements')}</div>}
+          {!rows.length && <div className="tl-hint muted small">{t('timeline.noElements')}</div>}
           <div className="tl-lanes-bg" style={{ left: LEFT, width, minHeight: Math.max(0, scroll.h - ROW - rows.length * ROW) }} onPointerDown={lanePointerDown} />
           {(clip.markers || []).map((m) => <div key={m.id} className="tl-marker-line" style={{ left: LEFT + m.t * pps }} />)}
           <div className="tl-playhead" style={{ left: LEFT + ui.time * pps }} />

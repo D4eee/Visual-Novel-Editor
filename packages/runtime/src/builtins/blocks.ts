@@ -159,7 +159,8 @@ export function registerBuiltinBlocks(engine: Engine): void {
     async run(ctx: ScriptContext, a) { await needScene(ctx).flash(String(a.color || '#fff'), Number(a.seconds), ctx.token); } });
 
   /* Sound -------------------------------------------------------------------- */
-  B({ id: 'core.playMedia', category: 'sound', shape: 'statement', layerTypes: MEDIA, label: 'block.playMedia', args: [{ id: 'layer', type: 'layer' }], run: (ctx: ScriptContext, a) => needScene(ctx).media(a.layer, 'play') });
+  // 2.3.1: `edit` — a video's own cut, edited in the block's timeline (double-click the block).
+  B({ id: 'core.playMedia', category: 'sound', shape: 'statement', layerTypes: MEDIA, label: 'block.playMedia', args: [{ id: 'layer', type: 'layer' }, { id: 'edit', type: 'mediaEdit', optional: true, default: null }], run: (ctx: ScriptContext, a) => needScene(ctx).media(a.layer, 'play', a.edit) });
   B({ id: 'core.pauseMedia', category: 'sound', shape: 'statement', layerTypes: MEDIA, label: 'block.pauseMedia', args: [{ id: 'layer', type: 'layer' }], run: (ctx: ScriptContext, a) => needScene(ctx).media(a.layer, 'pause') });
   B({ id: 'core.stopMedia', category: 'sound', shape: 'statement', layerTypes: MEDIA, label: 'block.stopMedia', args: [{ id: 'layer', type: 'layer' }], run: (ctx: ScriptContext, a) => needScene(ctx).media(a.layer, 'stop') });
   B({ id: 'core.playSound', category: 'sound', shape: 'statement', label: 'block.playSound', args: [{ id: 'asset', type: 'asset', assetKind: 'audio' }, { id: 'volume', type: 'number', default: 1 }],

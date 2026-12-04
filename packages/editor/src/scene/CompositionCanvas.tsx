@@ -601,7 +601,6 @@ export function CompositionCanvas({ session, nodeId }: { session: ProjectSession
             { label: t('layer.sendBack'), icon: 'arrowDown', onClick: () => reorder(session, nodeId, ids, 'back') },
             { label: t('layer.addEffect'), icon: 'sparkles', onClick: () => session.setSceneUI(nodeId, { effectsOpen: true, selectedLayers: [ids[0]] }) },
             { label: t('layer.addScript'), icon: 'script', onClick: () => session.setSceneUI(nodeId, { reveal: { panel: 'behaviors', at: Date.now() }, selectedLayers: [ids[0]] }) },
-            { label: t('dock.showKeyframes'), icon: 'keyframe', onClick: () => session.setSceneUI(nodeId, { reveal: { panel: 'keyframes', at: Date.now() }, selectedLayers: [ids[0]] }) },
             { separator: true },
             { label: t('common.delete'), icon: 'trash', danger: true, onClick: () => deleteLayers(session, nodeId, ids) },
           ] : addLayerMenu(session, nodeId, t, { x: Math.round(p.x), y: Math.round(p.y) }));

@@ -27,6 +27,19 @@ export interface BlockCtx extends ExprCtx {
   hostPage?: string | null;
   /** For event nodes: layers/animations from every scene, since the action acts on the scene on screen. */
   storyLevel?: boolean;
+  /** 2.3.1: open the video editor of a "play" block (double-click, or its ✂ chip). */
+  openMediaEdit?: (blockId: string) => void;
+}
+
+/** A "play" block whose element is a video (or that has an edit already) gets the video editor. */
+function mediaEditFits(ctx: BlockCtx, block: Block): boolean {
+  const v: any = block.args.edit;
+  if (v && ((v.video?.length || 0) + (v.audio?.length || 0)) > 0) return true;
+  const id = block.args.layer;
+  if (typeof id !== 'string' || !id) return false;
+  const scenes = [ctx.scene, ...Object.values(ctx.project.nodes).map((n: any) => n.data)].filter(Boolean) as any[];
+  for (const sc of scenes) { const l = sc.layers?.find((x: any) => x.id === id); if (l) return l.type === 'core.video'; }
+  return false;
 }
 
 export function newBlock(def: BlockDef): Block {
@@ -616,10 +629,13 @@ function BlockView({ block, ops }: { block: Block; ops: BlockOps }) {
     );
   }
   const color = blockColor(def);
+  // 2.3.1: blocks that play a video have their own editing timeline.
+  const editable = !!ops.ctx.openMediaEdit && def.args.some((a) => a.type === 'mediaEdit') && mediaEditFits(ops.ctx, block);
   const ctxMenu = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
     openMenu(e, [
+      ...(editable ? [{ label: t('vedit.open'), icon: 'scissors', onClick: () => ops.ctx.openMediaEdit!(block.id) }, { separator: true } as MenuItem] : []),
       { label: t('common.duplicate'), icon: 'duplicate', onClick: () => ops.duplicate(block.id) },
       { label: t('common.delete'), icon: 'trash', danger: true, onClick: () => ops.remove(block.id) },
     ]);
@@ -627,6 +643,7 @@ function BlockView({ block, ops }: { block: Block; ops: BlockOps }) {
   return (
     <div className={cx('blk-wrap', `shape-${def.shape}`, endsScript(def) && 'ends')}>
       <div className={cx('blk', `shape-${def.shape}`, endsScript(def) && 'ends', ops.running?.has(block.id) && 'running')} style={{ ['--blk' as any]: color }} onPointerDown={(e) => ops.startMove(e, block)} onContextMenu={ctxMenu}
+        onDoubleClick={editable ? (e) => { if ((e.target as HTMLElement).closest('select, input, textarea')) return; e.stopPropagation(); ops.ctx.openMediaEdit!(block.id); } : undefined}
         onKeyDown={(e) => { if ((e.key === 'Delete' || e.key === 'Backspace') && e.target === e.currentTarget) { e.stopPropagation(); ops.remove(block.id); } }} tabIndex={0}>
         <BlockLabel def={def} block={block} ops={ops} />
         <IconButton icon="close" size={12} className="blk-del" title={t('common.delete')} onClick={() => ops.remove(block.id)} />
@@ -776,6 +793,15 @@ function ArgEditor({ arg, value, onChange, ctx, block }: { arg: BlockDef['args']
   const scenes = scenesForCtx(ctx);
   const multi = scenes.length > 1;
   switch (arg.type) {
+    case 'mediaEdit': {
+      if (!ctx.openMediaEdit || !mediaEditFits(ctx, block)) return null;
+      const n = (value?.video?.length || 0) + (value?.audio?.length || 0);
+      return (
+        <button type="button" className={cx('blk-edit-chip', n > 0 && 'has')} onPointerDown={(e) => e.stopPropagation()} onClick={() => ctx.openMediaEdit!(block.id)} title={t('vedit.chipHint')}>
+          <Icon name="scissors" size={11} />{n > 0 ? t('vedit.chipN', { n }) : t('vedit.chip')}
+        </button>
+      );
+    }
     case 'number': return <ValueInput value={value} onChange={onChange} ctx={ctx} numeric />;
     case 'string': return <ValueInput value={value} onChange={onChange} ctx={ctx} />;
     case 'expr': return <ExprInput value={value} onChange={(e) => onChange(e)} ctx={ctx} allowClear={!!arg.optional} />;

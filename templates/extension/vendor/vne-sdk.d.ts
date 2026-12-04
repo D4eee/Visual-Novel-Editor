@@ -380,6 +380,8 @@ export interface LayerInstance {
   play?(offset?: number, rate?: number): void; pause?(): void; stop?(): void; dispose?(): void;
   /** API 1.14: volume of the playing timeline clip (clip volume × fades); multiply your element's volume by it. */
   clipGain?(gain: number): void;
+  /** API 1.14.1: play a video edit (cut clips and sound tracks) instead of the element's own file. */
+  playEdit?(edit: any): void;
   [k: string]: any;
 }
 
@@ -429,7 +431,9 @@ export interface BlockArgDef {
     /** API 1.11: a codex entry, an achievement, a system screen (menu, codex, inventory …). */
     | 'codex' | 'achievement' | 'screen'
     /** API 1.12: a page (empty = any page). */
-    | 'page';
+    | 'page'
+    /** API 1.14.1: a video edit, edited in the block's own timeline (core.playMedia). */
+    | 'mediaEdit';
   default?: any;
   options?: { value: string | number; label: string }[];
   assetKind?: 'image' | 'audio' | 'video';

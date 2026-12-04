@@ -198,6 +198,8 @@ export interface LayerInstance {
   play?(offset?: number, rate?: number): void;
   /** 2.3: volume of the playing timeline clip (clip volume × fades), multiplies the element's volume. */
   clipGain?(gain: number): void;
+  /** API 1.14.1: play an edit (cut video clips and sound tracks) instead of the element's own file. */
+  playEdit?(edit: any): void;
   pause?(): void;
   stop?(): void;
   seek?(seconds: number): void;
@@ -239,7 +241,9 @@ export interface BlockArgDef {
   translatable?: boolean;
   type: 'number' | 'string' | 'boolean' | 'layer' | 'animation' | 'variable' | 'asset' | 'choice' | 'line'
     | 'key' | 'select' | 'expr' | 'port' | 'node' | 'character' | 'portrait' | 'behavior' | 'prop' | 'ease' | 'message'
-    | 'item' | 'param' | 'motion' | 'expression' | 'codex' | 'achievement' | 'screen' | 'page';
+    | 'item' | 'param' | 'motion' | 'expression' | 'codex' | 'achievement' | 'screen' | 'page'
+    /** API 1.14.1: a video edit (`MediaEdit`), edited in the block's own timeline. */
+    | 'mediaEdit';
   default?: any;
   options?: { value: string | number; label: string }[];
   assetKind?: 'image' | 'audio' | 'video';

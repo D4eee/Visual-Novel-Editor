@@ -1,6 +1,6 @@
 # API reference
 
-Module API version **1.14.0** · engine 1.9.0. Generated from [`sdk/types/index.d.ts`](../../sdk/types/index.d.ts) by `npm run docs:api` — the typings are the source of truth; use them for autocompletion with `// @ts-check`.
+Module API version **1.14.1** · engine 1.9.1. Generated from [`sdk/types/index.d.ts`](../../sdk/types/index.d.ts) by `npm run docs:api` — the typings are the source of truth; use them for autocompletion with `// @ts-check`.
 
 Guides: [runtime extensions](../modding/runtime.md) · [editor extensions](../modding/editor.md) · [manifest](../modding/manifest.md).
 
@@ -397,6 +397,8 @@ export interface LayerInstance {
   play?(offset?: number, rate?: number): void; pause?(): void; stop?(): void; dispose?(): void;
   /** API 1.14: volume of the playing timeline clip (clip volume × fades); multiply your element's volume by it. */
   clipGain?(gain: number): void;
+  /** API 1.14.1: play a video edit (cut clips and sound tracks) instead of the element's own file. */
+  playEdit?(edit: any): void;
   [k: string]: any;
 }
 
@@ -446,7 +448,9 @@ export interface BlockArgDef {
     /** API 1.11: a codex entry, an achievement, a system screen (menu, codex, inventory …). */
     | 'codex' | 'achievement' | 'screen'
     /** API 1.12: a page (empty = any page). */
-    | 'page';
+    | 'page'
+    /** API 1.14.1: a video edit, edited in the block's own timeline (core.playMedia). */
+    | 'mediaEdit';
   default?: any;
   options?: { value: string | number; label: string }[];
   assetKind?: 'image' | 'audio' | 'video';
