@@ -325,7 +325,8 @@ function drawLayer(ctx: CanvasRenderingContext2D, view: SceneView, layer: Layer,
 }
 
 function drawLayerWith(ctx: CanvasRenderingContext2D, view: SceneView, layer: Layer, layers: Layer[], def: any, props: Record<string, any>, geo: GeoResult | undefined): void {
-  const opacity = props.opacity === undefined ? 1 : num(props.opacity, 1);
+  // __fade (2.3): the cross-dissolve at an element's in/out points on the timeline.
+  const opacity = (props.opacity === undefined ? 1 : num(props.opacity, 1)) * (props.__fade === undefined ? 1 : num(props.__fade, 1));
   if (opacity <= 0 && view.mode === 'play') return;
   const size = layerSize(view, layer, props);
   const own = layerMatrix(props, size.width, size.height);

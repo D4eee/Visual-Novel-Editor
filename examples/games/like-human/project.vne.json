@@ -1,7 +1,7 @@
 {
   "format": "vne.project",
-  "formatVersion": 14,
-  "engineVersion": "1.8.0",
+  "formatVersion": 15,
+  "engineVersion": "1.9.0",
   "id": "prj_like_human",
   "name": "Like Human",
   "created": "2026-11-19T00:00:00.000Z",

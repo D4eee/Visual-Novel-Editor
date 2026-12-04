@@ -376,7 +376,10 @@ export interface PortTypeDef { id: string; label: string; color: string; kind: '
 export interface LayerInstance {
   update?(dt: number, props: Record<string, any>, time: number): void;
   draw?(rc: RenderContext, props: Record<string, any>): void;
-  play?(offset?: number): void; pause?(): void; stop?(): void; dispose?(): void;
+  /** `rate` (API 1.14): playback speed of the timeline clip. */
+  play?(offset?: number, rate?: number): void; pause?(): void; stop?(): void; dispose?(): void;
+  /** API 1.14: volume of the playing timeline clip (clip volume × fades); multiply your element's volume by it. */
+  clipGain?(gain: number): void;
   [k: string]: any;
 }
 
@@ -476,6 +479,12 @@ export interface BlockDef {
   event?: string;
   matches?(event: RuntimeEvent, args: Record<string, any>): boolean;
   setup?(ctx: ScriptContext, args: Record<string, any>, fire: () => void): (() => void) | void;
+  /**
+   * API 1.14: how long the block takes, so the timeline can show it at its time and let
+   * people drag its length. `seconds` = the argument with the length; `waits` = the script
+   * waits for it (true, or the id of a boolean argument that says so).
+   */
+  timing?: { seconds: string; waits?: boolean | string };
 }
 
 export interface EffectPortDef {

@@ -12,14 +12,18 @@ import { GeoNodesPanel } from '../geometry/GeoNodesPanel';
 import { SceneLockBanner, SceneCommentsButton } from '../team/TeamWindow';
 import { BlockWorkspace, WStack, newBlock } from '../script/BlockEditor';
 import { ModuleWorkspace } from '../modules/ModuleWorkspace';
-import { Tabs, Button, useResizable } from '../ui/controls';
+import { Tabs, Button } from '../ui/controls';
+import { DockArea, useStoredLayout, layoutPanels, removePanel, reopen, tabs as dockTabs, split as dockSplit } from '../ui/dock/Dock';
+import type { DockLayout, DockNode, PanelSpec } from '../ui/dock/Dock';
+import { Sequence } from './Sequence';
+import { usePlayback } from './playback';
 import { Icon } from '../ui/Icon';
 import { Modal } from '../ui/Modal';
 import { GLOBAL_NODE_ID } from '@vne/core';
 import { GamePanel, GameModal } from '../script/GameEditors';
 import type { GameOpen } from '../script/GameEditors';
 import { pageElements } from './pageContext';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ScriptView } from './ScriptView';
 import { IconButton, cx, shortcut } from '../ui/controls';
 
@@ -29,35 +33,65 @@ export function SceneEditor({ session, nodeId }: { session: ProjectSession; node
   const node = session.project.nodes[nodeId];
   const scene = sceneOf(session, nodeId);
   const ui = session.sceneUI(nodeId);
-  const [layersW, startLayers] = useResizable('scene.layers', 236, 180, 420);
-  const [dockH, startDock] = useResizable('scene.dock', 300, 160, 640);
-  const [layersHidden, setLayersHidden] = useStoredFlag('vne.scene.layersHidden');
-  const [dockHidden, setDockHidden] = useStoredFlag('vne.scene.dockHidden');
+  usePlayback(session, nodeId, scene || null);
+  const bottomPanels = session.ext.panels.filter((p) => p.location === 'bottom');
+  const modIds = bottomPanels.map((p) => `mod:${p.id}`);
+  const known = new Set(['layers', 'canvas', 'timeline', 'keyframes', 'behaviors', ...modIds]);
+  const [layout, setLayout] = useStoredLayout('vne.dock.scene.v1', () => scenePreset('default', modIds), known, ['canvas']);
+  const [maximized, setMaximized] = useState<string | null>(null);
+  const revealRef = useRef<((p: string) => void) | null>(null);
+  // Panels that are new (a module added one) open beside the timeline; closed ones stay closed.
+  useEffect(() => {
+    const present = new Set(layoutPanels(layout));
+    const closed = new Set(layout.closed || []);
+    const missing = [...known].filter((p) => !present.has(p) && !closed.has(p));
+    if (missing.length) { let l = layout; for (const p of missing) l = reopen(l, p, scenePreset(layout.preset || 'default', modIds), { w: 1000, h: 600 }); setLayout(l); }
+  }, [modIds.join(',')]);
+  // Other parts of the editor ask for a panel (e.g. "edit scripts" on an element).
+  useEffect(() => { if (ui.reveal?.panel) revealRef.current?.(ui.reveal.panel); }, [ui.reveal?.at]);
   // Mod+\ gives the canvas all the room (and brings the panels back).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey) || e.key !== '\\') return;
       e.preventDefault();
-      const focus = !(layersHidden && dockHidden);
-      setLayersHidden(focus);
-      setDockHidden(focus);
+      setMaximized((m) => (m ? null : groupOf(layout, 'canvas')));
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [layersHidden, dockHidden]);
+  }, [layout]);
   if (!node || !scene) return null;
-  const chapter = session.project.chapters.find((c) => c.id === node.chapterId);
+  const chapter = session.project.nodes[nodeId] && session.project.chapters.find((c) => c.id === node.chapterId);
   const isGlobal = nodeId === GLOBAL_NODE_ID;
-  const bottomPanels = session.ext.panels.filter((p) => p.location === 'bottom');
-  const tabs = [
-    { id: 'timeline', label: t('scene.timeline'), icon: 'timeline', badge: scene.animations.length || null },
-    { id: 'behaviors', label: t('scene.behaviors'), icon: 'script', badge: scene.scripts.length || null },
-    ...bottomPanels.map((p) => ({ id: p.id, label: t(p.title), icon: p.icon || 'module' })),
+  const setL = (l: DockLayout) => setLayout(l);
+  const panels: PanelSpec[] = [
+    { id: 'canvas', title: t('dock.canvas'), icon: 'image', fixed: true, render: () => (
+      <div className="scene-canvas"><CompositionCanvas session={session} nodeId={nodeId} />
+        {session.ui.preview?.docked && session.ui.preview.nodeId === nodeId && <PreviewPanel key={session.ui.preview.key} session={session} />}
+      </div>
+    ) },
+    { id: 'layers', title: t('scene.layersShort'), icon: 'layers', render: () => <div className="scene-layers"><LayersPanel session={session} nodeId={nodeId} /></div> },
+    { id: 'timeline', title: t('scene.timeline'), icon: 'timeline', badge: scene.animations.length > 1 ? scene.animations.length : null, render: () => <Sequence session={session} nodeId={nodeId} /> },
+    { id: 'keyframes', title: t('dock.keyframes'), icon: 'keyframe', render: () => <Timeline session={session} nodeId={nodeId} mode="keys" /> },
+    { id: 'behaviors', title: t('scene.behaviors'), icon: 'script', badge: scene.scripts.length || null, render: () => <SceneScripts session={session} nodeId={nodeId} scene={scene} /> },
+    ...bottomPanels.map((p) => ({ id: `mod:${p.id}`, title: t(p.title), icon: p.icon || 'module', render: () => <ModulePanelHost key={p.id} session={session} panel={p} nodeId={nodeId} /> })),
   ];
+  const panelOpen = (id: string) => layoutPanels(layout).includes(id);
+  const windowMenu = (e: React.MouseEvent) => openMenu(e, [
+    { header: true, label: t('dock.panels') },
+    ...panels.filter((p) => !p.fixed).map((p) => ({ label: p.title, icon: p.icon, checked: panelOpen(p.id), onClick: () => {
+      if (panelOpen(p.id)) setL({ ...removePanel(layout, p.id), closed: [...new Set([...(layout.closed || []), p.id])] });
+      else revealRef.current?.(p.id);
+    } })),
+    { separator: true },
+    { header: true, label: t('dock.layouts') },
+    ...SCENE_PRESETS.map((id) => ({ label: t(`dock.preset.${id}`), icon: PRESET_ICONS[id], checked: layout.preset === id, hint: t(`dock.preset.${id}Hint`), onClick: () => { setMaximized(null); setL(scenePreset(id, modIds)); } })),
+    { separator: true },
+    { label: `${t('scene.focusCanvas')}`, icon: 'maximize', hint: shortcut('Mod+\\'), checked: !!maximized, onClick: () => setMaximized(maximized ? null : groupOf(layout, 'canvas')) },
+    { label: t('dock.reset'), icon: 'refresh', onClick: () => { setMaximized(null); setL(scenePreset(layout.preset || 'default', modIds)); } },
+  ]);
 
   return (
     <div className="scene-editor">
-      
       {!isGlobal && <SceneLockBanner session={session} nodeId={nodeId} />}<div className="node-head">
         {isGlobal ? (
           <div className="crumbs">
@@ -80,9 +114,9 @@ export function SceneEditor({ session, nodeId }: { session: ProjectSession; node
         <SceneCommentsButton session={session} nodeId={nodeId} />
         {ui.subTab === 'composition' && (
           <span className="panel-toggles">
-            <IconButton icon="layers" size={15} active={!layersHidden} title={layersHidden ? t('scene.showLayers') : t('scene.hideLayers')} onClick={() => setLayersHidden(!layersHidden)} />
-            <IconButton icon="timeline" size={15} active={!dockHidden} title={dockHidden ? t('scene.showDock') : t('scene.hideDock')} onClick={() => setDockHidden(!dockHidden)} />
-            <IconButton icon="maximize" size={15} active={layersHidden && dockHidden} title={`${t('scene.focusCanvas')} (${shortcut('Mod+\\')})`} onClick={() => { const f = !(layersHidden && dockHidden); setLayersHidden(f); setDockHidden(f); }} />
+            <IconButton icon="layers" size={15} active={panelOpen('layers')} title={panelOpen('layers') ? t('scene.hideLayers') : t('scene.showLayers')} onClick={() => panelOpen('layers') ? setL({ ...removePanel(layout, 'layers'), closed: [...new Set([...(layout.closed || []), 'layers'])] }) : revealRef.current?.('layers')} />
+            <IconButton icon="timeline" size={15} active={panelOpen('timeline')} title={panelOpen('timeline') ? t('scene.hideDock') : t('scene.showDock')} onClick={() => panelOpen('timeline') ? setL({ ...removePanel(layout, 'timeline'), closed: [...new Set([...(layout.closed || []), 'timeline'])] }) : revealRef.current?.('timeline')} />
+            <Button small kind="ghost" icon="panel" className="window-menu-btn" onClick={windowMenu} title={t('dock.windowHint')}><span>{t('dock.window')}</span></Button>
           </span>
         )}
         {!isGlobal && <Button small icon="play" className="head-preview" onClick={() => session.setUI({ preview: { scope: 'scene', nodeId, key: Date.now() } })} title={t('preview.thisScene')}><span>{t('preview.thisScene')}</span></Button>}
@@ -101,41 +135,45 @@ export function SceneEditor({ session, nodeId }: { session: ProjectSession; node
       )}
       {ui.subTab === 'script' && !isGlobal ? <ScriptView session={session} nodeId={nodeId} /> : ui.subTab === 'modules' ? <ModuleWorkspace session={session} nodeId={nodeId} /> : (
         <div className="scene-body">
-          <div className="scene-top">
-            {layersHidden ? (
-              <button type="button" className="layers-strip" onClick={() => setLayersHidden(false)} title={t('scene.showLayers')}><Icon name="layers" size={15} /><span>{t('scene.layersShort')}</span></button>
-            ) : (
-              <>
-                <div className="scene-layers" style={{ width: layersW }}>
-                  <LayersPanel session={session} nodeId={nodeId} />
-                </div>
-                <div className="resizer-x" onPointerDown={(e) => startLayers(e, 1)} role="separator" aria-orientation="vertical" />
-              </>
-            )}
-            <div className="scene-canvas"><CompositionCanvas session={session} nodeId={nodeId} />
-              {session.ui.preview?.docked && session.ui.preview.nodeId === nodeId && <PreviewPanel key={session.ui.preview.key} session={session} />}
-            </div>
-          </div>
-          {!dockHidden && <div className="resizer-y" onPointerDown={(e) => startDock(e, -1, 'y')} role="separator" aria-orientation="horizontal" />}
-          <div className={cx('scene-dock', dockHidden && 'collapsed')} style={dockHidden ? undefined : { height: dockH }}>
-            <Tabs value={ui.bottomTab} onChange={(v) => { session.setSceneUI(nodeId, { bottomTab: v }); if (dockHidden) setDockHidden(false); }} tabs={tabs} className="dock-tabs"
-              right={<IconButton icon={dockHidden ? 'chevronUp' : 'chevronDown'} size={14} title={dockHidden ? t('scene.showDock') : t('scene.hideDock')} onClick={() => setDockHidden(!dockHidden)} />} />
-            {!dockHidden && <div className="dock-body">
-              {(ui.bottomTab === 'timeline' || !tabs.some((x) => x.id === ui.bottomTab)) && <Timeline session={session} nodeId={nodeId} />}
-              {ui.bottomTab === 'behaviors' && <SceneScripts session={session} nodeId={nodeId} scene={scene} />}
-              {bottomPanels.filter((p) => p.id === ui.bottomTab).map((p) => <ModulePanelHost key={p.id} session={session} panel={p} nodeId={nodeId} />)}
-            </div>}
-          </div>
+          <DockArea layout={layout} onChange={(l) => setL({ ...l, closed: (l.closed || []).filter((p) => !layoutPanels(l).includes(p)) })} panels={panels} reference={scenePreset(layout.preset || 'default', modIds)}
+            maximized={maximized} onMaximize={setMaximized} revealRef={revealRef} onClose={(p) => setL({ ...removePanel(layout, p), closed: [...new Set([...(layout.closed || []), p])] })} />
         </div>
       )}
     </div>
   );
 }
 
-/** A remembered on/off switch (per computer). */
-function useStoredFlag(key: string): [boolean, (v: boolean) => void] {
-  const [v, setV] = useState(() => { try { return localStorage.getItem(key) === '1'; } catch { return false; } });
-  return [v, (x: boolean) => { setV(x); try { localStorage.setItem(key, x ? '1' : '0'); } catch { /* ignore */ } }];
+/* ---------------- window layouts ---------------- */
+
+const SCENE_PRESETS = ['default', 'editing', 'animation', 'scripting'] as const;
+const PRESET_ICONS: Record<string, string> = { default: 'layout', editing: 'scissors', animation: 'keyframe', scripting: 'script' };
+
+/** The scene editor's preset layouts. */
+export function scenePreset(id: string, mods: string[] = []): DockLayout {
+  const L = () => dockTabs(['layers']);
+  const C = () => dockTabs(['canvas']);
+  let root: DockNode;
+  if (id === 'editing') {
+    root = dockSplit('col', [dockSplit('row', [dockTabs(['layers', 'behaviors']), C(), dockTabs(['keyframes'])], [0.18, 0.57, 0.25]), dockTabs(['timeline', ...mods])], [0.5, 0.5]);
+  } else if (id === 'animation') {
+    root = dockSplit('col', [dockSplit('row', [L(), C()], [0.2, 0.8]), dockSplit('row', [dockTabs(['keyframes']), dockTabs(['timeline', 'behaviors', ...mods])], [0.6, 0.4])], [0.55, 0.45]);
+  } else if (id === 'scripting') {
+    root = dockSplit('row', [L(), dockSplit('col', [C(), dockTabs(['behaviors', 'timeline', 'keyframes', ...mods])], [0.45, 0.55])], [0.18, 0.82]);
+  } else {
+    id = 'default';
+    // On narrower screens the keyframes share the timeline's group (clicking an element switches to them).
+    const narrow = typeof window !== 'undefined' && window.innerWidth < 1500;
+    const bottom = narrow ? dockTabs(['timeline', 'keyframes', 'behaviors', ...mods]) : dockSplit('row', [dockTabs(['timeline', 'behaviors', ...mods]), dockTabs(['keyframes'])], [0.62, 0.38]);
+    root = dockSplit('row', [L(), dockSplit('col', [C(), bottom], [0.56, 0.44])], narrow ? [0.25, 0.75] : [0.2, 0.8]);
+  }
+  return { v: 1, root, floats: [], preset: id };
+}
+
+function groupOf(l: DockLayout, panel: string): string | null {
+  let id: string | null = null;
+  const walk = (n: DockNode) => { if (n.type === 'tabs') { if (n.panels.includes(panel)) id = n.id; } else n.children.forEach(walk); };
+  walk(l.root);
+  return id;
 }
 
 function SceneScripts({ session, nodeId, scene }: { session: ProjectSession; nodeId: string; scene: SceneData }) {
@@ -215,7 +253,6 @@ function SceneScripts({ session, nodeId, scene }: { session: ProjectSession; nod
   );
 }
 
-import { useRef } from 'react';
 import { makeMountContext, safeMount, PanelDef } from '../modules/editorApi';
 
 export function ModulePanelHost({ session, panel, nodeId }: { session: ProjectSession; panel: PanelDef; nodeId?: string }) {

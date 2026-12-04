@@ -162,7 +162,7 @@ export function LayersPanel({ session, nodeId }: { session: ProjectSession; node
               {animated && <Icon name="keyframe" size={11} className="layer-flag" />}
               {scripted > 0 && (
                 <button type="button" className="layer-flag script-badge" title={t('layer.scriptsBadge', { n: scripted })}
-                  onClick={(e) => { e.stopPropagation(); session.setSceneUI(nodeId, { selectedLayers: [l.id], bottomTab: 'behaviors' }); }}>
+                  onClick={(e) => { e.stopPropagation(); session.setSceneUI(nodeId, { selectedLayers: [l.id], reveal: { panel: 'behaviors', at: Date.now() } }); }}>
                   <Icon name="script" size={11} />{scripted > 1 ? scripted : null}
                 </button>
               )}
