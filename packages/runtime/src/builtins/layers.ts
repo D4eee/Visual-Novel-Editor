@@ -22,6 +22,10 @@ export const TRANSFORM_PROPS: PropDef[] = [
   { key: 'anchorX', type: 'number', label: 'prop.anchorX', default: 0.5, step: 0.05, min: 0, max: 1, animatable: true, group: 'transform' },
   { key: 'anchorY', type: 'number', label: 'prop.anchorY', default: 0.5, step: 0.05, min: 0, max: 1, animatable: true, group: 'transform' },
   { key: 'opacity', type: 'number', label: 'prop.opacity', default: 1, step: 0.05, min: 0, max: 1, animatable: true, group: 'transform' },
+  // 3D layers (2.2): shown when the element is a 3D layer; z grows away from the viewer.
+  { key: 'z', type: 'number', label: 'prop.z', default: 0, step: 1, unit: 'px', animatable: true, group: 'three' },
+  { key: 'rotationX', type: 'number', label: 'prop.rotationX', default: 0, step: 1, unit: '°', animatable: true, group: 'three' },
+  { key: 'rotationY', type: 'number', label: 'prop.rotationY', default: 0, step: 1, unit: '°', animatable: true, group: 'three' },
 ];
 
 const visual = (props: PropDef[]): PropDef[] => [...TRANSFORM_PROPS, ...props];

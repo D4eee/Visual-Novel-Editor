@@ -2065,3 +2065,24 @@ html.light .gedge.selected .gedge-line { filter: brightness(.62) saturate(1.3) d
 .tr-row:hover .tr-add, .tr-row .tr-add:focus-visible { opacity: 1; }
 .tr-list .outline-node { padding-left: 32px; }
 .tr-empty { padding: 4px 12px 6px 34px; }
+
+/* 2.2: cameras — frame, framing guides, monitor, inspector */
+.camera-frame { fill: none; stroke: #f5c451; stroke-width: 1.5; stroke-dasharray: 8 5; }
+.camera-frame-label { fill: #f5c451; font-size: 11px; font-weight: 600; paint-order: stroke; stroke: rgba(0,0,0,.6); stroke-width: 3px; }
+.guide-thirds { stroke: rgba(255,255,255,.28); stroke-width: 1; }
+.guide-safe { fill: none; stroke: rgba(255,214,102,.45); stroke-width: 1; stroke-dasharray: 3 4; }
+.guide-safe.title { stroke: rgba(120,200,255,.45); }
+.guide-center { stroke: rgba(255,255,255,.55); stroke-width: 1.5; }
+.camera-monitor { position: absolute; right: 10px; bottom: 10px; z-index: 4; padding: 0; border: 1px solid rgba(245,196,81,.7); border-radius: 6px; overflow: hidden; background: #000; cursor: pointer; box-shadow: var(--shadow); line-height: 0; }
+.camera-monitor canvas { display: block; width: 200px; height: auto; }
+.camera-monitor:hover { border-color: #f5c451; }
+.camera-view-badge { position: absolute; left: 10px; top: 10px; z-index: 4; display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 10px; background: rgba(0,0,0,.55); color: #f5c451; font-size: calc(11px * var(--fs, 1)); pointer-events: none; }
+.guides-btn { display: inline-flex; align-items: center; flex-shrink: 0; }
+.guides-more { display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 22px; padding: 0; border: 0; background: transparent; color: var(--muted); cursor: pointer; border-radius: 4px; }
+.guides-more:hover { color: var(--text); background: var(--panel-2); }
+.camera-tools { display: flex; flex-direction: column; gap: 8px; margin: 6px 0 10px; }
+.camera-status { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 7px; background: var(--panel-2); color: var(--text-2); font-size: calc(12px * var(--fs, 1)); }
+.camera-status.on { color: #f5c451; background: rgba(245,196,81,.1); }
+.camera-buttons { gap: 6px; flex-wrap: wrap; }
+.space-fields { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 8px; }
+.preset-swatch.fx-cam { background: linear-gradient(135deg, #3a2f1a 0, #f5c451 50%, #2a3a52 100%); color: #fff; }

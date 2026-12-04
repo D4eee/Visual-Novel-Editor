@@ -16,7 +16,7 @@
   <a href="https://github.com/D4eee/Visual-Novel-Editor/releases/latest">下载编辑器</a> ·
   <a href="docs/user-guide/README.zh-CN.md">使用指南</a> ·
   <a href="docs/mcp/README.md">MCP / AI 工具指南</a> ·
-  <a href="docs/release-notes/v2.1.1.md#简体中文">更新说明</a> ·
+  <a href="docs/release-notes/v2.2.0.md#简体中文">更新说明</a> ·
   <a href="community/README.zh-CN.md">模组与预设</a> ·
   <a href="docs/modding/getting-started.zh-CN.md">模块开发入门</a>
 </p>
@@ -92,6 +92,18 @@ codesign --force --deep --sign - "/Applications/Visual Novel Editor.app"
 
 [快速上手教程](docs/user-guide/getting-started.zh-CN.md) 会带你完成一个拥有两条路线的小故事。
 
+## 2.2 更新亮点
+
+- **相机：** 在页面上添加相机（“添加图层 › 相机”），它会用 3D 方式拍摄页面。所有设置都能打关键帧：位置、俯仰、水平摇和翻滚；焦距、镜头畸变、色差和暗角；对焦、光圈、景深和焦外光斑形状；曝光（自动，或用光圈、快门和 ISO 手动曝光，带噪点和运动模糊）；白平衡、色调、对比度、饱和度和 LUT。
+- **3D 图层：** 给元素打开“3D 图层”，设置深度和旋转，就有透视和视差。文本框、对话框、选项和按钮会固定在屏幕上；点击会穿过相机。
+- **多台相机：** 最上面的可见相机负责拍摄。可以在时间轴上切换，也可以用“切换相机”积木直接切或平滑移动。
+- **运镜和相机效果：** 12 种运镜（推镜、环绕、手持晃动、希区柯克变焦、焦点转移……）会写入关键帧。相机可以带上自己的效果节点图（胶片、泛光、调色、LUT……），随相机一起切换。
+- **构图参考线：** 画布上有相机取景框、三分线、安全框、中心十字和相机监视器，一键全部隐藏；工具栏上可以切换到“通过相机看”。
+- **积木和 AI：** 新积木可以切换相机、对焦到元素、看向元素；AI 可以设置相机（`set_camera`）和 3D 图层（`set_element_3d`）。
+- 项目以格式 14 打开（无需转换）；引擎 1.8.0、模组 API 1.13。
+
+查看[完整更新说明](docs/release-notes/v2.2.0.md#简体中文)和[相机指南](docs/user-guide/cameras.zh-CN.md)。
+
 ## 2.1 更新亮点
 
 - **用节点图做转场：** 用“上一页 / 下一页 / 进度”搭建转场，内置 20 个现成的转场图（燃烧、圆形开合、时钟擦除、墨水、碎片、像素化、漩涡、故障、推移……），还能粘贴 GL Transitions 着色器代码。剧情图里的每条连线都可以有自己的转场。
@@ -102,7 +114,7 @@ codesign --force --deep --sign - "/Applications/Visual Novel Editor.app"
 - **2.1.1：** 剧情图里新增转场节点（放在两个页面之间，双击编辑它的转场图）；在全局页面的属性栏里就能添加作用于所有页面的画面效果；现成的和 AI 写的节点图自动排好、节点不再重叠；减少相似的节点（渐变映射并入颜色渐变映射，噪声和渐变并入分形噪声和“坐标与渐变”，名称更清楚）；问题面板会列出作用于其他页面的全局脚本；剧情大纲和连线右键菜单里可以找到转场图；Lottie 移到“添加图层 › 媒体”；子菜单不再被裁切；修复窄窗口和中文时间格式的问题。
 - 项目以格式 13 打开（旧项目会自动转换）；引擎 1.7.1、模组 API 1.12。
 
-查看[完整更新说明](docs/release-notes/v2.1.1.md#简体中文)。首页介绍以当前源码为准；更新说明记录对应已发布版本的变化。之前的版本：[2.1.0](docs/release-notes/v2.1.0.md#简体中文)、[2.0.0](docs/release-notes/v2.0.0.md#简体中文)、[1.6.0](docs/release-notes/v1.6.0.md#简体中文)、[1.5.0](docs/release-notes/v1.5.0.md#简体中文)、[1.4.0](docs/release-notes/v1.4.0.md#简体中文)、[1.3.1](docs/release-notes/v1.3.1.md#简体中文)、[1.3.0](docs/release-notes/v1.3.0.md#简体中文)、[1.2.0](docs/release-notes/v1.2.0.md#简体中文)、[1.1.1](docs/release-notes/v1.1.1.md#简体中文)、[1.1.0](docs/release-notes/v1.1.0.md#简体中文)、[1.0.0](docs/release-notes/v1.0.0.md#简体中文)、[0.3.1](docs/release-notes/v0.3.1.md#简体中文)。
+查看 [2.1.1 更新说明](docs/release-notes/v2.1.1.md#简体中文)。首页介绍以当前源码为准；更新说明记录对应已发布版本的变化。之前的版本：[2.1.0](docs/release-notes/v2.1.0.md#简体中文)、[2.0.0](docs/release-notes/v2.0.0.md#简体中文)、[1.6.0](docs/release-notes/v1.6.0.md#简体中文)、[1.5.0](docs/release-notes/v1.5.0.md#简体中文)、[1.4.0](docs/release-notes/v1.4.0.md#简体中文)、[1.3.1](docs/release-notes/v1.3.1.md#简体中文)、[1.3.0](docs/release-notes/v1.3.0.md#简体中文)、[1.2.0](docs/release-notes/v1.2.0.md#简体中文)、[1.1.1](docs/release-notes/v1.1.1.md#简体中文)、[1.1.0](docs/release-notes/v1.1.0.md#简体中文)、[1.0.0](docs/release-notes/v1.0.0.md#简体中文)、[0.3.1](docs/release-notes/v0.3.1.md#简体中文)。
 
 ## 文档导航
 
@@ -125,6 +137,7 @@ codesign --force --deep --sign - "/Applications/Visual Novel Editor.app"
 | 弯曲和复制元素 | [骨骼与几何节点](docs/user-guide/geometry.zh-CN.md) |
 | 制作特效、画面效果和节点组 | [特效](docs/user-guide/effects.zh-CN.md) |
 | 设计页面之间的转场 | [转场](docs/user-guide/transitions.zh-CN.md) |
+| 用相机和 3D 图层拍摄页面 | [相机](docs/user-guide/cameras.zh-CN.md) |
 | 一个脚本作用于所有页面 | [在页面里编辑全局脚本](docs/user-guide/game-module.zh-CN.md#在页面里编辑全局脚本21) |
 | 导入 After Effects 动画和 LUT | [Lottie 与 .cube 文件（英文）](docs/user-guide/assets.md#lottie-animations-after-effects) |
 | 下载模组和预设 | [社区](community/README.zh-CN.md) |

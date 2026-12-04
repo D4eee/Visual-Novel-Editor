@@ -16,7 +16,7 @@
   <a href="https://github.com/D4eee/Visual-Novel-Editor/releases/latest">Download</a> ·
   <a href="docs/user-guide/README.md">User guide</a> ·
   <a href="docs/mcp/README.md">MCP / AI tools</a> ·
-  <a href="docs/release-notes/v2.1.1.md">Release notes</a> ·
+  <a href="docs/release-notes/v2.2.0.md">Release notes</a> ·
   <a href="community/README.md">Mods & presets</a> ·
   <a href="docs/modding/README.md">Module development</a>
 </p>
@@ -92,6 +92,18 @@ Release assets include `SHA256SUMS.txt` for verifying downloads. From **v1.0.0**
 
 Follow the [getting-started tutorial](docs/user-guide/getting-started.md) for a small story with two routes. For the Chinese tutorial, switch to the [Chinese README](README.zh-CN.md).
 
+## What's new in 2.2
+
+- **Cameras:** add a camera to a page (**Add layer › Camera**) and it films the page in 3D. Every setting can be keyframed: position, tilt, pan and roll; focal length, lens distortion, color fringes and vignette; focus, aperture, depth of field and bokeh shape; exposure (auto, or manual with aperture, shutter speed and ISO, with grain and motion blur); white balance, tint, contrast, saturation and a LUT.
+- **3D layers:** turn on **3D layer** for an element and give it a depth and a turn, for perspective and parallax. Text boxes, dialogue, choices and buttons stay fixed on the screen; clicks go through the camera.
+- **Several cameras:** the topmost visible camera films the page. Switch on the timeline, or with the **Switch camera** block as a cut or a smooth move.
+- **Camera moves and effects:** 12 camera moves (push in, orbit, handheld, dolly zoom, rack focus…) write keyframes. A camera carries its own effect graph (film, bloom, color grade, LUT…) that switches with it.
+- **Framing guides:** camera frame, rule of thirds, safe areas, center and a camera monitor on the canvas, all hidden with one click; look through the camera from the toolbar.
+- **Blocks and AI:** blocks to switch cameras, focus on an element and look at one; the AI sets up cameras (`set_camera`) and 3D layers (`set_element_3d`).
+- Projects open as format 14 (nothing to convert); engine 1.8.0, module API 1.13.
+
+Read the [complete release notes](docs/release-notes/v2.2.0.md) and the [Cameras guide](docs/user-guide/cameras.md).
+
 ## What's new in 2.1
 
 - **Transitions as node graphs:** build transitions from the last page, the next page and the progress, with 20 ready-made graphs (burn, iris, clock wipe, ink, cells, pixelate, swirl, glitch, push…) and GL Transitions shader code. A connection in the story graph can have its own transition.
@@ -102,7 +114,7 @@ Follow the [getting-started tutorial](docs/user-guide/getting-started.md) for a 
 - **2.1.1:** transition nodes in the story graph (put one between two pages, double-click to edit its graph); a screen effect for every page from the global page's inspector; ready-made and AI-written graphs are laid out without overlapping nodes; fewer look-alike nodes (Gradient map → Color ramp; Noise and Gradient folded into Fractal noise and Coordinates & gradients; clearer names); the Problems panel lists global scripts that act on another page; transition graphs in the story outline and on a connection's right-click menu; Lottie moved to Add layer › Media; submenus no longer cut off; fixes for the narrow window and Chinese time formats.
 - Projects open as format 13 (older projects are converted); engine 1.7.1, module API 1.12.
 
-Read the [complete release notes](docs/release-notes/v2.1.1.md). The README describes the current source; release notes describe changes in that published version. Earlier: [2.1.0](docs/release-notes/v2.1.0.md), [2.0.0](docs/release-notes/v2.0.0.md), [1.6.0](docs/release-notes/v1.6.0.md), [1.5.0](docs/release-notes/v1.5.0.md), [1.4.0](docs/release-notes/v1.4.0.md), [1.3.1](docs/release-notes/v1.3.1.md), [1.3.0](docs/release-notes/v1.3.0.md), [1.2.0](docs/release-notes/v1.2.0.md), [1.1.1](docs/release-notes/v1.1.1.md), [1.1.0](docs/release-notes/v1.1.0.md), [1.0.0](docs/release-notes/v1.0.0.md), [0.3.1](docs/release-notes/v0.3.1.md).
+Read the [2.1.1 release notes](docs/release-notes/v2.1.1.md). The README describes the current source; release notes describe changes in that published version. Earlier: [2.1.0](docs/release-notes/v2.1.0.md), [2.0.0](docs/release-notes/v2.0.0.md), [1.6.0](docs/release-notes/v1.6.0.md), [1.5.0](docs/release-notes/v1.5.0.md), [1.4.0](docs/release-notes/v1.4.0.md), [1.3.1](docs/release-notes/v1.3.1.md), [1.3.0](docs/release-notes/v1.3.0.md), [1.2.0](docs/release-notes/v1.2.0.md), [1.1.1](docs/release-notes/v1.1.1.md), [1.1.0](docs/release-notes/v1.1.0.md), [1.0.0](docs/release-notes/v1.0.0.md), [0.3.1](docs/release-notes/v0.3.1.md).
 
 ## Documentation
 
@@ -124,6 +136,7 @@ Read the [complete release notes](docs/release-notes/v2.1.1.md). The README desc
 | Bend and copy elements | [Bones and geometry nodes](docs/user-guide/geometry.md) |
 | Build effects, screen effects and node groups | [Effects](docs/user-guide/effects.md) |
 | Design transitions between pages | [Transitions](docs/user-guide/transitions.md) |
+| Film pages with cameras and 3D layers | [Cameras](docs/user-guide/cameras.md) |
 | Script every page at once | [Global scripts, tags and page blocks](docs/user-guide/scripting.md#this-page-global-or-both-21) |
 | Bring in After Effects animations and LUTs | [Lottie and .cube files](docs/user-guide/assets.md#lottie-animations-after-effects) |
 | Download mods and presets | [Community](community/README.md) |

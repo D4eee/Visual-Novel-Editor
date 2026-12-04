@@ -128,6 +128,16 @@ More: [System screens, codex and achievements](system-screens.md), [Mixer](mixer
 
 More: [Transitions](transitions.md), [Effects](effects.md), [Interactions](scripting.md#this-page-global-or-both-21).
 
+## 12. Film a page with a camera (2.2)
+
+1. Open a page with a background and a character. **Add layer › Camera › Camera**. A dashed yellow frame and a small camera monitor appear; nothing else changes yet.
+2. Select the background and turn on **3D layer** in its inspector. Set **Depth (Z)** to 1200 and its scale to 1.7: it now sits far behind the page.
+3. Select the camera. Set **Aperture** to 1.8, then **Focus on… › your character**: the background goes soft. Set **Focal length** to 70 mm and **Vignette** to 0.3.
+4. Open **Presets › Camera moves** and click **Push in**, then ▶ on the timeline: the camera moves closer while the background drifts more slowly than the character (parallax).
+5. Click **Look through the camera** on the canvas toolbar to see the finished picture. The guides button next to it hides the frame and the rule of thirds in one click.
+
+More: [Cameras and 3D layers](cameras.md).
+
 ## Next steps
 
 - Add animation on the [Timeline](animation.md)

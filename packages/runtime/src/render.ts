@@ -5,6 +5,8 @@ import { layerMatrix, multiply, invert, apply, IDENTITY, Mat, num } from './math
 import type { AssetLoader } from './assets';
 import { CanvasPool, ShaderRunner, evaluateEffectGraph, ctx2d, graphParamDefaults, Canvas, fxProbe } from './effects';
 import { flattenGraph } from '@vne/core';
+import { resolveCamera, drawCameraScene, pointerOrder, layerContainsThroughCamera, pagePointThroughCamera, isScreenLayer, type CameraState, type CameraSwitch } from './camera';
+import { CAMERA_TYPE } from './builtins/camera';
 
 /** Everything needed to draw one scene frame. Shared by the editor canvas and the game. */
 export interface SceneView {
@@ -33,6 +35,12 @@ export interface SceneView {
   geo?: Map<string, GeoResult>;
   /** Playing games: lip sync and blinking of characters. */
   face?: { mouthOpen(ch: import('@vne/core').Character): boolean; eyesClosed(ch: import('@vne/core').Character): boolean };
+  /** The camera that filmed the last frame (2.2; set by drawScene, used for pointers). */
+  camera?: CameraState | null;
+  /** A camera switch in progress (blocks). */
+  cameraSwitch?: CameraSwitch | null;
+  /** Draw the page as authored, without its camera (the editor's page view). */
+  noCamera?: boolean;
 }
 
 export interface RenderContext {
@@ -148,10 +156,12 @@ export function effectiveVisible(view: SceneView, layer: Layer): boolean {
   return true;
 }
 
-/** Topmost layer under a stage-space point. */
+/** Topmost layer under a stage-space point (through the page's camera when it has one). */
 export function hitTest(view: SceneView, x: number, y: number, filter?: (l: Layer) => boolean): Layer | null {
-  for (let i = view.layers.length - 1; i >= 0; i--) {
-    const l = view.layers[i];
+  const order = view.camera ? pointerOrder(view) : null;
+  const list = order || view.layers;
+  for (let i = order ? 0 : view.layers.length - 1; order ? i < list.length : i >= 0; order ? i++ : i--) {
+    const l = list[i];
     const def = view.engine.layerTypes.get(l.type);
     if (def && !def.visual) continue;
     if (l.type === 'core.group') continue;
@@ -164,6 +174,12 @@ export function hitTest(view: SceneView, x: number, y: number, filter?: (l: Laye
 
 /** True if the stage point is inside the layer (its shape when the layer type defines `hitTest`, else its rectangle). */
 export function layerContains(view: SceneView, l: Layer, x: number, y: number): boolean {
+  if (view.camera) return layerContainsThroughCamera(view, view.camera, l, x, y);
+  return layerContains2D(view, l, x, y);
+}
+
+/** `layerContains` on the page as authored (no camera). */
+export function layerContains2D(view: SceneView, l: Layer, x: number, y: number): boolean {
   const m = invert(worldMatrix(view, l.id));
   if (!m) return false;
   const p = apply(m, x, y);
@@ -177,6 +193,11 @@ export function layerContains(view: SceneView, l: Layer, x: number, y: number): 
 
 /** A stage point in the layer's own coordinates (0..width, 0..height), with the layer's size. */
 export function layerLocalPoint(view: SceneView, l: Layer, x: number, y: number): { x: number; y: number; size: { width: number; height: number } } | null {
+  if (view.camera && !isScreenLayer(view, l)) {
+    const q = pagePointThroughCamera(view, view.camera, l, x, y);
+    if (!q) return null;
+    x = q.x; y = q.y;
+  }
   const m = invert(worldMatrix(view, l.id));
   if (!m) return null;
   const p = apply(m, x, y);
@@ -264,6 +285,10 @@ export function computeDrives(view: SceneView): Map<string, Record<string, any>>
 }
 
 export function drawScene(ctx: CanvasRenderingContext2D, view: SceneView, background = '#000'): void {
+  // A page with a camera (2.2) is filmed through it.
+  const cam = view.noCamera ? null : resolveCamera(view);
+  view.camera = cam;
+  if (cam) { drawCameraScene(ctx, view, cam, background); return; }
   const { width, height } = view.project.settings.resolution;
   ctx.save();
   ctx.globalAlpha = 1;
@@ -274,12 +299,18 @@ export function drawScene(ctx: CanvasRenderingContext2D, view: SceneView, backgr
   drawLayerList(ctx, view, null, view.layers);
 }
 
+/** Draw one element (and its children) in the current transform (2.2: cameras draw elements one by one). */
+export function drawSingleLayer(ctx: CanvasRenderingContext2D, view: SceneView, layer: Layer, layers: Layer[]): void {
+  drawLayer(ctx, view, layer, layers);
+}
+
 export function drawLayerList(ctx: CanvasRenderingContext2D, view: SceneView, parentId: string | null, layers: Layer[]): void {
   for (const layer of childrenOf(layers, parentId)) drawLayer(ctx, view, layer, layers);
 }
 
 function drawLayer(ctx: CanvasRenderingContext2D, view: SceneView, layer: Layer, layers: Layer[]): void {
   if (!view.visible(layer)) return;
+  if (layer.type === CAMERA_TYPE) return;
   const def = view.engine.layerTypes.get(layer.type);
   if (def && !def.visual) return;
   const props = view.props(layer);

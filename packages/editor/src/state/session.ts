@@ -30,6 +30,8 @@ export interface SceneUI {
   hidePost?: boolean;
   /** Interactions: this page's scripts, the global ones, or both (2.1). */
   scriptScope?: 'page' | 'global' | 'both';
+  /** See the page through its camera on the canvas (2.2); off = the page as authored, with the camera's frame. */
+  cameraView?: boolean;
   /** The geometry nodes editor of the selected element is open. */
   geoOpen?: boolean;
   /** Tab of the element inspector: options (properties), effects or presets. */

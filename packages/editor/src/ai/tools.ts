@@ -15,11 +15,13 @@ import {
 import { normalizeTrack } from '@vne/runtime';
 import type { ProjectSession } from '../state/session';
 import { newBlock, projectTags } from '../script/BlockEditor';
-import { ANIM_PRESETS, STYLE_PRESETS, applyAnimPreset, applyStyle } from '../scene/ElementTabs';
+import { ANIM_PRESETS, STYLE_PRESETS, CAMERA_PRESETS, applyAnimPreset, applyStyle } from '../scene/ElementTabs';
+import { activeCameraId, layerDepth } from '../scene/CameraInspector';
+import { CAMERA_PROPS } from '@vne/runtime';
 import { EFFECT_PRESETS, POST_PRESETS } from '../effects/presets';
 import { tidyNodeGraph } from '../graph/layout';
 import { importLottieText } from '../lottie/importLottie';
-import { setParent, unlinkDeleted } from '../scene/sceneOps';
+import { setParent, unlinkDeleted, addLayer, setLayerProps } from '../scene/sceneOps';
 import { applyScript } from '../story/ImportScript';
 import { TEXTBOX_KINDS } from '../scene/textboxKinds';
 import { GEO_PRESETS, BONE_LAYER, bonesOf, boneMatrices } from '@vne/runtime';
@@ -754,6 +756,64 @@ const TOOLS: (McpTool & { run: Run })[] = [
       const tags = [...new Set((i.tags || []).map((x: any) => String(x).trim().replace(/^#/, '')).filter(Boolean))] as string[];
       session.update(label('tags'), (d) => { const l = layerOf(sceneNode(d, i.node_id).data, i.element_id); if (tags.length) l.tags = tags; else delete l.tags; });
       return { tags };
+    },
+  },
+  {
+    name: 'set_camera',
+    description: `Cameras (2.2): film a page in 3D. Add a camera (add: true, returns camera_id) or change one (camera_id; default: the page's current camera). props: x, y (the page point it looks at), z (camera depth; −1778 frames a 1280-wide page at 50 mm), rotationX (tilt), rotationY (pan), rotation (roll), focalLength (mm), focusZ (the depth in focus), aperture (f-number), dof, dofScale, blades (0 or 5–9), exposureMode ("auto" | "manual"), shutter (1/s), iso, exposureComp (EV), isoNoise, motionBlur, whiteBalance (K), tint, contrast, saturation, lut (a .cube asset id), lutAmount, distortion, chromatic, vignette, vignetteSoftness. make_active: true makes it the camera used (the topmost visible camera films the page). focus_on: an element id to focus on. preset: a camera move written as keyframes at preset_start seconds (${CAMERA_PRESETS.map((p) => p.id).join(', ')}). Elements become 3D with set_element_3d. remove: true deletes the camera.`,
+    inputSchema: S.obj({
+      node_id: S.str('Page'), camera_id: S.str('Camera element (default: the current camera)'), add: S.bool('Add a new camera'), name: S.str('Name of a new camera'),
+      props: S.any('Camera properties'), make_active: S.bool('Make it the camera in use'), focus_on: S.str('Element to focus on'),
+      preset: { type: 'string', enum: CAMERA_PRESETS.map((p) => p.id) }, preset_start: S.num('Preset start (s, default 0)'), remove: S.bool('Delete the camera'),
+    }, ['node_id']),
+    run: (session, i, label) => {
+      const n = sceneNode(session.project, i.node_id);
+      let camId: string | null = i.camera_id || null;
+      if (i.add) {
+        const k = n.data.layers.filter((l: Layer) => l.type === 'core.camera').length + 1;
+        camId = addLayer(session, n.id, 'core.camera', {}, i.name || `Camera ${k}`);
+        if (!camId) fail('Could not add a camera');
+      }
+      if (!camId) camId = activeCameraId(sceneNode(session.project, i.node_id).data) || fail('This page has no camera: use add: true');
+      const cam = layerOf(sceneNode(session.project, i.node_id).data, camId!);
+      if (cam.type !== 'core.camera') fail(`${camId} is not a camera`);
+      if (i.remove) { session.update(label('delete camera'), (d) => { const sd = sceneNode(d, i.node_id).data; sd.layers = sd.layers.filter((l: Layer) => l.id !== camId); }); return 'ok'; }
+      const allowed = new Set(CAMERA_PROPS.map((p) => p.key));
+      const patch: Record<string, any> = {};
+      for (const [k, v] of Object.entries(i.props || {})) { if (!allowed.has(k)) fail(`Unknown camera property "${k}". Known: ${[...allowed].join(', ')}`); patch[k] = v; }
+      if (i.focus_on) { const t = layerOf(sceneNode(session.project, i.node_id).data, i.focus_on); patch.focusZ = layerDepth(sceneNode(session.project, i.node_id).data, t); }
+      if (Object.keys(patch).length) setLayerProps(session, n.id, camId!, patch, { label: label('camera') });
+      if (i.make_active) session.update(label('camera in use'), (d) => {
+        const sd = sceneNode(d, i.node_id).data; const at = sd.layers.findIndex((l: Layer) => l.id === camId);
+        const [l] = sd.layers.splice(at, 1); l.visible = true; sd.layers.push(l);
+      });
+      if (i.preset) {
+        const p = CAMERA_PRESETS.find((x) => x.id === i.preset) || fail(`Unknown camera move ${i.preset}`);
+        applyAnimPreset(session, n.id, camId!, p, p.duration || 2, label(`camera move ${p.id}`), Number(i.preset_start) || 0);
+      }
+      const sd = sceneNode(session.project, i.node_id).data;
+      return { camera_id: camId, active: activeCameraId(sd) === camId, props: layerOf(sd, camId!).props };
+    },
+  },
+  {
+    name: 'set_element_3d',
+    description: 'Make an element a 3D layer (2.2) and place it: z (depth; larger = farther; the page is 0), rotation_x and rotation_y (degrees). three_d: false makes it flat again. space: "world" (filmed by the camera), "screen" (stays fixed on the screen above the camera picture), or "" for the element type\'s default (text boxes, buttons, choices stay on the screen).',
+    inputSchema: S.obj({ node_id: S.str('Page'), element_id: S.str('Element (top level)'), three_d: S.bool('3D layer'), z: S.num('Depth'), rotation_x: S.num('Turn around X (°)'), rotation_y: S.num('Turn around Y (°)'), space: { type: 'string', enum: ['', 'world', 'screen'] } }, ['node_id', 'element_id']),
+    run: (session, i, label) => {
+      const sd = sceneNode(session.project, i.node_id).data;
+      const l0 = layerOf(sd, i.element_id);
+      if (l0.parentId) fail('Only top-level elements (not inside a group) can be 3D layers');
+      session.update(label('3D layer'), (d) => {
+        const l = layerOf(sceneNode(d, i.node_id).data, i.element_id);
+        const on = i.three_d ?? (i.z !== undefined || i.rotation_x !== undefined || i.rotation_y !== undefined ? true : l.threeD);
+        if (on) l.threeD = true; else delete l.threeD;
+        if (i.z !== undefined) l.props.z = Number(i.z) || 0;
+        if (i.rotation_x !== undefined) l.props.rotationX = Number(i.rotation_x) || 0;
+        if (i.rotation_y !== undefined) l.props.rotationY = Number(i.rotation_y) || 0;
+        if (i.space !== undefined) { if (i.space) l.space = i.space; else delete l.space; }
+      });
+      const l = layerOf(sceneNode(session.project, i.node_id).data, i.element_id);
+      return { three_d: !!l.threeD, z: l.props.z ?? 0, rotation_x: l.props.rotationX ?? 0, rotation_y: l.props.rotationY ?? 0, space: l.space || '' };
     },
   },
   {

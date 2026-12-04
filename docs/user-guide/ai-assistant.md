@@ -44,10 +44,13 @@ The assistant works through the editor's tools, described in the Model Context P
 | Animation | keyframes on any animatable property, animation presets |
 | Looks | built-in looks for text, shapes, buttons and free dialogue; picture effects (including the After Effects-style presets) |
 | Effects and transitions (2.1) | the effect node types (`list_effect_nodes`); element effects, [screen effects](effects.md) and [transition graphs](transitions.md) from a preset or a full graph (`set_effect_graph`); transitions of pages, story connections, transition nodes and the project default, or a transition node put on a connection (`set_transition`); element tags (`set_tags`); [Lottie](assets.md#lottie-animations-after-effects) import (`import_lottie`) |
+| Cameras (2.2) | add and set up [cameras](cameras.md) — lens, focus, exposure, color, the camera in use, camera moves (`set_camera`); make elements 3D layers at a depth (`set_element_3d`); a camera's effect with `set_effect_graph` |
 | Interactions | scripts made of blocks (trigger + actions), on a page or on the global page (every page; can keep running across pages), with tags and the element of the event |
 | Project | title, resolution, text speed, text box style |
 | Images | generate a background or character sketch with the service from *Settings → Image generation* (only when you ask: images cost money) |
 | Navigation | open a scene or select an element for you to see |
+
+Things to ask for since 2.2: "add a camera with a shallow depth of field focused on Mika, put the background far behind her and push in slowly", "give the camera a film look and a warmer white balance".
 
 Things to ask for since 2.1: "use the Burn transition from the prologue to the first page", "give every page film grain", "tag every door 'door' and make clicking any door play the door sound".
 

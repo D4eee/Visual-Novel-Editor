@@ -6,7 +6,7 @@ import { RemotePresence } from '../collab/CollabUI';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Layer, LayerInstance, SceneData, Engine, Project } from '@vne/core';
 import { sceneLines, GLOBAL_NODE_ID, ensureGlobalNode, ensureInventoryVar, newId, codexOf, effectGraphOf } from '@vne/core';
-import { Stage, NarrativeUI, createEditView, drawScene, screenEffectsOf, applyScreenEffects, hitTest, regionPoints, worldMatrix, layerCorners, layerSize, CanvasPool, ShaderRunner, invert, apply, VarStore, portraitAsset, interpolateVarsCompat, layerMatrix, parentSpace, sampleTrack, clipEnd, normalizeTrack } from '@vne/runtime';
+import { Stage, NarrativeUI, createEditView, drawScene, screenEffectsOf, applyScreenEffects, hitTest, regionPoints, worldMatrix, layerCorners, layerSize, CanvasPool, ShaderRunner, invert, apply, VarStore, portraitAsset, interpolateVarsCompat, layerMatrix, parentSpace, sampleTrack, clipEnd, normalizeTrack, resolveCamera, cameraFrameOnPage } from '@vne/runtime';
 import type { ProjectSession } from '../state/session';
 import { useSession, useT, store } from '../state/store';
 import { setLayerProps, addLayer, deleteLayers, duplicateLayers, sceneOf, updateScene } from './sceneOps';
@@ -15,6 +15,8 @@ import { IconButton, cx } from '../ui/controls';
 import { Icon } from '../ui/Icon';
 import { openMenu } from '../ui/Menu';
 import { importFiles } from '../sidebar/AssetLibrary';
+import { FramingGuides, GuidesButton, pageHasCamera } from './CameraOverlay';
+import { usePrefs } from '../state/prefs';
 
 interface Guide { x?: number; y?: number }
 
@@ -22,6 +24,7 @@ export function CompositionCanvas({ session, nodeId }: { session: ProjectSession
   useSession(session);
   const t = useT();
   const hostRef = useRef<HTMLDivElement>(null);
+  const monitorRef = useRef<HTMLCanvasElement>(null);
   const stageRef = useRef<Stage | null>(null);
   const narrRef = useRef<NarrativeUI | null>(null);
   const poolRef = useRef(new CanvasPool());
@@ -92,10 +95,19 @@ export function CompositionCanvas({ session, nodeId }: { session: ProjectSession
     over: [...inheritedLayers.filter((l) => l.type !== 'core.background'), ...pc.globalFront],
   };
   const ownIds = new Set(scene.layers.map((l) => l.id));
-  const buildView = () => createEditView({
-    engine: session.engine, project, scene, assets: session.assets, pool: poolRef.current, shaders: shadersRef.current,
-    time: ui.time, clipIds: ui.clipId ? [ui.clipId] : [], vars: varsRef.current!, instances: liveInstances(), context,
-  });
+  // Cameras (2.2): the page as authored (with the camera's frame), or seen through the camera.
+  const hasCamera = pageHasCamera(session, scene.layers);
+  const camView = hasCamera && !!ui.cameraView;
+  const guidePrefs = usePrefs().guides;
+  const buildView = (through = camView) => {
+    const v = createEditView({
+      engine: session.engine, project, scene, assets: session.assets, pool: poolRef.current, shaders: shadersRef.current,
+      time: ui.time, clipIds: ui.clipId ? [ui.clipId] : [], vars: varsRef.current!, instances: liveInstances(), context,
+    });
+    v.noCamera = !through;
+    if (through) v.camera = resolveCamera(v); // pointers go through the camera
+    return v;
+  };
 
   // Render: on change, and continuously while playing or when the scene has moving content.
   const hasPost = screenEffectsOf(project, nodeId).length > 0;
@@ -119,6 +131,18 @@ export function CompositionCanvas({ session, nodeId }: { session: ProjectSession
       if (showPost) {
         const post = screenEffectsOf(project, nodeId);
         if (post.length) try { applyScreenEffects(ctx.canvas as any, view, post); } catch (err) { console.error(err); }
+      }
+      // The camera monitor: a small live picture of the camera while editing the page as authored.
+      const mon = monitorRef.current;
+      if (mon) {
+        const mv = buildView(true);
+        mv.time = view.time;
+        const g = mon.getContext('2d');
+        if (g) {
+          g.setTransform(mon.width / W, 0, 0, mon.height / H, 0, 0);
+          try { drawScene(g, mv, scene.background || '#000'); } catch (err) { console.error(err); }
+          if (showPost) { const post = screenEffectsOf(project, nodeId); if (post.length) try { applyScreenEffects(mon as any, mv, post); } catch { /* shown on the main canvas */ } }
+        }
       }
       poolRef.current.releaseAll();
       if (continuous) raf = requestAnimationFrame(draw);
@@ -238,6 +262,7 @@ export function CompositionCanvas({ session, nodeId }: { session: ProjectSession
       session.setSceneUI(nodeId, { selectedLayers: ids });
       if (!ids.includes(hit.id)) return;
     }
+    if (camView) return; // seen through the camera: select only (move elements in the page view)
     const mode = handle?.dataset.mode || 'move';
     if (mode === 'point') { dragRegionPoint(e, Number(handle!.dataset.index)); return; }
     const picked = ids.map((id) => scene.layers.find((l) => l.id === id)!).filter((l) => l && !l.locked);
@@ -458,7 +483,7 @@ export function CompositionCanvas({ session, nodeId }: { session: ProjectSession
   const view = st ? buildView() : null;
   const editingLayer = editing ? scene.layers.find((l) => l.id === editing) || null : null;
   const toScreen = (q: { x: number; y: number }) => ({ x: (st?.offsetX || 0) + q.x * (st?.scale || 1), y: (st?.offsetY || 0) + q.y * (st?.scale || 1) });
-  const gizmos = view ? selected.map((id) => {
+  const gizmos = view && !camView ? selected.map((id) => {
     const l = scene.layers.find((x) => x.id === id);
     if (!l || session.engine.layerTypes.get(l.type)?.visual === false) return null;
     const c = layerCorners(view, l).map(toScreen);
@@ -571,6 +596,13 @@ export function CompositionCanvas({ session, nodeId }: { session: ProjectSession
         aria-label={t('scene.canvas')}>
         <svg className="gizmos" width="100%" height="100%">
           {frame && <rect x={frame.x} y={frame.y} width={frame.w} height={frame.h} className="stage-frame" />}
+          {frame && (() => {
+            // Framing guides (2.2): on the camera's frame in the page view, else on the picture.
+            const pageQuad = [{ x: frame.x, y: frame.y }, { x: frame.x + frame.w, y: frame.y }, { x: frame.x + frame.w, y: frame.y + frame.h }, { x: frame.x, y: frame.y + frame.h }];
+            const cam = hasCamera && !camView && view ? resolveCamera(view) : null;
+            const onPage = cam ? cameraFrameOnPage(cam) : null;
+            return <FramingGuides frame={onPage ? onPage.map(toScreen) : pageQuad} showFrame={!!onPage} cameraLabel={cam?.layer.name || null} />;
+          })()}
           {frame && ui.snap && <>
             <line x1={frame.x + frame.w / 2} y1={frame.y} x2={frame.x + frame.w / 2} y2={frame.y + frame.h} className="center-guide" />
             <line x1={frame.x} y1={frame.y + frame.h / 2} x2={frame.x + frame.w} y2={frame.y + frame.h / 2} className="center-guide" />
@@ -607,6 +639,12 @@ export function CompositionCanvas({ session, nodeId }: { session: ProjectSession
           ))}
           {view && <BoneOverlay session={session} nodeId={nodeId} scene={scene} view={view} selected={selected} toScreen={toScreen} toStage={(x, y) => stageRef.current?.toStage(x, y) || null} />}
         </svg>
+        {hasCamera && !camView && guidePrefs?.on && guidePrefs.monitor && (
+          <button type="button" className="camera-monitor" title={t('cam.monitorHint')} onClick={() => session.setSceneUI(nodeId, { cameraView: true })}>
+            <canvas ref={monitorRef} width={Math.round(240 * W / Math.max(W, H) * (W >= H ? 1 : 1))} height={Math.round(240 * H / Math.max(W, H))} />
+          </button>
+        )}
+        {camView && <div className="camera-view-badge"><Icon name="camera" size={12} />{resolveCamera(buildView(true))?.layer.name || ''}</div>}
         {!scene.layers.length && nodeId !== GLOBAL_NODE_ID && <EmptySceneStart session={session} nodeId={nodeId} />}
         {editingLayer && view && <TextEditOverlay key={editingLayer.id} layer={editingLayer} props={view.props(editingLayer)} corners={layerCorners(view, editingLayer).map(toScreen)} scale={st?.scale || 1}
           onCommit={(text) => { if (text !== String(editingLayer.props.text ?? '')) setLayerProps(session, nodeId, editingLayer.id, { text }, { label: t('layer.editText') }); setEditing(null); }}
@@ -619,6 +657,8 @@ export function CompositionCanvas({ session, nodeId }: { session: ProjectSession
         <IconButton icon="message" size={15} title={t('scene.textboxPreview')} active={ui.showTextbox} onClick={() => session.setSceneUI(nodeId, { showTextbox: !ui.showTextbox })} />
         {hasPost && <IconButton icon="screenFx" size={15} title={t('post.showOnCanvas')} active={showPost} onClick={() => session.setSceneUI(nodeId, { hidePost: !ui.hidePost })} />}
         <IconButton icon="globe" size={15} title={t('scene.showContext')} active={session.ui.showContext !== false} onClick={() => session.setUI({ showContext: session.ui.showContext === false })} />
+        {hasCamera && <IconButton icon="camera" size={15} title={camView ? t('cam.pageView') : t('cam.cameraView')} active={camView} onClick={() => session.setSceneUI(nodeId, { cameraView: !camView })} />}
+        <GuidesButton hasCamera={hasCamera} />
         <span className="sep" />
         <IconButton icon="minus" size={15} title={t('graph.zoomOut')} onClick={() => { const s = stageRef.current!; const r = hostRef.current!.getBoundingClientRect(); const z = s.scale / 1.25; setView(z, r.width / 2 - ((r.width / 2 - s.offsetX) / s.scale) * z, r.height / 2 - ((r.height / 2 - s.offsetY) / s.scale) * z); }} />
         <span className="zoom-label">{Math.round((st?.scale || 1) * 100)}%</span>
@@ -742,6 +782,12 @@ export function addLayerMenu(session: ProjectSession, nodeId: string, t: (k: str
     { label: t('lottie.import'), icon: 'lottie', hint: t('lottie.importHint'), onClick: () => importLottie(session, nodeId, pos.x !== undefined ? { x: pos.x, y: pos.y } : undefined) },
     ...(has('core.character') ? [{ label: t('layer.character'), icon: 'user', onClick: () => add('core.character', pos, undefined, hidden) }] : []),
     ...(!opts.fromScripts && has('core.background') ? [{ label: t('layer.background'), icon: 'image', onClick: () => add('core.background', {}) }] : []),
+    // Cameras (2.2): several per page; the topmost visible one films it.
+    ...(has('core.camera') && !isGlobal ? [{ header: true, label: t('element.group.camera') }, { label: t('layer.camera'), icon: 'camera', hint: t('cam.addHint'), onClick: () => {
+      const n = (sceneOf(session, nodeId)?.layers || []).filter((l) => l.type === 'core.camera').length + 1;
+      const id = add('core.camera', {}, `${t('layer.camera')} ${n}`);
+      if (id) session.setSceneUI(nodeId, { selectedLayers: [id] });
+    } }] : []),
     { header: true, label: t('element.group.shapes') },
     ...shapeOpts.map((o) => ({ label: t(o.label), icon: 'square', onClick: () => add('core.shape', { ...pos, shape: o.value }, t(o.label), hidden) })),
     { header: true, label: t('element.group.text') },
@@ -770,7 +816,7 @@ export function addLayerMenu(session: ProjectSession, nodeId: string, t: (k: str
     items.push({ header: true, label: t('element.group.global') }, { label: t('element.addGlobal'), icon: 'globe', hint: t('element.addGlobalHint'), submenu: addLayerMenu(session, GLOBAL_NODE_ID, t, at, { ...opts, nested: true }) });
   }
   const shown = new Set(['core.image', 'core.video', 'core.audio', 'core.character', 'core.background', 'core.shape', 'core.text', 'core.textbox', 'core.dialogue', 'core.choice', 'core.button', 'core.hotspot', 'core.composition', 'core.sprite', 'core.inventory', 'core.freeDialogue']);
-  const rest = defs.filter((d) => !shown.has(d.id) && d.id !== 'core.bone'); // bones are added from an element's menu
+  const rest = defs.filter((d) => !shown.has(d.id) && d.id !== 'core.bone' && d.id !== 'core.camera'); // bones are added from an element's menu
   const cats = ['effect', 'structure', 'module'];
   for (const c of cats) {
     const list = rest.filter((d) => (d.owner && d.owner !== 'core' ? 'module' : d.category === 'effect' || d.category === 'structure' ? d.category : 'module') === c);
