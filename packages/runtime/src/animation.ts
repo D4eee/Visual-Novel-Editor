@@ -1,6 +1,7 @@
 import { compileExpr, evalExpr, hashSeed } from './trackExpr';
 import type { AnimationClip, Engine, Keyframe, PropDef, Track } from '@vne/core';
 import { lerp, lerpColor } from './math';
+import { audibleTracks, clipLength, clipStateAt, spanFadeAt } from './timelineMedia';
 
 export type PropKind = 'number' | 'color' | 'discrete' | 'path';
 
@@ -82,6 +83,8 @@ export function sampleClip(engine: Engine, clip: AnimationClip, t: number, propD
     let rec = out.get(layerId);
     if (!rec) out.set(layerId, (rec = {}));
     rec.__span = t >= (sp.in || 0) - 1e-6 && (sp.out == null || t < sp.out - 1e-6);
+    // 2.3: cross-dissolve the element in and out at its in/out points.
+    if (sp.fadeIn || sp.fadeOut) rec.__fade = spanFadeAt(sp, t, clipEnd(clip));
   }
   return out;
 }
@@ -124,6 +127,9 @@ export function clipEnd(clip: AnimationClip): number {
   let end = clip.duration;
   for (const t of clip.tracks) for (const k of t.keyframes) end = Math.max(end, k.t);
   for (const sp of Object.values(clip.spans || {})) if (sp?.out != null) end = Math.max(end, sp.out);
+  // 2.3: clips with a set length count too (the timeline ends with its last clip).
+  for (const m of clip.media || []) if (m.duration != null && m.enabled !== false) end = Math.max(end, m.start + clipLength(m));
+  for (const a of clip.audio || []) if (a.duration != null && a.enabled !== false) end = Math.max(end, a.start + clipLength(a));
   return end;
 }
 
@@ -139,7 +145,27 @@ export interface PlayingClip {
   done: boolean;
   resolve: (() => void)[];
   mediaStarted: Set<string>;
+  /** Clips that have finished (not started again until the animation loops). */
+  mediaEnded?: Set<string>;
   paused?: boolean;
+}
+
+/** How the player starts and stops media and sounds (supplied by the scene). */
+export interface ClipMediaHost {
+  play(layerId: string, offset: number, rate?: number): void;
+  stop(layerId: string): void;
+  /** 2.3: clip volume × fades of an element's media clip. */
+  gain?(layerId: string, gain: number): void;
+  /** 2.3: sound clips on the timeline's audio tracks. */
+  sound?: {
+    start(id: string, assetId: string, offset: number, rate: number, bus: string): void;
+    gain(id: string, gain: number): void;
+    stop(id: string): void;
+  };
+  /** Length of an asset (seconds), when known. */
+  length?(assetId: string): number | undefined;
+  /** The asset of an element (for its media clips' length). */
+  layerAsset?(layerId: string): string | undefined;
 }
 
 /**
@@ -155,8 +181,10 @@ export class AnimationPlayer {
     private propDef: (layerId: string, prop: string) => PropDef | undefined,
     private write: (layerId: string, prop: string, value: any) => void,
     private onFinished: (clipId: string) => void,
-    private media: { play(layerId: string, offset: number): void; stop(layerId: string): void },
+    private media: ClipMediaHost,
     private lookup?: LayerLookup,
+    /** 2.3: the time of a playing animation moved from `from` (exclusive) to `to` (inclusive). */
+    private onTick?: (clipId: string, from: number, to: number) => void,
   ) {}
 
   play(clipId: string, opts: { restart?: boolean; loop?: boolean; speed?: number } = {}): Promise<void> {
@@ -164,8 +192,10 @@ export class AnimationPlayer {
     if (!clip) return Promise.resolve();
     let p = this.playing.get(clipId);
     if (!p || opts.restart !== false || p.done) {
-      p = { clip, time: 0, speed: opts.speed ?? 1, loop: opts.loop ?? clip.loop, done: false, resolve: [], mediaStarted: new Set() };
+      this.stopMedia(this.playing.get(clipId));
+      p = { clip, time: 0, speed: opts.speed ?? 1, loop: opts.loop ?? clip.loop, done: false, resolve: [], mediaStarted: new Set(), mediaEnded: new Set() };
       this.playing.set(clipId, p);
+      this.onTick?.(clipId, -1, 0);
       this.apply(p);
     }
     const playing = p;
@@ -175,9 +205,18 @@ export class AnimationPlayer {
   stop(clipId: string): void {
     const p = this.playing.get(clipId);
     if (!p) return;
-    for (const m of p.clip.media) if (p.mediaStarted.has(m.id)) this.media.stop(m.layerId);
+    this.stopMedia(p);
     this.playing.delete(clipId);
     p.resolve.forEach((r) => r());
+  }
+
+  /** Stop the media and sounds a clip started. */
+  private stopMedia(p: PlayingClip | undefined): void {
+    if (!p) return;
+    for (const m of p.clip.media) if (p.mediaStarted.has(m.id) && !p.mediaEnded?.has(m.id)) this.media.stop(m.layerId);
+    for (const a of p.clip.audio || []) if (p.mediaStarted.has(a.id) && !p.mediaEnded?.has(a.id)) this.media.sound?.stop(a.id);
+    p.mediaStarted.clear();
+    p.mediaEnded?.clear();
   }
 
   stopAll(): void {
@@ -213,14 +252,18 @@ export class AnimationPlayer {
   update(dt: number): void {
     for (const [id, p] of [...this.playing]) {
       if (p.done || p.paused) continue;
+      const before = p.time;
       p.time += dt * p.speed;
       const end = clipEnd(p.clip);
       if (p.time >= end) {
         if (p.loop && end > 0) {
+          this.onTick?.(id, before, end);
           p.time = p.time % end;
-          p.mediaStarted.clear();
+          this.stopMedia(p);
+          this.onTick?.(id, -1, p.time);
         } else {
           p.time = end;
+          this.onTick?.(id, before, end);
           this.apply(p);
           p.done = true;
           this.playing.delete(id);
@@ -228,7 +271,7 @@ export class AnimationPlayer {
           this.onFinished(id);
           continue;
         }
-      }
+      } else this.onTick?.(id, before, p.time);
       this.apply(p);
     }
   }
@@ -236,13 +279,32 @@ export class AnimationPlayer {
   private apply(p: PlayingClip): void {
     const values = sampleClip(this.engine, p.clip, p.time, this.propDef, new Map(), this.lookup);
     for (const [layerId, rec] of values) for (const [k, v] of Object.entries(rec)) this.write(layerId, k, v);
+    const ended = (p.mediaEnded ||= new Set());
+    const len = (assetId: string | undefined) => (assetId && this.media.length?.(assetId)) || Infinity;
+    // Stops first, so a clip that starts where another one of the same element ends keeps playing.
+    const starts: (() => void)[] = [];
     for (const m of p.clip.media) {
-      if (!p.mediaStarted.has(m.id) && p.time >= m.start) {
-        p.mediaStarted.add(m.id);
-        this.media.play(m.layerId, m.trimIn + (p.time - m.start));
-      }
-      if (p.mediaStarted.has(m.id) && m.duration != null && p.time >= m.start + m.duration) this.media.stop(m.layerId);
+      const st = clipStateAt(m, p.time, m.duration == null ? len(this.media.layerAsset?.(m.layerId)) : undefined);
+      if (p.mediaStarted.has(m.id) && !ended.has(m.id) && !st.active && p.time >= m.start) { ended.add(m.id); this.media.stop(m.layerId); }
+      if (!st.active) continue;
+      if (!p.mediaStarted.has(m.id)) { p.mediaStarted.add(m.id); starts.push(() => this.media.play(m.layerId, st.local, st.speed)); }
+      if (this.media.gain && (m.gain != null || m.fadeIn || m.fadeOut)) { const g = st.gain; starts.push(() => this.media.gain!(m.layerId, g)); }
     }
+    const sound = this.media.sound;
+    if (sound && p.clip.audio?.length) {
+      const audible = audibleTracks(p.clip);
+      for (const a of p.clip.audio) {
+        const st = clipStateAt(a, p.time, a.duration == null ? len(a.assetId) : undefined);
+        const on = st.active && audible.has(a.trackId);
+        if (p.mediaStarted.has(a.id) && !ended.has(a.id) && !on && p.time >= a.start) { ended.add(a.id); sound.stop(a.id); }
+        if (!on) continue;
+        const track = p.clip.audioTracks?.find((x) => x.id === a.trackId);
+        if (!p.mediaStarted.has(a.id)) { p.mediaStarted.add(a.id); starts.push(() => sound.start(a.id, a.assetId, st.local, st.speed, track?.bus || 'sfx')); }
+        const g = st.gain * (track?.volume ?? 1);
+        starts.push(() => sound.gain(a.id, g));
+      }
+    }
+    for (const f of starts) f();
   }
 }
 

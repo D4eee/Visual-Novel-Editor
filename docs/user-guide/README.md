@@ -18,6 +18,7 @@ Start with the [getting-started tutorial](getting-started.md), then explore the 
 | Animate | [Animation](animation.md) | The After Effects-style timeline: layer bars, keyframes, graph editor, parent links, motion paths, markers, waveforms, expressions, and precomposing |
 | Style | [Effects](effects.md) | Procedural effect graphs, screen effects, LUTs, node groups, and shaders |
 | Style | [Transitions](transitions.md) | Transitions between pages and on story connections; transition graphs and GL Transitions code |
+| Animate | [Timeline editing](timeline.md) | The sequence timeline (tracks, audio tracks, editing tools, fades, speed, blocks in time) and the dockable windows of the page editor |
 | Style | [Cameras](cameras.md) | Cameras and 3D layers: lens, focus and depth of field, exposure, color; several cameras, camera moves, camera effects, framing guides |
 | Bend and copy | [Bones and geometry nodes](geometry.md) | Bend any element with bones; move, copy and bend it with node math |
 | Interact | [Visual scripting](scripting.md) | Triggers, blocks, conditions, reusable behaviors; global scripts, tags and page blocks |
@@ -45,7 +46,7 @@ Start with the [getting-started tutorial](getting-started.md), then explore the 
 | **Top bar** | Project tabs, the ✦ AI assistant, undo/redo, preview scope and language, 🎮 game systems (system screens, codex, achievements, mixer, publishing), translations, export, modules, Settings, and interface language |
 | **Left rail** | Story outline, assets, variables, characters, and module panels |
 | **Center workspace** | Chapter graphs, scene composition, and node logic, opened in separate tabs. The manuscript (**Ctrl/⌘+Shift+M**) opens beside them or fills them |
-| **Bottom dock** | Scene timelines and visual scripting; use Test to trace scripts |
+| **Page panels** | Timeline (a sequence: tracks, audio tracks, blocks in time), Keyframes, Interactions (visual scripting with Test); dock, stack or float them (2.3) |
 | **Inspector** | Properties of the selected node, element, or other object; elements have Options, Effects, and Presets tabs. The AI assistant panel opens to its right |
 | **Status bar and console** | Save status, project location, and issues grouped by node, with severity and text filters |
 

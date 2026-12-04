@@ -138,6 +138,16 @@ More: [Transitions](transitions.md), [Effects](effects.md), [Interactions](scrip
 
 More: [Cameras and 3D layers](cameras.md).
 
+## 13. Cut sound and time blocks on the timeline (2.3)
+
+1. Open a page. In the **Timeline** panel, drag a sound from **Assets** onto the empty space at the bottom: it gets its own audio track. Drag the squares at its top corners to fade it in and out.
+2. Press **C** (razor) and click the sound to cut it; press **V**, select the second part and press **⇧Delete** to ripple delete it.
+3. Right-click your character's track at 2 s → **Run blocks at 0:02.00**. In Interactions, add *Glide … in 1 s* under the new event block. Back on the timeline the glide sits on the character's track: drag it, or drag its right end to make it longer.
+4. Click the character's bar: its keyframes open in the **Keyframes** panel.
+5. Drag the **Interactions** tab next to the canvas, or onto the middle of the canvas to float it. **Window** → *Reset layout* puts everything back.
+
+More: [Timeline editing and windows](timeline.md).
+
 ## Next steps
 
 - Add animation on the [Timeline](animation.md)

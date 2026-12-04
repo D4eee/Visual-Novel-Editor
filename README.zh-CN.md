@@ -16,7 +16,7 @@
   <a href="https://github.com/D4eee/Visual-Novel-Editor/releases/latest">下载编辑器</a> ·
   <a href="docs/user-guide/README.zh-CN.md">使用指南</a> ·
   <a href="docs/mcp/README.md">MCP / AI 工具指南</a> ·
-  <a href="docs/release-notes/v2.2.0.md#简体中文">更新说明</a> ·
+  <a href="docs/release-notes/v2.3.0.md#简体中文">更新说明</a> ·
   <a href="community/README.zh-CN.md">模组与预设</a> ·
   <a href="docs/modding/getting-started.zh-CN.md">模块开发入门</a>
 </p>
@@ -92,6 +92,19 @@ codesign --force --deep --sign - "/Applications/Visual Novel Editor.app"
 
 [快速上手教程](docs/user-guide/getting-started.zh-CN.md) 会带你完成一个拥有两条路线的小故事。
 
+## 2.3 更新亮点
+
+- **时间轴改成像 Premiere Pro 那样的序列：** 每个元素一条轨道，另有**音频轨**放音乐、音效和语音（混音总线、静音、独奏、锁定、音量）。可以从素材库把声音、视频和图片直接拖进来。
+- **剪辑工具：** 剃刀（C）、波纹（B）、滚动（N）、外滑（Y）、内滑（U）；在播放头切开（⌘K）、波纹删除（⇧Delete）、波纹修剪到播放头（Q / W）、J / K / L 变速播放、吸附、链接片段、按住 Alt 拖动复制。
+- **片段：** 拖动设置淡入淡出、音量线、速度、交叉淡化、停用片段；元素在入点和出点可以交叉溶解。
+- **积木上时间轴：** 新事件积木“当 [动画] 播放到 [秒数] 秒时”显示成可拖动的小旗。它后面的积木，以及“页面开始时”后面的积木，会按时长显示在对应元素的轨道上：拖动积木改它前面的等待时间，拖右端改秒数。
+- **关键帧面板：** 在时间轴上点击元素，它的关键帧、曲线和表达式会在旁边打开。
+- **窗口：** 页面编辑器的面板可以停靠到任意位置、叠成标签页或浮动；有“默认”“剪辑”“动画”“交互”四种布局。
+- **AI：** 新增 `get_timeline` 和 `edit_timeline`，可以读取和编辑时间轴（共 57 个工具）。
+- 项目以格式 15 打开（无需转换）；引擎 1.9.0、模组 API 1.14。
+
+查看[完整更新说明](docs/release-notes/v2.3.0.md#简体中文)和[时间轴剪辑指南](docs/user-guide/timeline.zh-CN.md)。
+
 ## 2.2 更新亮点
 
 - **相机：** 在页面上添加相机（“添加图层 › 相机”），它会用 3D 方式拍摄页面。所有设置都能打关键帧：位置、俯仰、水平摇和翻滚；焦距、镜头畸变、色差和暗角；对焦、光圈、景深和焦外光斑形状；曝光（自动，或用光圈、快门和 ISO 手动曝光，带噪点和运动模糊）；白平衡、色调、对比度、饱和度和 LUT。
@@ -102,7 +115,7 @@ codesign --force --deep --sign - "/Applications/Visual Novel Editor.app"
 - **积木和 AI：** 新积木可以切换相机、对焦到元素、看向元素；AI 可以设置相机（`set_camera`）和 3D 图层（`set_element_3d`）。
 - 项目以格式 14 打开（无需转换）；引擎 1.8.0、模组 API 1.13。
 
-查看[完整更新说明](docs/release-notes/v2.2.0.md#简体中文)和[相机指南](docs/user-guide/cameras.zh-CN.md)。
+查看 [2.2.0 更新说明](docs/release-notes/v2.2.0.md#简体中文)和[相机指南](docs/user-guide/cameras.zh-CN.md)。
 
 ## 2.1 更新亮点
 
@@ -138,6 +151,7 @@ codesign --force --deep --sign - "/Applications/Visual Novel Editor.app"
 | 制作特效、画面效果和节点组 | [特效](docs/user-guide/effects.zh-CN.md) |
 | 设计页面之间的转场 | [转场](docs/user-guide/transitions.zh-CN.md) |
 | 用相机和 3D 图层拍摄页面 | [相机](docs/user-guide/cameras.zh-CN.md) |
+| 像剪辑软件一样编辑时间轴；安排窗口 | [时间轴剪辑](docs/user-guide/timeline.zh-CN.md) |
 | 一个脚本作用于所有页面 | [在页面里编辑全局脚本](docs/user-guide/game-module.zh-CN.md#在页面里编辑全局脚本21) |
 | 导入 After Effects 动画和 LUT | [Lottie 与 .cube 文件（英文）](docs/user-guide/assets.md#lottie-animations-after-effects) |
 | 下载模组和预设 | [社区](community/README.zh-CN.md) |

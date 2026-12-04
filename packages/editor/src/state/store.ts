@@ -35,7 +35,7 @@ export type Dialog =
 export interface Toast { id: string; text: string; kind: 'info' | 'error' | 'success'; action?: { label: string; run: () => void } }
 
 export interface Clipboard {
-  kind: 'nodes' | 'layers' | 'keyframes' | 'blocks';
+  kind: 'nodes' | 'layers' | 'keyframes' | 'blocks' | 'seqClips';
   data: any;
 }
 

@@ -12,7 +12,9 @@ import {
   newId, createNode, createChapter, createLayer, createDialogueLine, createAnimation, nodePorts, connect, deleteNodes, hasSceneData,
   DIALOGUE_LAYER, CHOICE_LAYER, CHOICE_STYLE, choiceLayers, sceneLines, nextSceneNumber, syncSceneChoiceEdges, startNode,
 } from '@vne/core';
-import { normalizeTrack } from '@vne/runtime';
+import { normalizeTrack, clipEnd, scriptSchedule, moveScheduledBlock, TIME_CUE_BLOCK } from '@vne/runtime';
+import { seqItems, clipItem, withLinked, splitClip, splitAll, deleteClips, setSpeed, crossfade } from '../scene/sequenceOps';
+import type { SeqItem, SourceLength } from '../scene/sequenceOps';
 import type { ProjectSession } from '../state/session';
 import { newBlock, projectTags } from '../script/BlockEditor';
 import { ANIM_PRESETS, STYLE_PRESETS, CAMERA_PRESETS, applyAnimPreset, applyStyle } from '../scene/ElementTabs';
@@ -73,6 +75,15 @@ function sceneNode(p: Project, id: string): StoryNode<SceneData> {
 function assetOf(p: Project, id: string) {
   const a = p.assets.find((x) => x.id === id) || p.assets.find((x) => x.name.toLowerCase() === String(id || '').toLowerCase());
   return a || fail(`No asset "${id}". Use get_project_overview to see asset ids.`);
+}
+/** The animation a timeline tool works on: the given one, or the first that plays with the page. */
+function timelineClip(scene: SceneData, id?: string) {
+  if (id) return scene.animations.find((a) => a.id === id || a.name.toLowerCase() === String(id).toLowerCase()) || fail(`No animation "${id}" on this page`);
+  return scene.animations.find((a) => a.autoplay) || scene.animations[0] || fail('This page has no animation yet');
+}
+function timelineSrcLen(p: Project, scene: SceneData): SourceLength {
+  const len = (assetId: any) => { const d = Number(p.assets.find((a) => a.id === assetId)?.meta.duration); return d > 0 ? d : undefined; };
+  return (kind, c: any) => (kind === 'media' ? len(scene.layers.find((l) => l.id === c.layerId)?.props.assetId) : len(c.assetId));
 }
 function layerOf(scene: SceneData, id: string): Layer {
   const l = scene.layers.find((x) => x.id === id) || scene.layers.find((x) => x.name.toLowerCase() === String(id || '').toLowerCase());
@@ -814,6 +825,124 @@ const TOOLS: (McpTool & { run: Run })[] = [
       });
       const l = layerOf(sceneNode(session.project, i.node_id).data, i.element_id);
       return { three_d: !!l.threeD, z: l.props.z ?? 0, rotation_x: l.props.rotationX ?? 0, rotation_y: l.props.rotationY ?? 0, space: l.space || '' };
+    },
+  },
+  {
+    name: 'get_timeline', readOnly: true,
+    description: 'The timeline of a page\'s animation (2.3), like a video editor\'s sequence: each element\'s in/out points (and cross-dissolve fades) and its video/sound clips, the audio tracks with their sound clips, markers, and the scripts that run on the timeline: time cues ("when the animation reaches … s", hat core.atTime) and the blocks after "when the page starts", each with its start and length. Times are seconds.',
+    inputSchema: S.obj({ node_id: S.str('Page'), animation_id: S.str('Animation (default: the first one that plays with the page)') }, ['node_id']),
+    run: (session, i) => {
+      const n = sceneNode(session.project, i.node_id);
+      const clip = timelineClip(n.data, i.animation_id);
+      const srcLen = timelineSrcLen(session.project, n.data);
+      const items = seqItems(clip, srcLen);
+      const end = clipEnd(clip);
+      const sched = scriptSchedule(session.engine, n.data, clip);
+      const clipInfo = (it: SeqItem) => { const c: any = clipItem(clip, it.ref); return { clip_id: c.id, start: round(it.start), end: round(it.end), trim_in: round(it.trimIn), speed: it.speed, ...(c.gain != null ? { gain: c.gain } : {}), ...(c.fadeIn ? { fade_in: c.fadeIn } : {}), ...(c.fadeOut ? { fade_out: c.fadeOut } : {}), ...(c.enabled === false ? { enabled: false } : {}), ...(c.linkId ? { link: c.linkId } : {}), ...(c.assetId ? { asset_id: c.assetId } : {}) }; };
+      return {
+        animation: { id: clip.id, name: clip.name, duration: clip.duration, end: round(end), loop: clip.loop, autoplay: clip.autoplay },
+        elements: n.data.layers.filter((l) => l.type !== DIALOGUE_LAYER).map((l) => { const sp: any = clip.spans?.[l.id]; return { id: l.id, name: l.name, type: l.type, in: sp?.in ?? 0, out: sp?.out ?? null, ...(sp?.fadeIn ? { fade_in: sp.fadeIn } : {}), ...(sp?.fadeOut ? { fade_out: sp.fadeOut } : {}), keyframes: clip.tracks.filter((tr) => tr.layerId === l.id).reduce((a, tr) => a + tr.keyframes.length, 0), clips: items.filter((x) => x.track === `L:${l.id}`).map(clipInfo) }; }),
+        audio_tracks: (clip.audioTracks || []).map((tr) => ({ ...tr, clips: items.filter((x) => x.track === `A:${tr.id}`).map(clipInfo) })),
+        scripts: sched.map((x) => ({ stack_id: x.stackId, starts: x.hatType === TIME_CUE_BLOCK ? 'time cue' : 'page start', start: round(x.start), end: round(x.end), open_ended: x.openEnded, blocks: x.blocks.map((b) => ({ block_id: b.blockId, type: b.type, start: round(b.start), duration: round(b.duration), waits: b.waits, ...(b.layerId ? { element_id: b.layerId } : {}) })) })),
+        markers: clip.markers || [],
+      };
+    },
+  },
+  {
+    name: 'edit_timeline',
+    description: 'Edit a page\'s timeline like a video editor (2.3). ops run in order, each {op, …}: add_audio_track {name?, bus? (bgm|sfx|voice|ambient)} → track_id; set_audio_track {track_id, name?, bus?, volume? (0–2), mute?, solo?, lock?}; delete_audio_track {track_id}; add_sound {asset_id, start, track_id? (default: the first unlocked audio track, or a new one), trim_in?, duration?} → clip_id; add_media_clip {element_id (a video or audio element), start, trim_in?, duration?} → clip_id; set_clip {clip_id, start?, trim_in?, duration?, speed?, gain? (0–2), fade_in?, fade_out?, enabled?, track_id?}; delete_clip {clip_id, ripple? (move later clips left)}; cut {time, clip_id? (default: every clip under time)}; crossfade {from_clip, to_clip, seconds}; link {clip_ids}; unlink {clip_id}; set_span {element_id, in?, out? (null = to the end), fade_in?, fade_out?} (an element\'s in/out points and cross-dissolve); set_cue_time {stack_id, time} (a time cue script); move_block {stack_id, block_id, delta} (changes the wait before it). To run blocks at a time, use add_script with trigger {type: "core.atTime", args: {anim: animation id, seconds}}. Read the timeline with get_timeline.',
+    inputSchema: S.obj({ node_id: S.str('Page'), animation_id: S.str('Animation (default: the first one that plays with the page; one is made if the page has none)'), ops: S.arr(S.any('{ "op": "add_sound", "asset_id": "…", "start": 0 }'), 'Edits in order') }, ['node_id', 'ops']),
+    run: (session, i, label) => {
+      const n0 = sceneNode(session.project, i.node_id);
+      if (!n0.data.animations.length) session.update(label('add animation'), (d) => { const a = createAnimation('Animation 1', 3); a.autoplay = true; sceneNode(d, i.node_id).data.animations.push(a); });
+      const clipId = timelineClip(sceneNode(session.project, i.node_id).data, i.animation_id).id;
+      const results: any[] = [];
+      for (const op of Array.isArray(i.ops) ? i.ops : fail('ops must be a list')) {
+        let out: any = 'ok';
+        session.update(label(`timeline: ${op?.op}`), (d) => {
+          const sd = sceneNode(d, i.node_id).data;
+          const c = sd.animations.find((a: any) => a.id === clipId)!;
+          const srcLen = timelineSrcLen(d, sd);
+          const ref = (id: string) => (c.media.some((m: any) => m.id === id) ? `m:${id}` : (c.audio || []).some((a: any) => a.id === id) ? `a:${id}` : fail(`No clip "${id}". Use get_timeline to see clip ids.`));
+          const num = (v: any, name: string) => { const x = Number(v); if (!Number.isFinite(x)) fail(`${op.op}: ${name} must be a number`); return Math.round(x * 1000) / 1000; };
+          switch (op?.op) {
+            case 'add_audio_track': { const id = newId('atr'); (c.audioTracks ||= []).push({ id, name: op.name || `A${(c.audioTracks?.length || 0) + 1}`, bus: op.bus || 'sfx' }); out = { track_id: id }; break; }
+            case 'set_audio_track': {
+              const tr = (c.audioTracks || []).find((x: any) => x.id === op.track_id) || fail(`No audio track "${op.track_id}"`);
+              for (const k of ['name', 'bus', 'volume', 'mute', 'solo', 'lock']) if (op[k] !== undefined) { if (op[k] === false || op[k] === null) delete (tr as any)[k]; else (tr as any)[k] = op[k]; }
+              break;
+            }
+            case 'delete_audio_track': c.audioTracks = (c.audioTracks || []).filter((x: any) => x.id !== op.track_id); c.audio = (c.audio || []).filter((x: any) => x.trackId !== op.track_id); break;
+            case 'add_sound': {
+              const a = assetOf(d, op.asset_id);
+              if (a.kind !== 'audio') fail(`${a.name} is not a sound`);
+              let tid = op.track_id;
+              if (tid && !(c.audioTracks || []).some((x: any) => x.id === tid)) fail(`No audio track "${tid}"`);
+              if (!tid) tid = (c.audioTracks || []).find((x: any) => !x.lock)?.id;
+              if (!tid) { tid = newId('atr'); (c.audioTracks ||= []).push({ id: tid, name: `A${(c.audioTracks?.length || 0) + 1}`, bus: a.tags?.includes('BGM') ? 'bgm' : 'sfx' }); }
+              const id = newId('clp');
+              const len = op.duration !== undefined ? num(op.duration, 'duration') : Number(a.meta.duration) > 0 ? Math.round(Number(a.meta.duration) * 1000) / 1000 : null;
+              (c.audio ||= []).push({ id, trackId: tid, assetId: a.id, start: num(op.start ?? 0, 'start'), trimIn: num(op.trim_in ?? 0, 'trim_in'), duration: len });
+              out = { clip_id: id, track_id: tid };
+              break;
+            }
+            case 'add_media_clip': {
+              const l = layerOf(sd, op.element_id);
+              if (l.type !== 'core.video' && l.type !== 'core.audio') fail(`${l.name} is not a video or audio element`);
+              const id = newId('clp');
+              c.media.push({ id, layerId: l.id, start: num(op.start ?? 0, 'start'), trimIn: num(op.trim_in ?? 0, 'trim_in'), duration: op.duration !== undefined ? num(op.duration, 'duration') : null });
+              out = { clip_id: id };
+              break;
+            }
+            case 'set_clip': {
+              const r = ref(op.clip_id);
+              const x: any = clipItem(c, r);
+              if (op.speed !== undefined) setSpeed(c, r, num(op.speed, 'speed'), srcLen);
+              for (const [k, key] of [['start', 'start'], ['trim_in', 'trimIn'], ['duration', 'duration'], ['gain', 'gain'], ['fade_in', 'fadeIn'], ['fade_out', 'fadeOut']] as const) if (op[k] !== undefined) x[key] = op[k] === null ? (key === 'duration' ? null : undefined) : num(op[k], k);
+              if (op.enabled !== undefined) { if (op.enabled) delete x.enabled; else x.enabled = false; }
+              if (op.track_id !== undefined && r.startsWith('a:')) { if (!(c.audioTracks || []).some((q: any) => q.id === op.track_id)) fail(`No audio track "${op.track_id}"`); x.trackId = op.track_id; }
+              break;
+            }
+            case 'delete_clip': deleteClips(c, [ref(op.clip_id)], srcLen, !!op.ripple); break;
+            case 'cut': {
+              const t = num(op.time, 'time');
+              const made = op.clip_id ? [splitClip(c, ref(op.clip_id), t, srcLen, () => newId('clp'))].filter(Boolean) : splitAll(c, t, srcLen, () => newId('clp'));
+              out = { new_clips: made.map((m: any) => m.slice(2)) };
+              break;
+            }
+            case 'crossfade': crossfade(c, ref(op.from_clip), ref(op.to_clip), num(op.seconds ?? 0.5, 'seconds'), srcLen); break;
+            case 'link': { const id = newId('lnk'); for (const cid of op.clip_ids || []) { const x: any = clipItem(c, ref(cid)); x.linkId = id; } out = { link: id }; break; }
+            case 'unlink': { const x: any = clipItem(c, ref(op.clip_id)); const lk = x.linkId; for (const r of withLinked(c, [ref(op.clip_id)])) delete (clipItem(c, r) as any).linkId; void lk; break; }
+            case 'set_span': {
+              const l = layerOf(sd, op.element_id);
+              const spans = { ...(c.spans || {}) };
+              const cur: any = { ...(spans[l.id] || { in: 0, out: null }) };
+              if (op.in !== undefined) cur.in = num(op.in, 'in');
+              if (op.out !== undefined) cur.out = op.out === null ? null : num(op.out, 'out');
+              for (const [k, key] of [['fade_in', 'fadeIn'], ['fade_out', 'fadeOut']] as const) if (op[k] !== undefined) { if (!op[k]) delete cur[key]; else cur[key] = num(op[k], k); }
+              spans[l.id] = cur;
+              c.spans = spans;
+              break;
+            }
+            case 'set_cue_time': {
+              const st = sd.scripts.find((x: any) => x.id === op.stack_id) || fail(`No script "${op.stack_id}"`);
+              if (st.hat.type !== TIME_CUE_BLOCK) fail('That script is not a time cue (core.atTime)');
+              st.hat.args.seconds = num(op.time, 'time');
+              break;
+            }
+            case 'move_block': {
+              const st = sd.scripts.find((x: any) => x.id === op.stack_id) || fail(`No script "${op.stack_id}"`);
+              if (!moveScheduledBlock(session.engine, st, op.block_id, num(op.delta, 'delta'), () => newId('blk'))) fail('Could not move that block (an earlier time needs a wait before it)');
+              break;
+            }
+            default: fail(`Unknown op "${op?.op}"`);
+          }
+          const e2 = clipEnd(c);
+          if (e2 > c.duration) c.duration = Math.ceil(e2 * 10) / 10;
+        });
+        results.push(out);
+      }
+      return { animation_id: clipId, results };
     },
   },
   {

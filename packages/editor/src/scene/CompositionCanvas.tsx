@@ -6,10 +6,10 @@ import { RemotePresence } from '../collab/CollabUI';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Layer, LayerInstance, SceneData, Engine, Project } from '@vne/core';
 import { sceneLines, GLOBAL_NODE_ID, ensureGlobalNode, ensureInventoryVar, newId, codexOf, effectGraphOf } from '@vne/core';
-import { Stage, NarrativeUI, createEditView, drawScene, screenEffectsOf, applyScreenEffects, hitTest, regionPoints, worldMatrix, layerCorners, layerSize, CanvasPool, ShaderRunner, invert, apply, VarStore, portraitAsset, interpolateVarsCompat, layerMatrix, parentSpace, sampleTrack, clipEnd, normalizeTrack, resolveCamera, cameraFrameOnPage } from '@vne/runtime';
+import { Stage, NarrativeUI, createEditView, drawScene, screenEffectsOf, applyScreenEffects, hitTest, regionPoints, worldMatrix, layerCorners, layerSize, CanvasPool, ShaderRunner, invert, apply, VarStore, portraitAsset, interpolateVarsCompat, layerMatrix, parentSpace, sampleTrack, clipEnd, normalizeTrack, resolveCamera, cameraFrameOnPage, mediaClipAt, clipStateAt, clipLength, clipSpeed } from '@vne/runtime';
 import type { ProjectSession } from '../state/session';
 import { useSession, useT, store } from '../state/store';
-import { setLayerProps, addLayer, deleteLayers, duplicateLayers, sceneOf, updateScene } from './sceneOps';
+import { setLayerProps, addLayer, deleteLayers, duplicateLayers, sceneOf, updateScene, clipOf } from './sceneOps';
 import { pageCtx, openGlobalPage, moveElements } from './pageContext';
 import { IconButton, cx } from '../ui/controls';
 import { Icon } from '../ui/Icon';
@@ -124,7 +124,21 @@ export function CompositionCanvas({ session, nodeId }: { session: ProjectSession
       if (!stage || !alive) return;
       const view = buildView();
       if (continuous && !ui.playing) view.time = ui.time + (performance.now() - t0) / 1000 * (moving ? 1 : 0);
-      for (const l of scene.layers) view.instance(l.id)?.update?.(0, view.props(l), view.time);
+      // 2.3: a video follows its timeline clips (trim, speed); between clips it holds a frame.
+      const playClip = clipOf(scene, ui.clipId);
+      for (const l of scene.layers) {
+        let tm = view.time;
+        if (playClip && l.type === 'core.video') {
+          const ms = playClip.media.filter((m) => m.layerId === l.id && m.enabled !== false).sort((a, b) => a.start - b.start);
+          if (ms.length) {
+            const len = Number(project.assets.find((a) => a.id === l.props.assetId)?.meta.duration) || undefined;
+            const hit = mediaClipAt(playClip, l.id, view.time, len);
+            const before = [...ms].reverse().find((m) => m.start <= view.time);
+            tm = hit ? clipStateAt(hit, view.time, len).local : before ? before.trimIn + Math.max(0, clipLength(before, len) * clipSpeed(before) - 0.05) : ms[0].trimIn;
+          }
+        }
+        view.instance(l.id)?.update?.(0, view.props(l), tm);
+      }
       const ctx = stage.begin();
       try { drawScene(ctx, view, scene.background || '#000'); } catch (err) { console.error(err); }
       // Screen effects of the page and of the global page (2.1).
@@ -585,8 +599,9 @@ export function CompositionCanvas({ session, nodeId }: { session: ProjectSession
             { label: t('common.duplicate'), icon: 'duplicate', onClick: () => duplicateLayers(session, nodeId, ids) },
             { label: t('layer.bringFront'), icon: 'arrowUp', onClick: () => reorder(session, nodeId, ids, 'front') },
             { label: t('layer.sendBack'), icon: 'arrowDown', onClick: () => reorder(session, nodeId, ids, 'back') },
-            { label: t('layer.addEffect'), icon: 'sparkles', onClick: () => session.setSceneUI(nodeId, { bottomTab: 'effects', selectedLayers: [ids[0]] }) },
-            { label: t('layer.addScript'), icon: 'script', onClick: () => session.setSceneUI(nodeId, { bottomTab: 'behaviors', selectedLayers: [ids[0]] }) },
+            { label: t('layer.addEffect'), icon: 'sparkles', onClick: () => session.setSceneUI(nodeId, { effectsOpen: true, selectedLayers: [ids[0]] }) },
+            { label: t('layer.addScript'), icon: 'script', onClick: () => session.setSceneUI(nodeId, { reveal: { panel: 'behaviors', at: Date.now() }, selectedLayers: [ids[0]] }) },
+            { label: t('dock.showKeyframes'), icon: 'keyframe', onClick: () => session.setSceneUI(nodeId, { reveal: { panel: 'keyframes', at: Date.now() }, selectedLayers: [ids[0]] }) },
             { separator: true },
             { label: t('common.delete'), icon: 'trash', danger: true, onClick: () => deleteLayers(session, nodeId, ids) },
           ] : addLayerMenu(session, nodeId, t, { x: Math.round(p.x), y: Math.round(p.y) }));
