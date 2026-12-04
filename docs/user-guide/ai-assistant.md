@@ -43,7 +43,7 @@ The assistant works through the editor's tools, described in the Model Context P
 | Bones and geometry | add bones to an element and bind them (then animate the bones like any element), geometry nodes from a starting point or a full graph |
 | Animation | keyframes on any animatable property, animation presets |
 | Looks | built-in looks for text, shapes, buttons and free dialogue; picture effects (including the After Effects-style presets) |
-| Effects and transitions (2.1) | the effect node types (`list_effect_nodes`); element effects, [screen effects](effects.md) and [transition graphs](transitions.md) from a preset or a full graph (`set_effect_graph`); transitions of pages, story connections and the project default (`set_transition`); element tags (`set_tags`); [Lottie](assets.md#lottie-animations-after-effects) import (`import_lottie`) |
+| Effects and transitions (2.1) | the effect node types (`list_effect_nodes`); element effects, [screen effects](effects.md) and [transition graphs](transitions.md) from a preset or a full graph (`set_effect_graph`); transitions of pages, story connections, transition nodes and the project default, or a transition node put on a connection (`set_transition`); element tags (`set_tags`); [Lottie](assets.md#lottie-animations-after-effects) import (`import_lottie`) |
 | Interactions | scripts made of blocks (trigger + actions), on a page or on the global page (every page; can keep running across pages), with tags and the element of the event |
 | Project | title, resolution, text speed, text box style |
 | Images | generate a background or character sketch with the service from *Settings → Image generation* (only when you ask: images cost money) |

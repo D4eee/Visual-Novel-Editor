@@ -35,6 +35,7 @@ export function transitionUses(session: ProjectSession, graphId: string): { labe
   const out: { label: string; nodeId?: string; edgeId?: string }[] = [];
   if (p.settings.defaultTransition?.type === 'graph' && p.settings.defaultTransition.graphId === graphId) out.push({ label: t('settings.defaultTransition') });
   for (const n of Object.values(p.nodes)) if (hasSceneData(n) && (n.data as SceneData).transition?.type === 'graph' && (n.data as SceneData).transition?.graphId === graphId) out.push({ label: n.name, nodeId: n.id });
+  for (const n of Object.values(p.nodes)) if (n.type === 'core.transition' && (n.data as any).transition?.type === 'graph' && (n.data as any).transition.graphId === graphId) out.push({ label: `${t('node.transition')}: ${n.name}`, nodeId: n.id });
   for (const e of p.edges) if (e.transition?.type === 'graph' && e.transition.graphId === graphId) out.push({ label: `${p.nodes[e.from.node]?.name || '?'} → ${p.nodes[e.to.node]?.name || '?'}`, edgeId: e.id });
   return out;
 }
@@ -121,7 +122,8 @@ export function TransitionWorkspace({ session, graphId }: { session: ProjectSess
         <div className="row-label">{t('tr.usedBy')}</div>
         {uses.length ? <div className="tr-uses">{uses.map((u, i) => (
           <button key={i} type="button" className="chip" onClick={() => {
-            if (u.nodeId) session.openNode(u.nodeId);
+            if (u.nodeId && session.project.nodes[u.nodeId]?.type === 'core.transition') session.focusNode(u.nodeId);
+            else if (u.nodeId) session.openNode(u.nodeId);
             else if (u.edgeId) { session.setUI({ active: 0, selection: { nodes: [], edges: [u.edgeId] } }); }
           }}>{u.label}</button>
         ))}</div> : <div className="muted small">{t('tr.unused')}</div>}
@@ -134,6 +136,7 @@ export function TransitionWorkspace({ session, graphId }: { session: ProjectSess
             const clear = (tr: any) => !(tr?.type === 'graph' && tr.graphId === graphId);
             for (const n of Object.values(d.nodes)) if (hasSceneData(n) && !clear((n.data as SceneData).transition)) (n.data as SceneData).transition = null;
             for (const e of d.edges) if (!clear(e.transition)) delete e.transition;
+            for (const n of Object.values(d.nodes)) if (n.type === 'core.transition' && !clear((n.data as any).transition)) (n.data as any).transition = null;
             if (!clear(d.settings.defaultTransition)) d.settings.defaultTransition = { type: 'fade', duration: d.settings.defaultTransition.duration || 0.6, params: {} };
           });
           const i = session.ui.tabs.findIndex((x) => x.kind === 'custom' && x.id === `${TRANSITION_TAB}${graphId}`);

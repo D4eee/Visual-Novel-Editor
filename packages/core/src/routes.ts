@@ -259,7 +259,7 @@ export function exploreRoutes(engine: Engine, p: Project, opts: RouteOptions = {
     reached.add(node.id);
     const vars = st.vars;
     switch (node.type) {
-      case 'core.start': case 'core.wait': case 'core.jumpOut':
+      case 'core.start': case 'core.wait': case 'core.jumpOut': case 'core.transition':
         follow(i, node.id, 'out', vars, { nodeId: node.id });
         break;
       case 'core.event':

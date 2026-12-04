@@ -98,3 +98,17 @@ export function ensureTransitionPreset(project: Project, presetId: string): Effe
   list.push(g);
   return g;
 }
+
+/**
+ * A new transition graph of its own, copied from a ready-made one (2.1.1: each transition node in the
+ * story graph gets one, so editing it changes only that node). Mutates the project.
+ */
+export function addTransitionGraph(project: Project, presetId = 'crossfade', name?: string): EffectGraph | null {
+  const p = TRANSITION_PRESETS.find((x) => x.id === presetId);
+  if (!p) return null;
+  const g = p.make();
+  delete (g as any).presetId; // not "the project's copy" of the preset: the picker keeps offering the preset
+  if (name) g.name = name;
+  (project.transitionGraphs ||= []).push(g);
+  return g;
+}

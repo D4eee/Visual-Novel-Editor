@@ -5,12 +5,21 @@
 A transition is drawn when the story goes from one page to the next. Which one is used:
 
 1. the transition of the **connection** the story went along (2.1), if it has one;
-2. otherwise the **page's own** entrance transition (page inspector › *Entrance transition*);
-3. otherwise the **project default** (Project settings › *Reading*).
+2. otherwise the **transition node** the story passed on the way (2.1.1);
+3. otherwise the **page's own** entrance transition (page inspector › *Entrance transition*);
+4. otherwise the **project default** (Project settings › *Reading*).
 
 Going to a page with a *Go to* block or a jump uses the page's own transition (there is no connection).
 
-Transitions are not story nodes, so they are not in *Add node*. Where to find them:
+## Transition nodes (2.1.1)
+
+A **Transition** node in the story graph sits between two pages: *Page A → Transition → Page B*. The next page opens with the node's transition (a transition set on a later connection still wins).
+
+- Add one from the story graph toolbar or *Add node › Flow › Transition*, or right-click a connection › **Insert transition node** (a transition already set on that connection moves into the node).
+- Each new node gets **its own transition graph** (a cross-fade to start from), named like the node. **Double-click the node** to open the graph and edit it; the inspector picks another transition (built in, any transition graph, or a ready-made one) and the duration.
+- A node set to a built-in transition gets a graph of its own when you double-click it or click **Edit as a transition graph**.
+
+## Where else to find transitions
 
 - **Story outline › Transition graphs**: the project's transition graphs; click one to open it, **+** makes an empty or ready-made one.
 - **Right-click a connection** in the story graph › **Transition**: pick its transition; **Edit transition graph** opens it.

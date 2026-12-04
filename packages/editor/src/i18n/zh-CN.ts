@@ -3043,4 +3043,10 @@ export const zhCN: Record<string, string> = {
   'tr.outlineHint': "这个项目的转场图。在页面（属性栏 › 进场转场）或剧情图的连线（右键点击连线）上选用。",
   'tr.outlineEmpty': "还没有：点 + 新建",
   'edge.setTransition': "转场",
+  'node.transition': "转场",
+  'node.transition.desc': "下一页用这个转场打开。双击编辑它的转场图。",
+  'trnode.none': "不改变（用页面自己的转场）",
+  'trnode.makeGraph': "用转场图编辑",
+  'trnode.help': "把这个节点放在两个页面之间。在剧情图里双击它即可打开它的转场图。",
+  'trnode.insert': "插入转场节点",
 };
