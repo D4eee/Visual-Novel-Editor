@@ -1,21 +1,16 @@
 # Animation
 
-Each scene can hold several **animations** (clips). Since 2.3 the page editor has two panels for them ([Timeline editing and windows](timeline.md)):
+Each scene can hold several **animations** (clips). Open the **Timeline** panel of the page (since 2.3 the panels can be moved and floated, see [windows](video-editing.md#the-page-editors-windows)). The timeline works like After Effects: every element has a row with a **layer bar**, and opens into **property groups** (Transform, Size, Text, Style, Effect…).
 
-- the **Timeline** panel, a sequence like Premiere Pro: a track per element, audio tracks, and the blocks of your scripts at the time they run;
-- the **Keyframes** panel, for the element you select (click it on the timeline or the canvas). It works like After Effects: the element's row has a **layer bar** and opens into **property groups** (Transform, Size, Text, Style, Effect…).
-
-## The Keyframes panel at a glance
+## The timeline at a glance
 
 | Part | What it does |
 | --- | --- |
-| **Head** | The element and the animation, Play, Record, time (seconds or timecode, see *Settings → Editing*); then marker, work area, *only animated properties* (U), **graph editor** (G), shortcuts, zoom. The animation picker, its length, Loop and Autoplay are in the Timeline panel |
+| **Head** | Animation picker, ⏮ start, ◀ ▶ previous / next frame, Play, Record, time (seconds or timecode, see *Settings → Editing*), length, Loop, Autoplay; on the right: marker, work area, *only animated properties* (U), **graph editor** (G), shortcuts, zoom |
 | **Ruler** | Click or drag to move the playhead (it snaps to keys, markers and in/out points; Shift = no snapping). Markers (yellow flags) and the work area (blue band) sit here |
 | **Element row** | Twisty, name, **parent** (🔗), add a property, effect menu; on the right the **layer bar** |
 | **Group row** | Transform, Size, Text, Style, Effect… — opens and closes; a group shows how many of its properties are animated |
 | **Property row** | **Stopwatch**, name, value (drag left/right to change it, click to type), **◀ ◆ ▶** keyframe navigator, and its keyframes |
-
-Select several elements (Shift-click in the Layers panel) to see their keys together.
 
 ## Keyframes
 
@@ -63,9 +58,7 @@ Select an element whose position is animated: the canvas shows its **motion path
 - **M** adds a marker at the playhead. Drag markers to move them, double-click to name them, right-click to delete. Keys and the playhead snap to markers.
 - The **work area** is the part of the animation the editor plays and loops (it does not change the game). Turn it on with its button, set its ends with **B** / **N**, or drag them. Home / End jump to its ends (Shift: to the whole animation's).
 
-## Shortcuts (Keyframes panel focused)
-
-The Timeline panel has Premiere-style keys instead ([list](timeline.md#playing)).
+## Shortcuts (timeline focused)
 
 | Key | Action |
 | --- | --- |
@@ -90,7 +83,7 @@ In the inspector's **Presets** tab, ready-made animations (entrance, emphasis, e
 
 ## Audio and video on the timeline
 
-Video and sound elements show their **clips** on their track in the Timeline panel, and sound files can go on **audio tracks** of their own. Cut, trim, ripple, slip, fade, change the speed and the volume there: see [Timeline editing](timeline.md). Clips show their **waveform**, so you can line keys up with beats and words (turn it off in *Settings → Editing*). While you scrub, video frames follow the playhead; in the game the media starts and stops with the animation.
+Select an audio or video element and choose **Sync with timeline** (or *+ → Sync with timeline* on its row). Its clip appears in the timeline: drag it to set the start, drag its edges to trim. Audio clips show their **waveform**, so you can line keys up with beats and words (turn it off in *Settings → Editing*). While you scrub, video frames follow the playhead; in the game the media starts and stops with the animation. To cut a video into clips, add sound tracks, fades or speed changes, edit the **Play** block that plays it instead ([Video editing](video-editing.md)).
 
 ## Expressions
 

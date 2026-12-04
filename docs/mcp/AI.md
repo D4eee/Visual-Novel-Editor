@@ -4,7 +4,7 @@
 
 ## Scope and connection contract
 
-Verified against application version **2.3.0** (engine 1.9.0, [v2.3.0](https://github.com/D4eee/Visual-Novel-Editor/tree/v2.3.0)). This is an operating reference for the **built-in assistant's 57 editor tools**.
+Verified against application version **2.3.1** (engine 1.9.1, [v2.3.1](https://github.com/D4eee/Visual-Novel-Editor/tree/v2.3.1)). This is an operating reference for the **built-in assistant's 57 editor tools**.
 
 **This repository does not currently expose a standalone MCP server.** Tool descriptions use MCP-shaped `name`, `description`, and JSON Schema `inputSchema`, but the built-in agent receives provider tool calls and executes them inside the editor. There is no documented MCP stdio launcher, initialization handshake, `tools/list` or `tools/call` transport, SSE/Streamable HTTP endpoint, or working external `mcpServers` configuration.
 
@@ -46,7 +46,7 @@ There are **no dedicated tools for saving, exporting, uploading to itch.io or St
 
 Only these 13 tools are marked read-only in the source:
 
-`get_project_overview`, `get_scene`, `view_scene`, `get_timeline`, `list_element_types`, `list_blocks`, `list_effect_nodes`, `get_manuscript`, `test_routes`, `voice_status`, `ui_presets`, `export_size_report`, `open_in_editor`.
+`get_project_overview`, `get_scene`, `view_scene`, `get_video_edit`, `list_element_types`, `list_blocks`, `list_effect_nodes`, `get_manuscript`, `test_routes`, `voice_status`, `ui_presets`, `export_size_report`, `open_in_editor`.
 
 `open_in_editor` can change the visible selection but not story content. **`team_overview` is not marked read-only**, despite being a query, so it is omitted and refused in read-only mode. Do not infer read-only availability from a tool name.
 
@@ -162,8 +162,8 @@ Writing manuscript text alone does not change playable scenes. Already-linked se
 | [`set_tags`](#set_tags) | No | `node_id`, `element_id`, `tags` | — |
 | [`set_camera`](#set_camera) | No | `node_id` | `camera_id`, `add`, `name`, `props`, `make_active`, `focus_on`, `preset`, `preset_start`, `remove` |
 | [`set_element_3d`](#set_element_3d) | No | `node_id`, `element_id` | `three_d`, `z`, `rotation_x`, `rotation_y`, `space` |
-| [`get_timeline`](#get_timeline) | Yes | `node_id` | `animation_id` |
-| [`edit_timeline`](#edit_timeline) | No | `node_id`, `ops` | `animation_id` |
+| [`get_video_edit`](#get_video_edit) | Yes | `node_id` | `block_id`, `element_id` |
+| [`edit_video`](#edit_video) | No | `node_id`, `ops` | `block_id`, `element_id`, `create` |
 | [`import_lottie`](#import_lottie) | No | `node_id`, `json` | `x`, `y` |
 | [`team_overview`](#team_overview) | No | — | `include_resolved` |
 | [`add_comment`](#add_comment) | No | `text` | `node_id`, `element_id`, `line_id` |
@@ -199,7 +199,7 @@ Writing manuscript text alone does not change playable scenes. Already-linked se
 - `set_transition`: `target` page (needs `node_id`), connection (`edge_id`, or `from_node_id` + `to_node_id`; `as_node: true` puts a transition node on it and returns `node_id`), node (a transition node, `node_id`) or default. A ready-made `preset` is copied into the project once. A connection's transition wins over the next page's own.
 - `set_camera` (2.2): without `camera_id` it changes the page's camera in use (the topmost visible one) and fails if the page has none; `add: true` adds one first. Unknown `props` keys are refused with the list of known ones. `focus_on` sets `focusZ` to the element's depth. `preset` writes keyframes like `apply_animation_preset`, starting at `preset_start`. A camera has no picture of its own: give it an effect with `set_effect_graph` target "element" and the camera's id (the graph works on the whole picture).
 - `set_element_3d` (2.2): only top-level elements (not inside a group); setting `z` or a rotation turns `three_d` on. Depth 0 is the page, larger = farther. `space` matters only on pages with a camera.
-- `get_timeline` / `edit_timeline` (2.3): without `animation_id` they use the first animation that plays with the page (`edit_timeline` makes one when the page has none). `ops` run in order, each in its own undo step; an op that fails stops the rest (earlier ops stay). Clip ids are shared by video/audio element clips and sound clips. `cut` without `clip_id` cuts every clip under the time; `delete_clip` with `ripple` moves later clips of the same track left. Times are seconds; the animation's length grows to hold its last clip. Time cues are scripts: add them with `add_script` and the trigger `core.atTime` (`anim`: the animation id, `seconds`); `get_timeline` lists when every block of the page-start and time-cue scripts runs.
+- `get_video_edit` / `edit_video` (2.3.1): the edit lives in a `core.playMedia` block's `args.edit` (`video` clips on track V1, `audioTracks`, `audio`). Find the block by `block_id` (blocks inside C-blocks too) or by `element_id` (the first play block of that element in the page's scripts; `create: true` adds "when the page starts → play" when there is none). Each op is its own undo step; a failing op stops the rest. `add_video` without `start` goes after the last video clip. Without clips the block plays the element's whole file. Other elements are timed with blocks and keyframes; `core.atTime` ("when [animation] reaches [seconds] s") is an ordinary event block for `add_script`.
 - `add_script`: `node_id: "global"` adds a global script (every page); `persist: true` keeps it running across pages. Element arguments also accept `"@event"` and `"#tag:<tag>"`.
 - `import_lottie`: `json` is the Lottie text itself; pictures referenced by file name are not found from a tool call (embedded pictures are imported).
 - `apply_look`: provide a meaningful `look` or `effect` ID suitable for the element. Available IDs are defined in [ElementTabs.tsx](../../packages/editor/src/scene/ElementTabs.tsx) and [effect presets](../../packages/editor/src/effects/presets.ts).
@@ -1479,9 +1479,9 @@ Available in read-only mode: **no**.
 }
 ```
 
-### get_timeline
+### get_video_edit
 
-The timeline of a page's animation (2.3), like a video editor's sequence: each element's in/out points (and cross-dissolve fades) and its video/sound clips, the audio tracks with their sound clips, markers, and the scripts that run on the timeline: time cues ("when the animation reaches … s", hat core.atTime) and the blocks after "when the page starts", each with its start and length. Times are seconds.
+The cut of a "play [video]" block (2.3.1): video clips on track V1 (each from any video file) and sound clips on audio tracks, with start, trim, length, speed, volume, fades. Find the block by block_id, or by element_id (the first "play" block of that video element on the page). Times are seconds. A play block without an edit plays the element's whole file.
 
 Available in read-only mode: **yes**.
 
@@ -1491,11 +1491,15 @@ Available in read-only mode: **yes**.
   "properties": {
     "node_id": {
       "type": "string",
-      "description": "Page"
+      "description": "Page whose scripts hold the block (\"global\" for global scripts)"
     },
-    "animation_id": {
+    "block_id": {
       "type": "string",
-      "description": "Animation (default: the first one that plays with the page)"
+      "description": "The core.playMedia block"
+    },
+    "element_id": {
+      "type": "string",
+      "description": "Or: a video element — its first play block"
     }
   },
   "required": [
@@ -1505,9 +1509,9 @@ Available in read-only mode: **yes**.
 }
 ```
 
-### edit_timeline
+### edit_video
 
-Edit a page's timeline like a video editor (2.3). ops run in order, each {op, …}: add_audio_track {name?, bus? (bgm|sfx|voice|ambient)} → track_id; set_audio_track {track_id, name?, bus?, volume? (0–2), mute?, solo?, lock?}; delete_audio_track {track_id}; add_sound {asset_id, start, track_id? (default: the first unlocked audio track, or a new one), trim_in?, duration?} → clip_id; add_media_clip {element_id (a video or audio element), start, trim_in?, duration?} → clip_id; set_clip {clip_id, start?, trim_in?, duration?, speed?, gain? (0–2), fade_in?, fade_out?, enabled?, track_id?}; delete_clip {clip_id, ripple? (move later clips left)}; cut {time, clip_id? (default: every clip under time)}; crossfade {from_clip, to_clip, seconds}; link {clip_ids}; unlink {clip_id}; set_span {element_id, in?, out? (null = to the end), fade_in?, fade_out?} (an element's in/out points and cross-dissolve); set_cue_time {stack_id, time} (a time cue script); move_block {stack_id, block_id, delta} (changes the wait before it). To run blocks at a time, use add_script with trigger {type: "core.atTime", args: {anim: animation id, seconds}}. Read the timeline with get_timeline.
+Edit the cut of a "play [video]" block like a video editor (2.3.1). Find the block by block_id, or by element_id (its first play block on the page; with create: true a script "when the page starts → play [element]" is added when there is none). ops run in order, each {op, …}: add_video {asset_id, start? (default: after the last video clip), trim_in?, duration?} → clip_id; add_audio_track {name?, bus? (bgm|sfx|voice|ambient)} → track_id; set_audio_track {track_id, name?, bus?, volume? (0–2), mute?, solo?, lock?}; delete_audio_track {track_id}; set_video_track {mute?, lock?, volume?}; add_sound {asset_id, start, track_id? (default: the first unlocked audio track, or a new one), trim_in?, duration?} → clip_id; set_clip {clip_id, start?, trim_in?, duration?, speed?, gain? (0–2), fade_in?, fade_out?, enabled?, track_id? (sounds)}; delete_clip {clip_id, ripple?}; cut {time, clip_id? (default: every clip under time)}; crossfade {from_clip, to_clip, seconds}; link {clip_ids}; unlink {clip_id}; clear {}. Other elements are animated with their own blocks and keyframes, not here.
 
 Available in read-only mode: **no**.
 
@@ -1517,16 +1521,24 @@ Available in read-only mode: **no**.
   "properties": {
     "node_id": {
       "type": "string",
-      "description": "Page"
+      "description": "Page whose scripts hold the block (\"global\" for global scripts)"
     },
-    "animation_id": {
+    "block_id": {
       "type": "string",
-      "description": "Animation (default: the first one that plays with the page; one is made if the page has none)"
+      "description": "The core.playMedia block"
+    },
+    "element_id": {
+      "type": "string",
+      "description": "Or: a video element"
+    },
+    "create": {
+      "type": "boolean",
+      "description": "Add a \"when the page starts → play\" script if the element has no play block"
     },
     "ops": {
       "type": "array",
       "items": {
-        "description": "{ \"op\": \"add_sound\", \"asset_id\": \"…\", \"start\": 0 }"
+        "description": "{ \"op\": \"add_video\", \"asset_id\": \"…\" }"
       },
       "description": "Edits in order"
     }

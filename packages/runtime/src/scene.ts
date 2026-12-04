@@ -21,6 +21,7 @@ import { hitTest, computeDrives, layerContains, layerBounds, effectiveVisible, l
 import { lerp, lerpColor, num } from './math';
 import { portraitAsset } from './builtins/layers';
 import { TIME_CUE_BLOCK } from './builtins/timeline';
+import { hasEdit } from './mediaEdit';
 import type { GameRuntime } from './game';
 
 /** An element that keeps running from the previous page. */
@@ -791,10 +792,12 @@ export class ScenePlayer {
     this.anim.stop(animId);
   }
 
-  media(layerId: string, action: 'play' | 'pause' | 'stop'): void {
+  /** `edit` (2.3.1): a video edit from the "play" block, played instead of the element's own file. */
+  media(layerId: string, action: 'play' | 'pause' | 'stop', edit?: any): void {
     const inst = this.instances.get(this.resolveLayer(layerId));
     if (!inst) return;
-    if (action === 'play') inst.play?.(); else if (action === 'pause') inst.pause?.(); else inst.stop?.();
+    if (action === 'play') { if (edit && hasEdit(edit) && inst.playEdit) inst.playEdit(edit); else inst.play?.(); }
+    else if (action === 'pause') inst.pause?.(); else inst.stop?.();
   }
 
   shake(intensity: number, seconds: number, token?: CancelToken): Promise<void> {

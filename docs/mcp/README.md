@@ -23,7 +23,7 @@
 
 ## 源码依据 / Source baseline
 
-按 **2.3.0** 源码核对（[v2.3.0](https://github.com/D4eee/Visual-Novel-Editor/tree/v2.3.0)）。2.3 新增两个工具：`get_timeline`（只读：读取页面时间轴的轨道、片段、音频轨和按时间排布的积木）和 `edit_timeline`（像剪辑软件一样编辑时间轴：音频轨、声音和视频片段、切开、波纹删除、速度、音量、淡入淡出、交叉淡化、入点/出点、时间提示）。在某个时间运行积木用 `add_script`，触发器为 `core.atTime`。
+按 **2.3.1** 源码核对（[v2.3.1](https://github.com/D4eee/Visual-Novel-Editor/tree/v2.3.1)）。2.3.1 把剪辑功能移进了播放视频的积木：`get_video_edit`（只读）读取“播放 [视频]”积木的剪辑，`edit_video` 编辑它（视频片段、音频轨、声音、切开、波纹删除、速度、音量、淡入淡出、交叉淡化、链接）。原来的 `get_timeline` / `edit_timeline` 已移除。
 
 | Source | Responsibility |
 | --- | --- |

@@ -16,7 +16,7 @@
   <a href="https://github.com/D4eee/Visual-Novel-Editor/releases/latest">Download</a> ·
   <a href="docs/user-guide/README.md">User guide</a> ·
   <a href="docs/mcp/README.md">MCP / AI tools</a> ·
-  <a href="docs/release-notes/v2.3.0.md">Release notes</a> ·
+  <a href="docs/release-notes/v2.3.1.md">Release notes</a> ·
   <a href="community/README.md">Mods & presets</a> ·
   <a href="docs/modding/README.md">Module development</a>
 </p>
@@ -96,16 +96,17 @@ Follow the [getting-started tutorial](docs/user-guide/getting-started.md) for a 
 
 ## What's new in 2.3
 
-- **The timeline is a sequence, like Premiere Pro:** a track per element and **audio tracks** for music, effects and voices (mixer bus, mute, solo, lock, volume). Drag sounds, videos and pictures from Assets onto it.
-- **Editing tools:** razor (C), ripple (B), rolling (N), slip (Y), slide (U); cut at the playhead (⌘K), ripple delete (⇧Delete), ripple trim to the playhead (Q / W), J / K / L shuttle, snapping, linked clips, Alt-drag copies.
-- **Clips:** fades you drag, a volume line, speed, crossfades, disabled clips; elements cross-dissolve at their in and out points.
-- **Blocks in time:** a new event block, *when [animation] reaches [seconds] s*, shows as a flag you drag. The blocks after it, and after *when the page starts*, sit on their element's track as long as they take: drag them to change the wait before them, drag an end to change their seconds.
-- **Keyframes panel:** click an element on the timeline and its keyframes, curves and expressions open beside it.
-- **Windows:** dock the page editor's panels anywhere, stack them as tabs or float them; layouts *Default*, *Editing*, *Animation* and *Interactions*.
-- **AI:** `get_timeline` and `edit_timeline` read and edit the timeline (57 tools).
-- Projects open as format 15 (nothing to convert); engine 1.9.0, module API 1.14.
+- **Video editing in the play block (2.3.1):** double-click a *Play [video]* block (or its ✂ chip) to open its own timeline, like Premiere Pro.
+  - Video clips from any video file on V1, and sounds on audio tracks with a mixer bus, mute, solo, lock and volume.
+  - Razor, ripple, rolling, slip and slide; cut at the playhead (⌘K), ripple delete, Q / W, J / K / L.
+  - Fades, clip volume, speed, crossfades, links, and a preview monitor.
+- **The page timeline stays the keyframe timeline:** other elements keep their timing through their blocks and keyframes.
+- **Windows:** dock the page editor's panels anywhere, stack them as tabs or float them; layouts *Default*, *Animation*, *Interactions*.
+- **Time cues:** a new event block, *when [animation] reaches [seconds] s*.
+- **AI:** `get_video_edit` and `edit_video` read and edit a play block's cut (57 tools).
+- Projects open as format 15 (nothing to convert); engine 1.9.1, module API 1.14.1.
 
-Read the [complete release notes](docs/release-notes/v2.3.0.md) and the [Timeline editing guide](docs/user-guide/timeline.md).
+Read the [release notes](docs/release-notes/v2.3.1.md) and the [Video editing guide](docs/user-guide/video-editing.md).
 
 ## What's new in 2.2
 
@@ -152,7 +153,7 @@ Read the [2.1.1 release notes](docs/release-notes/v2.1.1.md). The README describ
 | Build effects, screen effects and node groups | [Effects](docs/user-guide/effects.md) |
 | Design transitions between pages | [Transitions](docs/user-guide/transitions.md) |
 | Film pages with cameras and 3D layers | [Cameras](docs/user-guide/cameras.md) |
-| Edit the timeline like a video editor; arrange the windows | [Timeline editing](docs/user-guide/timeline.md) |
+| Cut videos inside their play block; arrange the windows | [Video editing](docs/user-guide/video-editing.md) |
 | Script every page at once | [Global scripts, tags and page blocks](docs/user-guide/scripting.md#this-page-global-or-both-21) |
 | Bring in After Effects animations and LUTs | [Lottie and .cube files](docs/user-guide/assets.md#lottie-animations-after-effects) |
 | Download mods and presets | [Community](community/README.md) |

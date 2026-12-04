@@ -1,6 +1,6 @@
 # Scenes and layers
 
-Open a scene node to get its **Composition** workspace: the canvas in the middle, the **Layers** list on the left, the inspector on the right, and below the **Timeline**, **Keyframes** and **Interactions** panels. Since 2.3 these panels can be moved, stacked as tabs or floated ([windows](timeline.md#the-page-editors-windows)). Everything in a scene is an element (a layer): pictures, characters, text, media, the dialogue and each choice. Every element has properties, keyframes on the timeline and its own effects. The **Script** tab shows the scene's dialogue and choices as text (see [Script view](#script-view)); the **Modules** tab holds module settings attached to this scene.
+Open a scene node to get its **Composition** workspace: the canvas in the middle, the **Layers** list on the left, the inspector on the right, and below the **Timeline** and **Interactions** panels. Since 2.3 these panels can be moved, stacked as tabs or floated ([windows](video-editing.md#the-page-editors-windows)). Everything in a scene is an element (a layer): pictures, characters, text, media, the dialogue and each choice. Every element has properties, keyframes on the timeline and its own effects. The **Script** tab shows the scene's dialogue and choices as text (see [Script view](#script-view)); the **Modules** tab holds module settings attached to this scene.
 
 An empty scene shows **first steps** on the canvas: add a background (from your images, a new file or the image generator), a character, the dialogue, a text box, or switch to the Script view.
 

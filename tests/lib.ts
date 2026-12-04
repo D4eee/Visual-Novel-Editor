@@ -24,5 +24,6 @@ export { parseCube, lerpPath, glTransitionSource, evaluateArgs, layersWithTag, p
 export { cameraParams, makeCamera, resolveCamera, projectPoint, planePointAt, exposureGain, isoGrain, whiteBalanceGain, circleOfConfusion, worldOrder, screenOrder, layerContainsThroughCamera, elementZ, cameraFrameOnPage, blendCameraParams } from '@vne/runtime';
 export { hitTest } from '@vne/runtime';
 // 2.3 timeline
+export { editStateAt, editLength, emptyEdit, hasEdit } from '@vne/runtime';
 export { AnimationPlayer, clipStateAt, clipLength, fadeAt, spanFadeAt, audibleTracks, mediaClipAt, scriptSchedule, moveScheduledBlock, TIME_CUE_BLOCK, literalNumber } from '@vne/runtime';
 export * as seq from '../packages/editor/src/scene/sequenceOps';
