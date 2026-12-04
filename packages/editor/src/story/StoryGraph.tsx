@@ -4,12 +4,14 @@ import { PassageCard, useHints } from '../manuscript/MsHints';
 import { nodeTeamItems } from '../team/teamOps';
 import { useEffect, useMemo, useRef, useCallback } from 'react';
 import type { StoryNode, SceneData, JumpData, Project } from '@vne/core';
-import { passageForNode, createNode, connect, canConnect, deleteNodes, copyNodes, pasteNodes, nodePorts, isFlowPort, typesCompatible, jumpOutsFor, nodesInChapter, createSceneData, nextSceneNumber } from '@vne/core';
+import { hasSceneData, passageForNode, createNode, connect, canConnect, deleteNodes, copyNodes, pasteNodes, nodePorts, isFlowPort, typesCompatible, jumpOutsFor, nodesInChapter, createSceneData, nextSceneNumber } from '@vne/core';
 import { GraphCanvas, fitView, View, GPort } from '../graph/GraphCanvas';
 import { toGNode, toGEdges, NODE_WIDTH } from './nodeModel';
 import type { ProjectSession } from '../state/session';
 import { store, useSession, useT } from '../state/store';
 import { openMenu, MenuItem } from '../ui/Menu';
+import { transitionMenuItems, transitionLabel, openTransitionGraph } from '../transitions/TransitionField';
+import { transitionGraphItems } from '../transitions/TransitionOutline';
 import { Icon } from '../ui/Icon';
 import { IconButton, Button, shortcut, cx } from '../ui/controls';
 
@@ -137,6 +139,24 @@ export function StoryGraph({ session }: { session: ProjectSession }) {
     return created;
   };
 
+  /** A connection's menu: its transition (2.1.1), editing a transition graph, deleting it. */
+  const edgeMenu = (edgeId: string): MenuItem[] => {
+    const edge = session.project.edges.find((x) => x.id === edgeId);
+    if (!edge) return [];
+    const to = session.project.nodes[edge.to.node];
+    const toScene = !!to && hasSceneData(to);
+    const tr = edge.transition || null;
+    return [
+      ...(toScene ? [{ label: tr ? `${t('scene.transition')}: ${transitionLabel(session, tr)}` : t('edge.setTransition'), icon: 'transition',
+        submenu: transitionMenuItems(session, tr, t('edge.useNext', { name: to?.name || '' }), (fn) => session.update(t('scene.edit'), (d) => {
+          const x = d.edges.find((y) => y.id === edgeId); if (!x) return;
+          const r = fn(d); if (r) x.transition = r; else delete x.transition;
+        })) }] : []),
+      ...(tr?.type === 'graph' && tr.graphId ? [{ label: t('tr.edit'), icon: 'edit', onClick: () => openTransitionGraph(session, tr.graphId!) }] : []),
+      ...(toScene ? [{ separator: true }] : []),
+      { label: t('graph.deleteEdge'), icon: 'unlink', danger: true, onClick: () => session.update(t('graph.deleteEdge'), (d) => { d.edges = d.edges.filter((x) => x.id !== edgeId); }) },
+    ];
+  };
   const creationMenuAt = (screen: { x: number; y: number }, world: { x: number; y: number }, link?: { node: string; port: string; side: 'in' | 'out'; type: string }) => {
     const filter = link ? (type: string) => {
       const probe = { id: 'probe', type, chapterId: chapter.id, name: '', x: 0, y: 0, data: engine.nodeTypes.get(type)!.createData(project), modules: [] } as StoryNode;
@@ -297,10 +317,12 @@ export function StoryGraph({ session }: { session: ProjectSession }) {
         onCanvasDoubleClick={(world, screen) => creationMenuAt(screen, { x: world.x - NODE_WIDTH / 2, y: world.y })}
         onContextMenu={(target, e, world) => {
           if (target.kind === 'node' && target.id) nodeMenu(target.id, e as any);
-          else if (target.kind === 'edge' && target.id) openMenu(e as any, [{ label: t('graph.deleteEdge'), icon: 'unlink', danger: true, onClick: () => session.update(t('graph.deleteEdge'), (d) => { d.edges = d.edges.filter((x) => x.id !== target.id); }) }]);
+          else if (target.kind === 'edge' && target.id) openMenu(e as any, edgeMenu(target.id));
           else if (target.kind === 'port' && target.id) openMenu(e as any, [{ label: t('graph.disconnectPort'), icon: 'unlink', onClick: () => session.update(t('graph.disconnect'), (d) => { d.edges = d.edges.filter((x) => !(target.side === 'out' ? x.from.node === target.id && x.from.port === target.port : x.to.node === target.id && x.to.port === target.port)); }) }]);
           else openMenu(e as any, [
             { label: t('graph.addNode'), icon: 'plus', submenu: nodeCreationItems(session, t, (type) => addNode(type, world)) },
+            // Transitions are not story nodes: they belong to pages and connections (2.1.1: reachable from here too).
+            { label: t('tr.project'), icon: 'transition', submenu: transitionGraphItems(session) },
             { label: t('common.paste'), icon: 'paste', shortcut: shortcut('Mod+V'), disabled: store.clipboard?.kind !== 'nodes', onClick: () => paste(world) },
             { separator: true },
             { label: t('graph.selectAll'), shortcut: shortcut('Mod+A'), onClick: () => session.setUI({ selection: { nodes: shownNodes.map((n) => n.id), edges: [] } }) },

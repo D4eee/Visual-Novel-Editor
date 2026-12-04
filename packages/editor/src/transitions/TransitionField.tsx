@@ -8,6 +8,7 @@ import { TRANSITION_PRESETS, ensureTransitionPreset, newId } from '@vne/core';
 import { tidyNodeGraph } from '../graph/layout';
 import type { ProjectSession } from '../state/session';
 import { Field, Select, NumberInput, ColorInput, Button } from '../ui/controls';
+import type { MenuItem } from '../ui/Menu';
 
 export const TRANSITION_TAB = 'transition:';
 
@@ -50,15 +51,15 @@ export function transitionLabel(session: ProjectSession, tr: TransitionRef | nul
 /** Built-in transitions with the same look as a ready-made graph: Dissolve = Cross-fade, Blinds = Blinds. */
 const SUPERSEDED = new Set(['dissolve', 'blinds']);
 
-export function TransitionField({ session, value, label, inheritLabel, apply }: {
-  session: ProjectSession; value: TransitionRef | null | undefined; label: string; inheritLabel?: string;
-  apply: (actionLabel: string, fn: (draft: Project, current: TransitionRef | null) => TransitionRef | null, mergeKey?: string) => void;
-}) {
+type Option = { value: string; label: string; group?: string };
+
+/** The choices of a transition picker: values `''` (inherit), `t:<id>`, `graph:<id>`, `preset:<id>`, `new`. */
+export function transitionOptions(session: ProjectSession, value: TransitionRef | null | undefined, inheritLabel?: string): Option[] {
   const t = session.i18n.t;
   const graphs = session.project.transitionGraphs || [];
   const inProject = new Set(graphs.map((g) => g.presetId).filter(Boolean));
-  const val = !value ? '' : value.type === 'graph' ? `graph:${value.graphId}` : `t:${value.type}`;
-  const options = [
+  const val = transitionValue(value);
+  return [
     ...(inheritLabel ? [{ value: '', label: inheritLabel }] : []),
     // Built-ins that a ready-made graph repeats are listed only where they are already in use (2.1.1).
     ...session.engine.transitions.list().filter((x) => !SUPERSEDED.has(x.id) || val === `t:${x.id}`).map((x) => ({ value: `t:${x.id}`, label: t(x.label), group: t('tr.builtIn') })),
@@ -66,15 +67,58 @@ export function TransitionField({ session, value, label, inheritLabel, apply }: 
     ...TRANSITION_PRESETS.filter((p) => !inProject.has(p.id)).map((p) => ({ value: `preset:${p.id}`, label: t(p.label), group: t('tr.readyMade') })),
     { value: 'new', label: t('tr.new'), group: t('tr.project') },
   ];
+}
+
+const transitionValue = (value: TransitionRef | null | undefined) => (!value ? '' : value.type === 'graph' ? `graph:${value.graphId}` : `t:${value.type}`);
+
+/** Turn a picked option into a transition, adding a ready-made or new graph to the draft when needed. */
+export function pickTransition(session: ProjectSession, draft: Project, v: string, duration: number): TransitionRef | null {
+  const t = session.i18n.t;
+  if (!v) return null;
+  if (v.startsWith('t:')) return { type: v.slice(2), duration, params: {} };
+  if (v.startsWith('graph:')) return { type: 'graph', graphId: v.slice(6), duration };
+  if (v.startsWith('preset:')) { const g = addReadyMadeTransition(session, draft, v.slice(7)); return g ? { type: 'graph', graphId: g, duration } : null; }
+  if (v === 'new') { const id = newTransitionGraph(draft, t('tr.newName', { n: (draft.transitionGraphs || []).length + 1 })); setTimeout(() => openTransitionGraph(session, id), 0); return { type: 'graph', graphId: id, duration }; }
+  return null;
+}
+
+/** Copy a ready-made transition graph into the draft (once), laid out and named in the editor's language. Returns its id. */
+export function addReadyMadeTransition(session: ProjectSession, draft: Project, presetId: string): string | null {
+  const had = (draft.transitionGraphs || []).length;
+  const g = ensureTransitionPreset(draft, presetId);
+  if (g && (draft.transitionGraphs || []).length > had) {
+    tidyNodeGraph(session.engine, g);
+    const pr = TRANSITION_PRESETS.find((x) => x.id === presetId);
+    if (pr) g.name = session.i18n.t(pr.label);
+  }
+  return g?.id || null;
+}
+
+/** The same choices as a menu (story graph connections, 2.1.1): grouped, the current one checked. */
+export function transitionMenuItems(session: ProjectSession, value: TransitionRef | null | undefined, inheritLabel: string | undefined,
+  apply: (fn: (draft: Project) => TransitionRef | null) => void): MenuItem[] {
+  const cur = transitionValue(value);
   const dur = value?.duration ?? 0.8;
-  const pick = (v: string) => apply(t('scene.edit'), (draft) => {
-    if (!v) return null;
-    if (v.startsWith('t:')) return { type: v.slice(2), duration: dur, params: {} };
-    if (v.startsWith('graph:')) return { type: 'graph', graphId: v.slice(6), duration: dur };
-    if (v.startsWith('preset:')) { const had = (draft.transitionGraphs || []).length; const g = ensureTransitionPreset(draft, v.slice(7)); if (g && (draft.transitionGraphs || []).length > had) { tidyNodeGraph(session.engine, g); const pr = TRANSITION_PRESETS.find((x) => x.id === v.slice(7)); if (pr) g.name = t(pr.label); } return g ? { type: 'graph', graphId: g.id, duration: dur } : null; }
-    if (v === 'new') { const id = newTransitionGraph(draft, t('tr.newName', { n: (draft.transitionGraphs || []).length + 1 })); setTimeout(() => openTransitionGraph(session, id), 0); return { type: 'graph', graphId: id, duration: dur }; }
-    return null;
-  });
+  const items: MenuItem[] = [];
+  let group: string | undefined;
+  for (const o of transitionOptions(session, value, inheritLabel)) {
+    if (o.value === 'new') continue;
+    if (o.group && o.group !== group) { group = o.group; items.push({ header: true, label: o.group }); }
+    items.push({ label: o.label, icon: 'transition', checked: o.value === cur, onClick: () => apply((d) => pickTransition(session, d, o.value, dur)) });
+  }
+  items.push({ separator: true }, { label: session.i18n.t('tr.new'), icon: 'plus', onClick: () => apply((d) => pickTransition(session, d, 'new', dur)) });
+  return items;
+}
+
+export function TransitionField({ session, value, label, inheritLabel, apply }: {
+  session: ProjectSession; value: TransitionRef | null | undefined; label: string; inheritLabel?: string;
+  apply: (actionLabel: string, fn: (draft: Project, current: TransitionRef | null) => TransitionRef | null, mergeKey?: string) => void;
+}) {
+  const t = session.i18n.t;
+  const val = transitionValue(value);
+  const options = transitionOptions(session, value, inheritLabel);
+  const dur = value?.duration ?? 0.8;
+  const pick = (v: string) => apply(t('scene.edit'), (draft) => pickTransition(session, draft, v, dur));
   const def = value && value.type !== 'graph' ? session.engine.transitions.get(value.type) : null;
   const setParam = (key: string, v: any) => apply(t('scene.edit'), (_d, cur) => (cur ? { ...cur, params: { ...(cur.params || {}), [key]: v } } : cur));
   return (
