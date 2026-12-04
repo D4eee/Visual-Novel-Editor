@@ -2,7 +2,7 @@
 
 > **中文说明：**本文写给要用这个软件制作作品的 AI（也适合人快速上手）。读完后应能独立完成：搭建剧情流程图、编排场景画面、写对白和选项、做动画、加音乐/音效/配音、做交互、翻译和导出。要修改程序本身，请看 [DEVELOPING.md](DEVELOPING.md)。
 
-This document describes Visual Novel Editor **2.3.0**. It tells an AI agent (or a new user) how to make a visual novel with the editor: the story graph, scenes and visuals, dialogue and choices, animation, sound, interactions, translations, testing and export. Each section gives the quickest way first, then the details.
+This document describes Visual Novel Editor **2.3.1**. It tells an AI agent (or a new user) how to make a visual novel with the editor: the story graph, scenes and visuals, dialogue and choices, animation, sound, interactions, translations, testing and export. Each section gives the quickest way first, then the details.
 
 How you can operate the editor:
 
@@ -36,7 +36,7 @@ The full manual for humans is the [user guide](../user-guide/README.md).
 | Top bar | Project tabs, ✦ AI, undo / redo / 🕘 history, **Preview** (▾ for scope and language), 文A Translations, **Export**, modules, settings, language |
 | Left rail | **Story** outline (chapters, scenes), **Assets**, **Data** (variables, characters, collectibles), module panels |
 | Center | Tabs: the chapter **graph**, opened **scenes** (tabs *Composition* / *Script* / *Modules*), logic nodes |
-| Scene → Composition | Panels: **Layers**, **Canvas**, **Timeline** (a sequence of tracks, 2.3), **Keyframes** (the selected element), **Interactions**, module panels. Drag a tab to dock it beside another panel, stack it as a tab, or float it; **Window** menu: open/close panels, layouts *Default / Editing / Animation / Interactions*, reset |
+| Scene → Composition | Panels: **Layers**, **Canvas**, **Timeline** (keyframes), **Interactions** (play blocks of videos open their video editor), module panels. Drag a tab to dock it beside another panel, stack it as a tab, or float it; **Window** menu: open/close panels, layouts *Default / Animation / Interactions*, reset |
 | Inspector (right) | Properties of the selection; elements have *Options / Effects / Presets* tabs |
 | Status bar | Save state, errors and warnings (click to open the problems list) |
 
@@ -226,7 +226,7 @@ Players set music, sound and voice volumes in the game's Settings.
 
 ## 9. Animation
 
-Open the **Timeline** panel. Since 2.3 it is a sequence (see *Timeline editing* below); a property's keys are edited in the **Keyframes** panel, which opens when you click an element.
+Open the **Timeline** panel.
 
 1. **New animation** creates a clip. Set its *length*, *Loop* and *Autoplay* (autoplay clips start with the scene).
 2. Select an element. In its row, open a property group (Transform, Size, Text, Style, Effect) and click a property's **stopwatch**: a keyframe is made at the playhead.
@@ -245,7 +245,7 @@ Open the **Timeline** panel. Since 2.3 it is a sequence (see *Timeline editing* 
 
 Animations can be played by scripts (*Play animation [and wait]*), by choices (an animation on pick), or by tweens (*Tween* blocks animate one property without a clip).
 
-Keyboard (Keyframes panel focused):
+Keyboard (timeline focused):
 
 | Key | Action |
 | --- | --- |
@@ -259,16 +259,17 @@ Keyboard (Keyframes panel focused):
 | G | Graph editor |
 | F9 | Easy ease |
 
-### 9a. Timeline editing (2.3)
+### 9a. Video editing in play blocks (2.3.1)
 
-The **Timeline** panel is a sequence like Premiere Pro ([guide](../user-guide/timeline.md)):
+Cutting is done in the block that plays a video, not on the page timeline ([guide](../user-guide/video-editing.md)). In Interactions, double-click a *Play [video]* block (or its ✂ chip, or right-click → *Edit video…*): its own timeline opens with a preview monitor.
 
-- **Tracks:** *Blocks* (scripts that run at a time without one element), one per element (its bar, or a video/sound element's clips), and **audio tracks** (sound clips; header: name, mixer bus, M mute, S solo, lock, volume). **+ Audio track**; drag sounds, videos and pictures from Assets onto it.
-- **Click an element** → its keys open in the **Keyframes** panel.
-- **Tools:** V selection (Alt-drag copies; drag sound clips between audio tracks), C razor (Shift: every track; on an element bar the element is duplicated), B ripple, N rolling, Y slip, U slide. 🔗 linked selection. S snapping.
-- **Clips:** fade squares at the top corners, a sound clip's volume line, right-click: cut here, disable (Shift+E), speed…, fade in and out, crossfade with the neighbour, reset volume, link / unlink, delete / ripple delete. Element bars have fades too (cross dissolve).
-- **Blocks in time:** a **time cue** (event block *when [animation] reaches [seconds] s*, `core.atTime`) is an orange flag; scripts that start *when the page starts* a green flag at 0 s (animations that play with the page). Their blocks sit on the track of the element they work on, as long as their seconds: drag one to change the wait before it, drag its right end to change its seconds, double-click to open the script. Right-click a track → *Run blocks at …* adds a time cue.
-- **Keys:** Space, J/K/L (shuttle 2×/4×/8×), ←/→ frames, ↑/↓ cuts, ⌘K cut (⇧⌘K every track), Q/W ripple trim to the playhead, Delete / ⇧Delete, Alt+←/→ nudge, I/O/Alt+X preview range, M marker, \\ zoom to fit.
+- **Tracks:** **V1** (video clips in order; each from any video file; M mutes their sound; a gap shows nothing) and **audio tracks** (sound clips; name, mixer bus, M, S, lock, volume). Drag videos and sounds from Assets onto it.
+- **Tools:** V selection (Alt-drag copies; sound clips move between audio tracks), C razor (Shift: every track), B ripple, N rolling, Y slip, U slide; 🔗 linked selection; S snapping.
+- **Clips:** fade squares, a volume line, right-click: cut here, disable (Shift+E), speed…, fade in and out, crossfade, reset volume, link / unlink, delete / ripple delete.
+- **Keys:** Space, J/K/L, ←/→, ↑/↓ cuts, ⌘K (⇧⌘K every track), Q/W ripple trim, Delete / ⇧Delete, Alt+←/→, M.
+- The edit is stored in the block (`args.edit`); without clips the block plays the element's whole file. In the game the video element plays the edit, *when … ends* fires at its end, Pause / Stop work on it.
+
+The page **Timeline** stays the keyframe timeline; other elements are timed with their blocks and keyframes. *When [animation] reaches [seconds] s* (2.3) is an event block for timing scripts to an animation.
 
 ---
 
@@ -377,7 +378,7 @@ The assistant (✦ AI, Ctrl/⌘+J; set a Claude or OpenAI-compatible key in *Set
 | `set_transition` | (2.1) Transition of a page, a story connection, a transition node (2.1.1, `target: "node"`) or the project default: built in, a transition graph, or a ready-made graph (copied into the project once). `as_node: true` on a connection inserts a transition node (A → transition → B) |
 | `set_tags`, `import_lottie` | (2.1) Element tags for global scripts; import a Lottie JSON as a composition of elements with keyframes |
 | `set_camera`, `set_element_3d` | (2.2) Add or change a camera (props, `focus_on`, `make_active`, a camera-move `preset`, `remove`); make an element a 3D layer (`z`, `rotation_x`, `rotation_y`, `space`). A camera's effect: `set_effect_graph` target "element" with the camera's id |
-| `get_timeline`, `edit_timeline` | (2.3) Read the timeline (element in/out points and clips, audio tracks, the blocks of page-start and time-cue scripts with their times); edit it with ops: audio tracks, sounds, media clips, set_clip (start, trim, length, speed, gain, fades, enabled, track), delete (ripple), cut, crossfade, link, set_span (in/out, fades), set_cue_time, move_block. Time cues: `add_script` with trigger `core.atTime` |
+| `get_video_edit`, `edit_video` | (2.3.1) Read / edit the cut of a *Play [video]* block (by `block_id`, or `element_id` — `create: true` adds a page-start play script): ops add_video, add_sound, audio tracks, set_video_track, set_clip (start, trim, length, speed, gain, fades, enabled, track), delete_clip (ripple), cut, crossfade, link / unlink, clear |
 | `add_keyframes`, `apply_animation_preset`, `apply_look` | Animation and styling |
 | `add_script`, `set_variable` | Interactions (on a page, or `node_id: "global"`, `persist`) and variables |
 | `set_project_settings` | Title, resolution, text speed, text box style |

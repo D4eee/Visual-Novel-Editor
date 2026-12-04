@@ -44,6 +44,7 @@ export { VALUE_NODES, MATH_OPS } from './builtins/valueNodes';
 export * from './render';
 export * from './camera';
 export * from './timelineMedia';
+export * from './mediaEdit';
 export { TIME_CUE_BLOCK, scriptSchedule, moveScheduledBlock, literalNumber } from './builtins/timeline';
 export type { ScheduledBlock, ScheduledScript } from './builtins/timeline';
 export { CAMERA_TYPE, CAMERA_PROPS, defaultCameraDistance } from './builtins/camera';

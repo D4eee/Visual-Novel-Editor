@@ -29,4 +29,4 @@
 | Arrow keys | Nudge layer (Shift ×10) |
 | , and . | Previous / next keyframe |
 
-The **Timeline** panel has Premiere-style shortcuts (V / C / B / N / Y / U tools, J / K / L, ⌘K, Q / W, ⇧Delete…): see [Timeline editing](timeline.md#editing-keys). The **Keyframes** panel keeps the After Effects-style ones (J / K, I / O, B / N, M, U, G, F9…): see [Animation → Shortcuts](animation.md#shortcuts-keyframes-panel-focused). In a page, ⌘/Ctrl+\\ shows the canvas alone.
+The timeline has its own After Effects-style shortcuts (J / K, I / O, B / N, M, U, G, F9…): see [Animation → Shortcuts](animation.md#shortcuts-timeline-focused). A play block's **video editor** has Premiere-style ones (V / C / B / N / Y / U tools, J / K / L, ⌘K, Q / W, ⇧Delete…): see [Video editing](video-editing.md#keys). In a page, ⌘/Ctrl+\ shows the canvas alone.

@@ -15,7 +15,7 @@
 | [特效](user-guide/effects.zh-CN.md) | 元素特效和画面效果节点图；LUT；实时预览；节点组 |
 | [转场](user-guide/transitions.zh-CN.md) | 页面和剧情连线的转场；转场图；GL Transitions 代码 |
 | [相机](user-guide/cameras.zh-CN.md) | 相机与 3D 图层：镜头、对焦、曝光、色彩；多台相机；运镜、相机效果和构图参考线 |
-| [时间轴剪辑](user-guide/timeline.zh-CN.md) | 序列时间轴：轨道、音频轨、剃刀 / 波纹 / 滚动 / 外滑 / 内滑、淡入淡出、速度、时间上的积木；可停靠和浮动的窗口 |
+| [视频剪辑](user-guide/video-editing.zh-CN.md) | 播放积木自己的视频时间轴：片段、音频轨、剃刀 / 波纹 / 滚动 / 外滑 / 内滑、淡入淡出、速度；可停靠和浮动的窗口 |
 | [多人协作](user-guide/collaboration.zh-CN.md) | 共享项目、角色与分工、任务看板、评论、改动记录 |
 | [剧本](user-guide/manuscript.zh-CN.md) | 先写完整个故事，并与场景关联 |
 | [路线测试](user-guide/route-tester.zh-CN.md) | 走遍所有分支，找出玩家永远到不了的内容 |

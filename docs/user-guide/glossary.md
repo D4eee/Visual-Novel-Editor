@@ -81,11 +81,11 @@
 | 3D layer | 3D 图层 | A top-level element placed at a depth (Z) and turned in 3D, filmed by the page's camera (2.2) |
 | Depth of field | 景深 | The range of depths in focus; set by the camera's focus depth and aperture (2.2) |
 | Framing guides | 构图参考线 | Camera frame, rule of thirds, safe areas and center drawn on the canvas; one button hides them (2.2) |
-| Sequence (timeline) | 序列（时间轴） | The Timeline panel since 2.3: a track per element, audio tracks, and blocks at the time they run (2.3) |
-| Audio track | 音频轨 | A timeline track of sound clips, played through a mixer bus; mute, solo, lock, volume (2.3) |
-| Clip | 片段 | A piece of a video or sound file on the timeline: start, trim, length, speed, volume, fades (2.3) |
-| Ripple edit | 波纹编辑 | An edit that moves everything after it on the track (ripple delete, ripple trim) (2.3) |
-| Time cue | 时间提示 | The event block “when [animation] reaches [seconds] s”; a flag on the timeline you can drag (2.3) |
+| Video edit | 视频剪辑 | The cut a *Play [video]* block plays: video clips on V1 and sounds on audio tracks, edited in the block's own timeline (2.3.1) |
+| Audio track | 音频轨 | A track of sound clips in a video edit, played through a mixer bus; mute, solo, lock, volume (2.3.1) |
+| Clip | 片段 | A piece of a video or sound file in a video edit: start, trim, length, speed, volume, fades (2.3.1) |
+| Ripple edit | 波纹编辑 | An edit that moves everything after it on the track (ripple delete, ripple trim) (2.3.1) |
+| Time cue | 时间提示 | The event block “when [animation] reaches [seconds] s” (2.3) |
 | Dock / floating window | 停靠 / 浮动窗口 | Panels of the page editor can be docked beside each other, stacked as tabs, or floated (2.3) |
 | Transition node | 转场节点 | A story node between two pages: the next page opens with its transition; double-click it to edit its graph (2.1.1) |
 | Connection transition | 连线转场 | A transition set on a story connection; it wins over the next page's own (2.1) |

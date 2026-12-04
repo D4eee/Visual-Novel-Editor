@@ -1,4 +1,5 @@
-import type { Engine, Layer, LayerTypeDef, PropDef, Composition, Character } from '@vne/core';
+import type { Engine, Layer, LayerTypeDef, PropDef, Composition, Character, MediaEdit } from '@vne/core';
+import { editLength, editStateAt, hasEdit } from '../mediaEdit';
 import { CHOICE_STYLE } from '@vne/core';
 import { num, parseColor, colorToString } from '../math';
 import { parseRich, layoutRich, drawRich, interpolateVars, TextStyle } from '../text';
@@ -807,13 +808,64 @@ function createMediaInstance(layer: Layer, rt: LayerRuntime, kind: 'video' | 'au
   let editLast = -1;
   /** 2.3: volume of the timeline clip that is playing (clip volume × fades). */
   let clipGain = 1;
+  /** 2.3.1: a video edit playing (from a "play" block). */
+  let edit: { e: MediaEdit; t: number; len: number; clip: string | null; paused: boolean; blank: boolean; sounds: Map<string, { el: HTMLAudioElement; tr: { setBase(v: number): void; untrack(): void } }> } | null = null;
+  const assetLen = (id: string) => { const d = Number(rt.assets.asset?.(id)?.meta?.duration); return d > 0 ? d : undefined; };
+  const stopEditSounds = () => { if (!edit) return; for (const x of edit.sounds.values()) { x.el.pause(); x.el.removeAttribute('src'); x.tr.untrack(); } edit.sounds.clear(); };
+  const endEdit = (restore = true) => {
+    if (!edit) return;
+    stopEditSounds();
+    edit = null;
+    clipGain = 1;
+    if (el && restore && url && el.src !== url) { el.pause(); el.src = url; }
+  };
+  /** Advance the edit and make the video and its sounds follow it. */
+  const stepEdit = (dt: number) => {
+    if (!edit || !el) return;
+    if (!edit.paused) edit.t += dt;
+    if (edit.t >= edit.len) { endEdit(); el.pause(); rt.emit({ type: 'media.ended', layerId: layer.id }); return; }
+    const st = editStateAt(edit.e, edit.t, assetLen);
+    edit.blank = !st.video;
+    if (st.video) {
+      const v = st.video;
+      const src = rt.assets.url(v.clip.assetId);
+      if (edit.clip !== v.clip.id) {
+        edit.clip = v.clip.id;
+        if (src && el.src !== src) { el.src = src; }
+        const seek = () => { try { el!.currentTime = v.local; } catch { /* not seekable yet */ } };
+        if (el.readyState >= 1) seek(); else el.addEventListener('loadedmetadata', seek, { once: true });
+      } else if (!el.seeking && el.readyState >= 1 && Math.abs(el.currentTime - v.local) > 0.35) { try { el.currentTime = v.local; } catch { /* ignore */ } }
+      try { el.playbackRate = v.speed; } catch { /* ignore */ }
+      clipGain = v.gain;
+      if (edit.paused) el.pause(); else if (el.paused) el.play().catch(() => {});
+    } else { edit.clip = null; if (!el.paused) el.pause(); }
+    const want = new Set(st.sounds.map((x) => x.clip.id));
+    for (const [id, x] of edit.sounds) if (!want.has(id)) { x.el.pause(); x.tr.untrack(); edit.sounds.delete(id); }
+    for (const snd of st.sounds) {
+      let x = edit.sounds.get(snd.clip.id);
+      if (!x) {
+        const u = rt.assets.url(snd.clip.assetId);
+        if (!u || typeof Audio === 'undefined') continue;
+        const a = new Audio(u);
+        a.preload = 'auto';
+        const seek = () => { try { a.currentTime = snd.local; } catch { /* ignore */ } };
+        if (a.readyState >= 1) seek(); else a.addEventListener('loadedmetadata', seek, { once: true });
+        x = { el: a, tr: rt.audio.track(a, snd.bus, 1) };
+        edit.sounds.set(snd.clip.id, x);
+        if (!edit.paused) a.play().catch(() => {});
+      }
+      try { x.el.playbackRate = snd.speed; } catch { /* ignore */ }
+      x.tr.setBase(Math.max(0, Math.min(1, snd.gain)));
+      if (edit.paused) x.el.pause(); else if (x.el.paused && !x.el.ended) x.el.play().catch(() => {});
+    }
+  };
   if (url && !useMusicChannel) {
     el = kind === 'video' ? document.createElement('video') : new Audio();
     el.preload = 'auto';
     el.src = url;
     el.loop = !!p.loop;
     if (kind === 'video') { (el as HTMLVideoElement).playsInline = true; el.muted = !!p.muted || rt.mode === 'edit'; el.crossOrigin = 'anonymous'; }
-    el.addEventListener('ended', () => rt.emit({ type: 'media.ended', layerId: layer.id }));
+    el.addEventListener('ended', () => { if (!edit) rt.emit({ type: 'media.ended', layerId: layer.id }); });
     el.addEventListener('loadeddata', () => rt.requestRender());
     // Browsers may not decode a frame until playback or a seek; in the editor, seek so the first frame shows.
     if (kind === 'video' && rt.mode === 'edit') el.addEventListener('loadedmetadata', () => { try { if (el && el.readyState < 2) el.currentTime = 0.001; } catch { /* ignore */ } });
@@ -824,6 +876,7 @@ function createMediaInstance(layer: Layer, rt: LayerRuntime, kind: 'video' | 'au
     element: el,
     play(offset = 0, rate = 1) {
       started = true;
+      if (edit) { if (edit.paused) { edit.paused = false; return; } endEdit(); }
       if (useMusicChannel) { if (p.assetId) rt.audio.playMusic(p.assetId, num(p.volume, 1), p.loop !== false); return; }
       if (!el) return;
       try { el.playbackRate = rate > 0 ? rate : 1; } catch { /* ignore */ }
@@ -831,20 +884,35 @@ function createMediaInstance(layer: Layer, rt: LayerRuntime, kind: 'video' | 'au
       el.play().catch(() => {});
     },
     clipGain(g: number) { clipGain = Math.max(0, g); },
-    pause() { if (useMusicChannel) { if (rt.audio.musicAssetId === p.assetId) rt.audio.pauseMusic(); return; } el?.pause(); },
+    /** 2.3.1: play an edit (cut video clips and sound tracks). */
+    playEdit(e: MediaEdit) {
+      if (kind !== 'video' || !el || !hasEdit(e)) { this.play(); return; }
+      endEdit(false);
+      started = true;
+      edit = { e, t: 0, len: editLength(e, assetLen), clip: null, paused: false, blank: false, sounds: new Map() };
+      stepEdit(0);
+    },
+    pause() {
+      if (edit) { edit.paused = true; stepEdit(0); return; }
+      if (useMusicChannel) { if (rt.audio.musicAssetId === p.assetId) rt.audio.pauseMusic(); return; }
+      el?.pause();
+    },
     /** Still sounding (continues on the next page)? */
     isPlaying() {
+      if (edit) return !edit.paused;
       if (useMusicChannel) return started && rt.audio.musicAssetId === p.assetId && rt.audio.musicPlaying;
       return !!el && started && !el.paused && !el.ended;
     },
     stop() {
+      if (edit) endEdit();
       if (useMusicChannel) { rt.audio.stopMusic(); return; }
       if (!el) return;
       el.pause();
       try { el.currentTime = 0; } catch { /* ignore */ }
     },
     seek(s: number) { if (el) try { el.currentTime = s; } catch { /* ignore */ } },
-    update(_dt: number, props: Record<string, any>, time: number) {
+    update(dt: number, props: Record<string, any>, time: number) {
+      if (edit && rt.mode === 'play') stepEdit(dt);
       if (track) track.setBase(Math.min(1, num(props.volume, 1) * clipGain));
       if (rt.mode === 'edit' && el && kind === 'video' && el.readyState >= 1) {
         // Editor: follow the playhead. While time runs forward smoothly let the element play
@@ -870,10 +938,12 @@ function createMediaInstance(layer: Layer, rt: LayerRuntime, kind: 'video' | 'au
       const def = rc.engine.layerTypes.get('core.video')!;
       const s = def.size!(layer, props, rc);
       const v = el as HTMLVideoElement | null;
+      if (edit?.blank) return; // a gap in the edit: nothing on screen
       if (v && v.readyState >= 2) rc.ctx.drawImage(v, 0, 0, s.width, s.height);
       else drawPlaceholder(rc.ctx, s.width, s.height, p.assetId ? (url ? '▶ Video' : 'Missing video') : 'Video', !url && !!p.assetId);
     },
     dispose() {
+      endEdit(false);
       track?.untrack();
       if (useMusicChannel) { if (p.persist === false || !started) return; return; }
       if (el) { el.pause(); el.removeAttribute('src'); el.load(); }
