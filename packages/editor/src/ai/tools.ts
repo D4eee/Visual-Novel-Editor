@@ -17,6 +17,7 @@ import type { ProjectSession } from '../state/session';
 import { newBlock, projectTags } from '../script/BlockEditor';
 import { ANIM_PRESETS, STYLE_PRESETS, applyAnimPreset, applyStyle } from '../scene/ElementTabs';
 import { EFFECT_PRESETS, POST_PRESETS } from '../effects/presets';
+import { tidyNodeGraph } from '../graph/layout';
 import { importLottieText } from '../lottie/importLottie';
 import { setParent, unlinkDeleted } from '../scene/sceneOps';
 import { applyScript } from '../story/ImportScript';
@@ -535,7 +536,7 @@ const TOOLS: (McpTool & { run: Run })[] = [
       }
       if (i.effect) {
         const e = EFFECT_PRESETS.find((x) => x.id === i.effect) || fail(`No effect "${i.effect}"`);
-        session.update(label(`effect ${e.id}`), (d) => { const x = sceneNode(d, n.id).data.layers.find((y) => y.id === l.id); if (x) x.effect = { kind: 'inline', graph: e.make() }; });
+        session.update(label(`effect ${e.id}`), (d) => { const x = sceneNode(d, n.id).data.layers.find((y) => y.id === l.id); if (x) { const g = e.make(); tidyNodeGraph(session.engine, g); x.effect = { kind: 'inline', graph: g }; } });
       }
       return 'ok';
     },
@@ -644,8 +645,11 @@ const TOOLS: (McpTool & { run: Run })[] = [
       const build = (): EffectGraph => {
         if (i.preset) {
           const list: { id: string; make: () => EffectGraph }[] = kind === 'post' ? POST_PRESETS : kind === 'transition' ? TRANSITION_PRESETS : EFFECT_PRESETS;
-          const g = (list.find((p) => p.id === i.preset) || fail(`No ${i.target} preset "${i.preset}". Presets: ${list.map((p) => p.id).join(', ')}`)).make();
+          const preset = list.find((p) => p.id === i.preset) || fail(`No ${i.target} preset "${i.preset}". Presets: ${list.map((p) => p.id).join(', ')}`);
+          const g = preset.make();
+          if ((preset as any).label) g.name = session.i18n.t((preset as any).label); // in the editor's language
           migrateValueNodes(g);
+          tidyNodeGraph(session.engine, g);
           return g;
         }
         if (!i.graph || !Array.isArray(i.graph.nodes)) fail('Give a preset, a graph, or remove: true.');
@@ -664,6 +668,7 @@ const TOOLS: (McpTool & { run: Run })[] = [
         });
         const g: EffectGraph = { id: newId('fxg'), name: i.name || 'Graph', kind: kind as any, nodes, edges, params: Array.isArray(i.graph.params) ? i.graph.params : [] };
         migrateValueNodes(g);
+        tidyNodeGraph(session.engine, g); // stored positions do not know how tall nodes are
         return g;
       };
       if (i.target === 'transition') {
@@ -709,7 +714,7 @@ const TOOLS: (McpTool & { run: Run })[] = [
       const make = (d: Project): TransitionRef | null => {
         if (i.clear) return null;
         const duration = Number(i.duration ?? 0.8);
-        if (i.preset) { const g = ensureTransitionPreset(d, i.preset) || fail(`No ready-made transition "${i.preset}"`); return { type: 'graph', graphId: g.id, duration }; }
+        if (i.preset) { const had = (d.transitionGraphs || []).length; const g = ensureTransitionPreset(d, i.preset) || fail(`No ready-made transition "${i.preset}"`); if ((d.transitionGraphs || []).length > had) { tidyNodeGraph(session.engine, g); const pr = TRANSITION_PRESETS.find((x) => x.id === i.preset); if (pr) g.name = session.i18n.t(pr.label); } return { type: 'graph', graphId: g.id, duration }; }
         if (i.type === 'graph' || i.graph_id) { const gid = i.graph_id || fail('graph_id is needed'); if (!(d.transitionGraphs || []).some((g) => g.id === gid)) fail(`No transition graph ${gid}`); return { type: 'graph', graphId: gid, duration }; }
         const def = session.engine.transitions.get(i.type) || fail(`Unknown transition "${i.type}". Built in: ${session.engine.transitions.list().map((x) => x.id).join(', ')}`);
         return { type: def.id, duration, params: i.params || {} };

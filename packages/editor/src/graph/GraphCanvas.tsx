@@ -455,10 +455,10 @@ const FrameView = memo(function FrameView({ n, selected, onDown, onDouble, onCon
 });
 
 /** Fit a set of nodes into the canvas size. */
-export function fitView(nodes: { x: number; y: number; width: number }[], w: number, h: number, pad = 80): View {
+export function fitView(nodes: { x: number; y: number; width: number; height?: number }[], w: number, h: number, pad = 80): View {
   if (!nodes.length) return { x: w / 2, y: h / 3, zoom: 1 };
   const minX = Math.min(...nodes.map((n) => n.x)), minY = Math.min(...nodes.map((n) => n.y));
-  const maxX = Math.max(...nodes.map((n) => n.x + n.width)), maxY = Math.max(...nodes.map((n) => n.y + 140));
+  const maxX = Math.max(...nodes.map((n) => n.x + n.width)), maxY = Math.max(...nodes.map((n) => n.y + (n.height || 140)));
   const zoom = Math.max(0.2, Math.min(1.2, Math.min((w - pad * 2) / Math.max(1, maxX - minX), (h - pad * 2) / Math.max(1, maxY - minY))));
   return { zoom, x: (w - (maxX - minX) * zoom) / 2 - minX * zoom, y: (h - (maxY - minY) * zoom) / 2 - minY * zoom };
 }

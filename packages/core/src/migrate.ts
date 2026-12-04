@@ -93,6 +93,11 @@ export const migrations: { from: number; describe: string; run(p: any): void }[]
     describe: 'Format 12: effect and geometry graphs use the shared value nodes (time, math, wave, noise…); transition graphs, screen effects, connection transitions, element tags.',
     run(p) { forEachNodeGraph(p, (g) => { migrateValueNodes(g); }); },
   },
+  {
+    from: 12,
+    describe: 'Format 13: Gradient map nodes become Color ramp nodes (same result).',
+    run(p) { forEachNodeGraph(p, (g) => { migrateValueNodes(g); }); },
+  },
 ];
 
 export class ProjectFormatError extends Error {

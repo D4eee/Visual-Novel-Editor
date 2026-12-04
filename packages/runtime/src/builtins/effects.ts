@@ -250,7 +250,8 @@ export function registerBuiltinEffects(engine: Engine): void {
     } });
 
   /* Generators --------------------------------------------------------------- */
-  R({ id: 'fx.noise', label: 'fx.noise', category: 'generate', animated: true,
+  // Hidden from the menu since 2.1.1 (Fractal noise does this and more); kept so older graphs and modules work.
+  R({ hidden: true, id: 'fx.noise', label: 'fx.noise', category: 'generate', animated: true,
     inputs: [n('scale', 'fx.port.scale', 40, 1, 500), n('seed', 'fx.port.seed', 1, 0, 1000, 1), n('speed', 'fx.port.speed', 0, -10, 10, 0.1),
       { id: 'colorA', label: 'fx.port.colorA', type: 'color', default: '#000000' }, { id: 'colorB', label: 'fx.port.colorB', type: 'color', default: '#ffffff' }],
     outputs: OUT_IMG,
@@ -265,7 +266,8 @@ export function registerBuiltinEffects(engine: Engine): void {
       }
       return { image: out };
     } });
-  R({ id: 'fx.gradient', label: 'fx.gradient', category: 'generate',
+  // Hidden from the menu since 2.1.1 (Coordinates with two colors); kept so older graphs and modules work.
+  R({ hidden: true, id: 'fx.gradient', label: 'fx.gradient', category: 'generate',
     inputs: [{ id: 'colorA', label: 'fx.port.colorA', type: 'color', default: '#ffffff' }, { id: 'colorB', label: 'fx.port.colorB', type: 'color', default: 'rgba(255,255,255,0)' }, n('angle', 'fx.port.angle', 90, -360, 360, 1),
       { id: 'shape', label: 'fx.port.shape', type: 'select', default: 'linear', options: [{ value: 'linear', label: 'gradient.linear' }, { value: 'radial', label: 'gradient.radial' }], inlineOnly: true }],
     outputs: OUT_IMG,
@@ -462,7 +464,8 @@ export function registerBuiltinEffects(engine: Engine): void {
     evaluate: (ctx, i) => ({ image: num(i.width) <= 0 ? i.image : sh(STROKE)(ctx, i.image, { width: num(i.width, 6), color: rgb(i.color), only: i.only ? 1 : 0 }) }) });
   R({ id: 'fx.posterize', label: 'fx.posterize', category: 'color', inputs: [img(), n('levels', 'fx.port.levels', 5, 2, 64, 1), n('gamma', 'fx.port.gamma', 1, 0.2, 4, 0.05)], outputs: OUT_IMG,
     evaluate: (ctx, i) => ({ image: sh(POSTERIZE)(ctx, i.image, { levels: Math.max(1, num(i.levels, 5) - 1), gamma: num(i.gamma, 1) }) }) });
-  R({ id: 'fx.gradientMap', label: 'fx.gradientMap', category: 'color', inputs: [img(), col('dark', 'fx.port.shadows', '#1b1440'), col('mid', 'fx.port.midtones', '#c04a7a'), col('light', 'fx.port.highlights', '#ffe2a0'), n('amount', 'fx.port.amount', 1, 0, 1, 0.05)], outputs: OUT_IMG,
+  // Converted to Color ramp when a project opens (format 13); kept for modules.
+  R({ hidden: true, id: 'fx.gradientMap', label: 'fx.gradientMap', category: 'color', inputs: [img(), col('dark', 'fx.port.shadows', '#1b1440'), col('mid', 'fx.port.midtones', '#c04a7a'), col('light', 'fx.port.highlights', '#ffe2a0'), n('amount', 'fx.port.amount', 1, 0, 1, 0.05)], outputs: OUT_IMG,
     evaluate: (ctx, i) => ({ image: sh(GRADIENT_MAP)(ctx, i.image, { dark: rgb(i.dark), mid: rgb(i.mid), light: rgb(i.light), amount: num(i.amount, 1) }) }) });
   R({ id: 'fx.levels', label: 'fx.levels', category: 'color',
     inputs: [img(), n('inBlack', 'fx.port.inBlack', 0, 0, 1, 0.01), n('inWhite', 'fx.port.inWhite', 1, 0, 1, 0.01), n('gamma', 'fx.port.gamma', 1, 0.1, 5, 0.05), n('outBlack', 'fx.port.outBlack', 0, 0, 1, 0.01), n('outWhite', 'fx.port.outWhite', 1, 0, 1, 0.01)], outputs: OUT_IMG,

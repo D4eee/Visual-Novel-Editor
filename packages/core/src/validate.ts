@@ -166,7 +166,7 @@ function checkVars(expr: Expr | null | undefined, varIds: Set<string>, n: StoryN
   }
 }
 
-function checkBlocks(engine: Engine, blocks: Block[] | undefined, n: StoryNode, scene: SceneData | null, varIds: Set<string>, issues: Issue[], missingType: (t: string, k: string, nodeId?: string, chapterId?: string) => void, local?: Set<string>, extra?: { layers: Set<string>; animations: Set<string>; items: Set<string>; anyPage?: Set<string> }) {
+function checkBlocks(engine: Engine, blocks: Block[] | undefined, n: StoryNode, scene: SceneData | null, varIds: Set<string>, issues: Issue[], missingType: (t: string, k: string, nodeId?: string, chapterId?: string) => void, local?: Set<string>, extra?: { layers: Set<string>; animations: Set<string>; items: Set<string>; anyPage?: Map<string, { layer: string; page: string }>; told?: Set<string> }) {
   const layerIds = new Set([...(scene?.layers || []).map((l) => l.id), ...(extra?.layers || [])]);
   const animIds = new Set([...(scene?.animations || []).map((a) => a.id), ...(extra?.animations || [])]);
   const walk = (list: Block[] | undefined) => {
@@ -182,6 +182,12 @@ function checkBlocks(engine: Engine, blocks: Block[] | undefined, n: StoryNode, 
         // "@event" (the element of the event) and "#tag:…" (elements with a tag) are resolved while playing (2.1);
         // the global page may name elements of any page (they act while that page is shown).
         const special = sv === '@event' || sv.startsWith('#tag:') || (n.id === GLOBAL_NODE_ID && extra?.anyPage?.has(sv));
+        // Tell where a global script acts on another page's element (it runs only while that page is shown, 2.1.1).
+        if (a.type === 'layer' && n.id === GLOBAL_NODE_ID && !layerIds.has(sv) && extra?.anyPage?.has(sv)) {
+          const where = extra.anyPage.get(sv)!;
+          const told = (extra.told ||= new Set());
+          if (!told.has(sv)) { told.add(sv); issues.push({ severity: 'info', code: 'script.otherPage', message: 'issue.script.otherPage', params: { layer: where.layer, page: where.page }, target: { nodeId: n.id, chapterId: n.chapterId } }); }
+        }
         if (a.type === 'layer' && scene && v && !special && !layerIds.has(sv)) issues.push({ severity: 'error', code: 'script.layer', message: 'issue.script.layer', params: { node: n.name }, target: { nodeId: n.id, chapterId: n.chapterId } });
         if (a.type === 'animation' && scene && v && !animIds.has(String(v))) issues.push({ severity: 'error', code: 'script.animation', message: 'issue.script.animation', params: { node: n.name }, target: { nodeId: n.id, chapterId: n.chapterId } });
         if (a.type === 'variable' && v && !varIds.has(String(v)) && !local?.has(String(v))) issues.push({ severity: 'error', code: 'var.missing', message: 'issue.var.missing', params: { node: n.name }, target: { nodeId: n.id, chapterId: n.chapterId } });
@@ -238,7 +244,7 @@ function checkScene(engine: Engine, project: Project, n: StoryNode, varIds: Set<
     layers: new Set([...(gd?.layers || []).map((l) => l.id), ...inh.elements.map((e) => e.layer.id)]),
     animations: new Set((gd?.animations || []).map((a) => a.id)),
     items: new Set(project.items.flatMap((i) => [i.id, i.name])),
-    anyPage: n.id === GLOBAL_NODE_ID ? new Set(Object.values(project.nodes).flatMap((x) => ((x.data as any)?.layers || []).map((l: any) => l.id as string))) : undefined,
+    anyPage: n.id === GLOBAL_NODE_ID ? new Map<string, { layer: string; page: string }>(Object.values(project.nodes).filter((x) => x.id !== GLOBAL_NODE_ID).flatMap((x) => ((x.data as any)?.layers || []).map((l: any) => [l.id as string, { layer: String(l.name || l.id), page: x.name }] as const))) : undefined,
   };
   for (const s of d.scripts) {
     checkBlocks(engine, [s.hat], n, d, varIds, issues, missingType, local, extra);

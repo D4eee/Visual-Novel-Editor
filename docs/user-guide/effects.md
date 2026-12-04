@@ -7,10 +7,12 @@ Effects are **node graphs**. The same kind of graph is used in three places:
 | Graph | What flows in | Where |
 | --- | --- | --- |
 | **Element effect** | The element's picture (**Layer image**) | ✦ on the element's row in the Timeline, the inspector's *Effects* tab, or the element's right-click menu |
-| **Screen effect** (2.1) | The whole frame of a page (**Layer image** = the frame) | Page inspector › **Screen effect**, or **Screen** at the top of the effect editor. The global page's screen effect applies to every page, after each page's own |
+| **Screen effect** (2.1) | The whole frame of a page (**Layer image** = the frame) | Page inspector › **Screen effect**, or **Screen** at the top of the effect editor. For every page: open **Global (every page)** › inspector › **Screen effect (every page)**; it applies after each page's own, and each page's inspector names it |
 | **Transition graph** (2.1) | The last page, the next page and the progress | See [Transitions](transitions.md) |
 
-The picture flows from the input through filters into **Output**. With several elements selected, a preset goes on all of them.
+The picture flows from the input through filters into **Output**. With several elements selected, a preset goes on all of them. Opened without an element selected, the effect editor lists the page's elements to pick from.
+
+A ready-made graph (and a graph the AI writes) is laid out left to right when it is added, so nodes with previews never overlap; the view fits the whole graph when it opens.
 
 ## Start from a preset
 
@@ -25,29 +27,31 @@ More presets to download are in the repository's [community folder](../../commun
 
 | Category | Nodes |
 | --- | --- |
-| Generate | Coordinates (UV, polar, straight / round / angle / diamond gradients, with repeat, offset and rotation), Fractal noise (basic, turbulent, ridged), Cells (Voronoi: distance, edges, cells, colors), Pattern (checker, stripes, dots, rings, grid), Image (a picture from Assets as a texture), Noise, Gradient, Light rays |
-| Color | Color adjust, Levels, Color balance, Color table (LUT), Color ramp, Gradient map, Threshold, Channel, Posterize, Halftone, Grayscale, Sepia, Invert, Tint, Opacity |
+| Generate | Coordinates & gradients (UV, polar, straight / round / angle / diamond gradients in two colors, with repeat, offset and rotation), Fractal noise (basic, turbulent, ridged; in two colors), Cells (Voronoi: distance, edges, cells, colors), Pattern (checker, stripes, dots, rings, grid), Image (a picture from Assets as a texture), Light rays |
+| Color | Color adjust, Levels, Color balance, Color table (LUT), Color ramp (four stops, with an amount), Threshold, Channel, Posterize, Halftone, Grayscale, Sepia, Invert, Tint, Opacity |
 | Filter | Blur, Radial blur (zoom or spin), Directional blur, Sharpen, Find edges, Emboss, Stroke (outline), Shadow, Glow, Bloom, Film grain, Dither, Vignette, CRT screen, Shader (custom GLSL) |
-| Distort | Turbulent displace, Displacement map, Sample by UV, Transform (move, scale, turn, repeat or mirror, pan over time), Twirl, Digital glitch, Kaleidoscope, Pixelate, Wave, Ripple, Chromatic aberration |
-| Composite | Blend (modes), Mix images (by an amount or a mask), Image math, Mask, Shape mask, Dissolve |
+| Distort | Turbulent displace, Displacement map, Sample by UV, Transform (move, scale, turn, repeat or mirror, pan over time), Twirl, Digital glitch, Kaleidoscope, Pixelate, Wave distort, Ripple, Chromatic aberration |
+| Composite | Blend mode (screen, multiply, overlay…), Mix images (by an amount or a mask), Image math, Mask, Shape mask, Dissolve |
 | Value | Time, Number, Random, Parameter, Variable, Element property, Color |
-| Math | Math, Map range, Smooth step, Clamp, Mix, Curve, Wave, Smooth noise, Spring, Mix colors |
-| Drive | Drive property, Drive color |
+| Math | Math, Map range, Smooth step, Clamp, Mix numbers, Curve, Wave (number), Smooth noise (number), Spring, Mix colors |
+| Drive | Drive property, Drive color (element effects only) |
 | Transition | Last page, Next page, Progress, Wipe by map, GL Transitions code (transition graphs only) |
 
-Connections are typed: image ports only accept images, numbers accept numbers. Value nodes can feed any number input, so a *Wave* can make a glow pulse, or a *Variable* can blur the screen as the player's stress rises.
+Connections are typed: image ports only accept images, numbers accept numbers. Value nodes can feed any number input, so a *Wave (number)* can make a glow pulse, or a *Variable* can blur the screen as the player's stress rises.
 
 **Pictures as data.** Generators make grayscale or colored pictures the size of the element (or of the screen). They can be fed into other nodes as maps: *Coordinates* (polar) → *Twirl*'s input, *Fractal noise* → *Displacement map*, *Pattern* → *Mask*, *Coordinates* → *Image math* → *Sample by UV*. *Image math* works on every pixel (add, multiply, smooth step, step, invert, fraction, sine bands…) with a second picture or a number.
 
-The nodes in the first rows follow After Effects: *Turbulent displace* wobbles the picture with moving noise, *Fractal noise* makes clouds and smoke, *Radial blur* zooms or spins around a point, *Levels* and *Color balance* grade shadows, midtones and highlights, *Gradient map* recolors by brightness, *Halftone* draws printing dots, *Stroke* outlines the element's shape, and *Dissolve* eats the element away with a glowing edge (keyframe its *Progress* through a parameter for a transition).
+The nodes in the first rows follow After Effects: *Turbulent displace* wobbles the picture with moving noise, *Fractal noise* makes clouds and smoke, *Radial blur* zooms or spins around a point, *Levels* and *Color balance* grade shadows, midtones and highlights, *Color ramp* recolors by brightness, *Halftone* draws printing dots, *Stroke* outlines the element's shape, and *Dissolve* eats the element away with a glowing edge (keyframe its *Progress* through a parameter for a transition).
 
 **Drive** nodes do not change pixels: they set a property of this or another element each frame (for example sway a character with a wave). *Add* and *Multiply* combine with the element's own value. They never feed back into themselves.
 
 ### Shared value nodes (2.1)
 
-Effect graphs and [geometry nodes](geometry.md) use **one set** of value nodes: Time, Number, Random, Variable, Element property, Color, Math, Map range, Smooth step, Clamp, Mix, Curve, Wave, Smooth noise, Spring, Mix colors, Drive property, Drive color. They work the same in both. *Curve* reshapes 0…1 (ease in / out, or a peak 0 → 1 → 0 for effects that are strongest in the middle of a transition); *Math* takes angles in degrees or radians.
+Effect graphs and [geometry nodes](geometry.md) use **one set** of value nodes: Time, Number, Random, Variable, Element property, Color, Math, Map range, Smooth step, Clamp, Mix numbers, Curve, Wave (number), Smooth noise (number), Spring, Mix colors, Drive property, Drive color. They work the same in both. *Curve* reshapes 0…1 (ease in / out, or a peak 0 → 1 → 0 for effects that are strongest in the middle of a transition); *Math* takes angles in degrees or radians.
 
 Projects from before 2.1 are converted when they are opened (the values are kept). Presets saved before 2.1 are converted when they are applied.
+
+**Fewer look-alike nodes (2.1.1).** *Gradient map* became *Color ramp* (a project is converted when it opens; same result). *Noise* and *Gradient* are no longer in the menu: *Fractal noise* and *Coordinates & gradients* do the same with two colors. Graphs that already use them keep working. Transition graphs do not list *Drive property*, *Drive color* or *Element property* (a transition has no elements); screen effects do not list the drive nodes.
 
 ## Color tables (LUT)
 

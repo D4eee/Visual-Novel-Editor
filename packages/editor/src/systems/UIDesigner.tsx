@@ -186,7 +186,7 @@ function sampleCtx(session: ProjectSession, kind: UIScreenKind, theme: UITheme):
     slot: (slot) => {
       const filled = slot === 'auto' || slot === '1' || slot === '2';
       const label = slot === 'auto' ? rtLabel('rt.autosave') : slot === 'quick' ? rtLabel('rt.quicksave') : rtLabel('rt.slot').replace('{n}', slot);
-      return { slot, label, meta: filled ? `${new Date().toLocaleDateString()} · ${p.chapters[0]?.name || ''}` : '', thumb: filled ? url(p.settings.titleScreen.backgroundAssetId) : null, empty: !filled };
+      return { slot, label, meta: filled ? `${new Date().toLocaleDateString(session.i18n.locale)} · ${p.chapters[0]?.name || ''}` : '', thumb: filled ? url(p.settings.titleScreen.backgroundAssetId) : null, empty: !filled };
     },
     pickSlot: () => {},
     settings: (items) => {

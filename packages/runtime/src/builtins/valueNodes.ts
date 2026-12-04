@@ -11,7 +11,7 @@ import type { Engine, EffectNodeDef, GeoNodeDef } from '@vne/core';
 import { num, lerpColor } from '../math';
 
 type Port = { id: string; label: string; type: any; default?: any; min?: number; max?: number; step?: number; options?: { value: string | number; label: string }[]; inlineOnly?: boolean };
-interface ValueDef { id: string; label: string; category: 'value' | 'math' | 'drive'; animated?: boolean; inputs: Port[]; outputs: Port[]; evaluate(ctx: any, i: Record<string, any>): Record<string, any>; sink?: boolean }
+interface ValueDef { id: string; label: string; category: 'value' | 'math' | 'drive'; animated?: boolean; inputs: Port[]; outputs: Port[]; evaluate(ctx: any, i: Record<string, any>): Record<string, any>; sink?: boolean; kinds?: ('effect' | 'post' | 'transition')[] }
 
 const N = (id: string, def = 0, step = 0.1, min?: number, max?: number): Port => ({ id, label: `val.port.${id}`, type: 'number', default: def, step, min, max });
 const S = (id: string, options: string[], def: string): Port => ({ id, label: `val.port.${id}`, type: 'select', inlineOnly: true, default: def, options: options.map((o) => ({ value: o, label: `val.opt.${o}` })) });
@@ -50,7 +50,7 @@ export const VALUE_NODES: ValueDef[] = [
     evaluate: (c, i) => ({ value: num(i.min) + (num(i.max, 1) - num(i.min)) * hash(index(c) * 7.13 + num(i.seed, 1) * 31.7) }) },
   { id: 'val.variable', label: 'val.variable', category: 'value', inputs: [{ id: 'variable', label: 'val.port.variable', type: 'variable', inlineOnly: true, default: '' }], outputs: [VALUE],
     evaluate: (c, i) => { const v = i.variable && c.vars ? c.vars.get(i.variable) : 0; return { value: typeof v === 'boolean' ? (v ? 1 : 0) : num(v) }; } },
-  { id: 'val.layerProp', label: 'val.layerProp', category: 'value',
+  { id: 'val.layerProp', label: 'val.layerProp', category: 'value', kinds: ['effect', 'post'], // transition graphs have no elements
     inputs: [{ id: 'layer', label: 'val.port.layer', type: 'layer', inlineOnly: true, default: '' }, { id: 'prop', label: 'val.port.prop', type: 'prop', inlineOnly: true, default: 'x' }], outputs: [VALUE],
     evaluate: (c, i) => { const p = (i.layer ? c.layerProps?.(i.layer) : c.selfProps) || c.selfProps || {}; return { value: num(p[i.prop]) }; } },
   { id: 'val.color', label: 'val.color', category: 'value', inputs: [C('color', '#ffffff')], outputs: [{ id: 'color', label: 'val.port.color', type: 'color' }],
@@ -100,10 +100,10 @@ export const VALUE_NODES: ValueDef[] = [
     } },
   { id: 'val.mixColor', label: 'val.mixColor', category: 'math', inputs: [C('a', '#ffffff'), C('b', '#ff4060'), N('t', 0.5, 0.01, 0, 1)], outputs: [{ id: 'color', label: 'val.port.color', type: 'color' }],
     evaluate: (_c, i) => ({ color: lerpColor(i.a, i.b, Math.max(0, Math.min(1, num(i.t, 0.5)))) }) },
-  { id: 'val.drive', label: 'val.drive', category: 'drive', sink: true,
+  { id: 'val.drive', label: 'val.drive', category: 'drive', sink: true, kinds: ['effect'], // drives work from element effects
     inputs: [N('value', 0), { id: 'layer', label: 'val.port.targetLayer', type: 'layer', inlineOnly: true, default: '' }, { id: 'prop', label: 'val.port.prop', type: 'prop', inlineOnly: true, default: 'rotation' }, S('mode', ['set', 'add', 'mul'], 'set')], outputs: [],
     evaluate: (c, i) => { if (i.prop) pushDrive(c, i.layer, i.prop, num(i.value), i.mode || 'set'); return {}; } },
-  { id: 'val.driveColor', label: 'val.driveColor', category: 'drive', sink: true,
+  { id: 'val.driveColor', label: 'val.driveColor', category: 'drive', sink: true, kinds: ['effect'],
     inputs: [C('color', '#ffffff'), { id: 'layer', label: 'val.port.targetLayer', type: 'layer', inlineOnly: true, default: '' }, { id: 'prop', label: 'val.port.prop', type: 'prop', inlineOnly: true, default: 'color' }], outputs: [],
     evaluate: (c, i) => { if (i.prop) pushDrive(c, i.layer, i.prop, i.color, 'set'); return {}; } },
 ];
@@ -117,7 +117,7 @@ function pushDrive(c: any, layer: string, prop: string, value: any, mode: 'set' 
 
 export function registerValueNodes(engine: Engine, owner = 'core'): void {
   for (const d of VALUE_NODES) {
-    const fx: EffectNodeDef = { id: d.id, label: d.label, category: d.category, animated: d.animated, inputs: d.inputs as any, outputs: d.outputs as any, evaluate: (c, i) => d.evaluate(c, i), owner } as EffectNodeDef;
+    const fx: EffectNodeDef = { id: d.id, label: d.label, category: d.category, animated: d.animated, kinds: d.kinds, inputs: d.inputs as any, outputs: d.outputs as any, evaluate: (c, i) => d.evaluate(c, i), owner } as EffectNodeDef;
     engine.effectNodes.register(fx, owner);
     const geo: GeoNodeDef = { id: d.id, label: d.label, category: d.category, sink: d.sink, inputs: d.inputs as any, outputs: d.outputs as any, evaluate: (c: any, i: any) => d.evaluate(c, i), owner } as GeoNodeDef;
     engine.geoNodes.register(geo, owner);

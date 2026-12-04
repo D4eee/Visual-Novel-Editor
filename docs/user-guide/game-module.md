@@ -44,6 +44,7 @@ Rules:
 - **Its elements are on every page.** Use them for background music, a HUD, an inventory, a health bar, a mute button…
 - **Their state is shared.** An element hidden, moved or changed on one page stays that way on the next.
 - **Its scripts run on every page.** They start again on each page, unless set to **Keep running across pages** (2.1). They can also be edited from any page: **Interactions → Global** (or **Both**), see [Interactions](scripting.md#this-page-global-or-both-21). With tags and *The element of the event* one global script can serve the doors, items or people of every page.
+- **Its screen effect covers every page** (2.1.1: inspector › **Screen effect (every page)**), after each page's own. See [Effects](effects.md).
 
 You can also create global elements from anywhere:
 

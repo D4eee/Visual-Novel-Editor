@@ -457,7 +457,10 @@ textarea.input.code { font: calc(12px * var(--fs, 1))/1.45 var(--mono); }
 .gizmo-label { font-size: calc(11px * var(--fs, 1)); fill: #fff; }
 .comp-empty { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; color: var(--text-2); text-align: center; z-index: 4; background: rgba(18,19,24,.75); padding: 18px 22px; border-radius: 12px; }
 .comp-toolbar { display: flex; align-items: center; gap: 4px; height: 36px; padding: 0 8px; border-top: 1px solid var(--line); background: var(--panel); flex: none; min-width: 0; overflow: hidden; }
-.res-label { margin-left: auto; color: var(--muted); font-size: calc(11.5px * var(--fs, 1)); font-variant-numeric: tabular-nums; }
+.res-label { margin-left: auto; color: var(--muted); font-size: calc(11.5px * var(--fs, 1)); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Narrow canvas (2.1.1): drop the size label rather than cut it off. */
+.comp-toolbar { container-type: inline-size; }
+@container (max-width: 470px) { .comp-toolbar .res-label { display: none; } }
 
 /* Layers */
 .layers-panel { display: flex; flex-direction: column; height: 100%; }
@@ -2028,7 +2031,7 @@ html.light .gedge.selected .gedge-line { filter: brightness(.62) saturate(1.3) d
 .graph-crumbs button { border: none; background: none; color: var(--text-2); cursor: pointer; padding: 2px 4px; border-radius: 4px; font: inherit; }
 .graph-crumbs button:hover { background: var(--panel-3); color: var(--text); }
 .graph-crumbs button.current { color: var(--text); font-weight: 600; }
-.node-preview { display: block; width: 100%; height: auto; margin: 2px 0 6px; border-radius: 5px; background-color: #2b2d33; background-image: linear-gradient(45deg, #3a3d45 25%, transparent 25%, transparent 75%, #3a3d45 75%), linear-gradient(45deg, #3a3d45 25%, transparent 25%, transparent 75%, #3a3d45 75%); background-size: 12px 12px; background-position: 0 0, 6px 6px; }
+.node-preview { display: block; width: 100%; height: auto; max-height: 150px; object-fit: contain; margin: 2px 0 6px; border-radius: 5px; background-color: #2b2d33; background-image: linear-gradient(45deg, #3a3d45 25%, transparent 25%, transparent 75%, #3a3d45 75%), linear-gradient(45deg, #3a3d45 25%, transparent 25%, transparent 75%, #3a3d45 75%); background-size: 12px 12px; background-position: 0 0, 6px 6px; }
 .node-number { margin-left: auto; font-size: calc(11px * var(--fs, 1)); color: var(--muted); font-variant-numeric: tabular-nums; }
 .fx-value-slot { display: contents; }
 .fx-mode, .script-scope { margin: 6px 0 4px; flex-wrap: nowrap; flex-shrink: 0; }
@@ -2048,3 +2051,10 @@ html.light .gedge.selected .gedge-line { filter: brightness(.62) saturate(1.3) d
 .tr-preview canvas { display: block; width: 100%; height: auto; }
 .tr-uses { display: flex; flex-wrap: wrap; gap: 4px; }
 .transition-ws .fx-side { width: 280px; }
+
+/* 2.1.1: pick an element inside the effects window */
+.fx-pick-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px; max-width: 760px; margin: 4px auto 0; }
+.fx-pick { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--panel-2); color: var(--text); cursor: pointer; text-align: left; font-size: calc(12.5px * var(--fs, 1)); }
+.fx-pick:hover { border-color: var(--accent); background: var(--accent-soft); }
+.fx-pick .grow { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.post-global-note { margin-top: 6px; gap: 6px; }

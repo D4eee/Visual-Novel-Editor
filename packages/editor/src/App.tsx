@@ -400,7 +400,7 @@ function StatusBar({ session }: { session: ProjectSession }) {
     <footer className="statusbar">
       <span className={cx('save-state', session.dirty ? 'dirty' : 'clean')}>
         {session.saving ? <><Icon name="refresh" size={12} /> {t('save.saving')}</> : session.saveError ? <><Icon name="error" size={12} /> {t('save.failed', { error: session.saveError })}</>
-          : session.dirty ? <><span className="dirty-dot" /> {t('save.unsaved')}{session.lastAutosave ? ` · ${t('save.autosaved', { time: new Date(session.lastAutosave).toLocaleTimeString() })}` : ''}</>
+          : session.dirty ? <><span className="dirty-dot" /> {t('save.unsaved')}{session.lastAutosave ? ` · ${t('save.autosaved', { time: new Date(session.lastAutosave).toLocaleTimeString(session.i18n.locale) })}` : ''}</>
             : <><Icon name="check" size={12} /> {t('save.saved')}</>}
       </span>
       {session.dirty && <button type="button" className="link" onClick={() => session.save()}>{t('save.saveNow')} ({shortcut('Mod+S')})</button>}

@@ -738,6 +738,8 @@ export function addLayerMenu(session: ProjectSession, nodeId: string, t: (k: str
     { label: t('layer.image'), icon: 'image', submenu: assetItems('image', 'core.image') },
     { label: t('layer.video'), icon: 'film', submenu: assetItems('video', 'core.video') },
     { label: t('layer.audio'), icon: 'music', submenu: assetItems('audio', 'core.audio') },
+    // After Effects animations exported as Lottie (2.1; next to video since 2.1.1).
+    { label: t('lottie.import'), icon: 'lottie', hint: t('lottie.importHint'), onClick: () => importLottie(session, nodeId, pos.x !== undefined ? { x: pos.x, y: pos.y } : undefined) },
     ...(has('core.character') ? [{ label: t('layer.character'), icon: 'user', onClick: () => add('core.character', pos, undefined, hidden) }] : []),
     ...(!opts.fromScripts && has('core.background') ? [{ label: t('layer.background'), icon: 'image', onClick: () => add('core.background', {}) }] : []),
     { header: true, label: t('element.group.shapes') },
@@ -776,8 +778,6 @@ export function addLayerMenu(session: ProjectSession, nodeId: string, t: (k: str
     items.push({ header: true, label: t(`layercat.${c}`) });
     for (const d of list) items.push({ label: t(d.label), icon: d.icon || 'layers', onClick: () => add(d.id, d.visual && d.id !== 'core.particles' && d.id !== 'core.group' ? pos : {}, undefined, d.visual ? hidden : undefined) });
   }
-  // After Effects animations exported as Lottie (2.1).
-  items.push({ header: true, label: t('lottie.group') }, { label: t('lottie.import'), icon: 'lottie', hint: t('lottie.importHint'), onClick: () => importLottie(session, nodeId, pos.x !== undefined ? { x: pos.x, y: pos.y } : undefined) });
   if (session.project.compositions.length) {
     items.push({ header: true, label: t('layer.compositions') });
     for (const c of session.project.compositions) items.push({ label: c.name, icon: 'layers', onClick: () => add('core.composition', { compositionId: c.id, ...pos, ...(c.animation ? { startAt: Math.round(session.sceneUI(nodeId).time * 1000) / 1000 } : {}) }, c.name, hidden) });

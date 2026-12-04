@@ -87,8 +87,9 @@ export function SceneEditor({ session, nodeId }: { session: ProjectSession; node
         )}
         {!isGlobal && <Button small icon="play" className="head-preview" onClick={() => session.setUI({ preview: { scope: 'scene', nodeId, key: Date.now() } })} title={t('preview.thisScene')}><span>{t('preview.thisScene')}</span></Button>}
       </div>
-      {ui.effectsOpen && (ui.selectedLayers[0] || ui.effectsOpen === 'screen') && (
-        <Modal title={ui.effectsOpen === 'screen' ? `${t('post.graph')} · ${nodeId === GLOBAL_NODE_ID ? t('post.allPages') : session.project.nodes[nodeId]?.name || ''}` : t('effects.editFor', { layer: scene.layers.find((l) => l.id === ui.selectedLayers[0])?.name || '' })}
+      {ui.effectsOpen && (
+        <Modal title={ui.effectsOpen === 'screen' ? `${t('post.graph')} · ${nodeId === GLOBAL_NODE_ID ? t('post.allPages') : session.project.nodes[nodeId]?.name || ''}`
+          : scene.layers.some((l) => l.id === ui.selectedLayers[0]) ? t('effects.editFor', { layer: scene.layers.find((l) => l.id === ui.selectedLayers[0])?.name || '' }) : t('effects.title')}
           icon={<Icon name={ui.effectsOpen === 'screen' ? 'screenFx' : 'sparkles'} size={16} />} width={1100} onClose={() => session.setSceneUI(nodeId, { effectsOpen: false })}>
           <div className="effects-modal"><EffectsPanel key={String(ui.effectsOpen)} session={session} nodeId={nodeId} initialMode={ui.effectsOpen === 'screen' ? 'screen' : 'layer'} /></div>
         </Modal>
