@@ -13,7 +13,8 @@ export function AssetThumb({ url, kind, size = 28 }: { url: string | null; kind:
 export function AssetPicker({ project, kind, value, onChange, assetUrl, t }: { project: Project; kind?: string; value: string | null; onChange: (id: string | null) => void; assetUrl: (id: string) => string | null; t: (k: string, p?: any) => string }) {
   const ref = useRef<HTMLButtonElement>(null);
   const asset = project.assets.find((a) => a.id === value);
-  const list = project.assets.filter((a) => !kind || a.kind === kind);
+  // LUTs (.cube) are data files: recognised by their extension (2.2).
+  const list = project.assets.filter((a) => (kind === 'lut' ? /\.cube$/i.test(a.path || a.name) : !kind || a.kind === kind));
   const open = () => {
     const items: MenuItem[] = [
       { label: t('common.none'), icon: 'close', onClick: () => onChange(null) },

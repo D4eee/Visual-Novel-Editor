@@ -389,3 +389,6 @@ export function registerEffects21(engine: Engine): void {
   const input = engine.effectNodes.get('fx.input');
   if (input) input.kinds = ['effect', 'post'];
 }
+
+/** The LUT shader (u_image2 = the table atlas from lutFromText), shared with cameras (2.2). */
+export const LUT_SHADER = LUT;

@@ -53,6 +53,11 @@ export interface EditorPrefs {
   snap: boolean;
   /** Draw audio waveforms in timeline media bars. */
   timelineWaveforms: boolean;
+  /**
+   * Framing guides on the scene canvas (2.2): on/off, and which ones. The frame is the camera's
+   * picture (or the page without a camera); the monitor is a small live picture of the camera.
+   */
+  guides: { on: boolean; frame: boolean; thirds: boolean; safe: boolean; center: boolean; monitor: boolean };
   /** What the AI assistant may do: change the project, or only read it and answer. */
   aiMode: 'edit' | 'read';
   /** The manuscript (1.5): off hides its panel, button and every link hint (the text stays in the project). */
@@ -70,7 +75,7 @@ export const DEFAULT_PREFS: EditorPrefs = {
   theme: 'dark', background: null, accent: '', appearance: 'solid', glassBackdrop: 'aurora', glassImage: null, glassClarity: 0.5, glassBlur: 24, icon: 'default', customIcons: [], fontScale: 1, zoom: 1, uiFont: '',
   canvasBackdrop: 'checker', canvasColor: '#2a2d39', reduceMotion: false,
   autoSave: false, autoSaveSeconds: 60, undoLimit: 300, defaultEase: 'easeInOut', timeDisplay: 'seconds', fps: 30, snap: true,
-  timelineWaveforms: true, aiMode: 'edit', manuscript: true, manuscriptHints: true,
+  timelineWaveforms: true, guides: { on: true, frame: true, thirds: true, safe: false, center: false, monitor: true }, aiMode: 'edit', manuscript: true, manuscriptHints: true,
   plugalyzerPath: '', butlerPath: '', vst3Folders: [],
 };
 

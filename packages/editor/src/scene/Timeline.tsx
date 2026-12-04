@@ -187,7 +187,7 @@ export function Timeline({ session, nodeId }: { session: ProjectSession; nodeId:
   /* ---------------- properties of an element, grouped ---------------- */
   const fxParamsOf = (layer: Layer) => layer.effect?.kind === 'inline' ? layer.effect.graph.params : layer.effect?.kind === 'ref' ? (session.project.effectGraphs.find((g) => g.id === (layer.effect as any).graphId)?.params || []) : [];
   const propsOf = (layer: Layer): PropRowInfo[] => {
-    const out: PropRowInfo[] = session.engine.layerProps(layer.type).filter((p) => p.animatable).map((p) => ({ key: p.key, label: t(p.label), def: p, group: p.group || 'other' }));
+    const out: PropRowInfo[] = session.engine.layerProps(layer.type).filter((p) => p.animatable && (p.group !== 'three' || layer.threeD)).map((p) => ({ key: p.key, label: t(p.label), def: p, group: p.group || 'other' }));
     for (const p of fxParamsOf(layer)) if (p.type === 'number' || p.type === 'color') out.push({ key: `fx.${p.id}`, label: p.name, group: 'effect' });
     // Tracks of properties the element type no longer lists (e.g. from a module) still show.
     for (const tr of clip.tracks) if (tr.layerId === layer.id && !out.some((o) => o.key === tr.prop)) out.push({ key: tr.prop, label: tr.prop, group: 'other' });

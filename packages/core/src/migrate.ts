@@ -98,6 +98,11 @@ export const migrations: { from: number; describe: string; run(p: any): void }[]
     describe: 'Format 13: Gradient map nodes become Color ramp nodes (same result).',
     run(p) { forEachNodeGraph(p, (g) => { migrateValueNodes(g); }); },
   },
+  {
+    from: 13,
+    describe: 'Format 14: cameras and 3D layers (2.2). Nothing to convert.',
+    run() { /* new optional fields only */ },
+  },
 ];
 
 export class ProjectFormatError extends Error {

@@ -2,7 +2,7 @@
 
 > **中文说明：**本文写给要用这个软件制作作品的 AI（也适合人快速上手）。读完后应能独立完成：搭建剧情流程图、编排场景画面、写对白和选项、做动画、加音乐/音效/配音、做交互、翻译和导出。要修改程序本身，请看 [DEVELOPING.md](DEVELOPING.md)。
 
-This document describes Visual Novel Editor **2.1.1**. It tells an AI agent (or a new user) how to make a visual novel with the editor: the story graph, scenes and visuals, dialogue and choices, animation, sound, interactions, translations, testing and export. Each section gives the quickest way first, then the details.
+This document describes Visual Novel Editor **2.2.0**. It tells an AI agent (or a new user) how to make a visual novel with the editor: the story graph, scenes and visuals, dialogue and choices, animation, sound, interactions, translations, testing and export. Each section gives the quickest way first, then the details.
 
 How you can operate the editor:
 
@@ -145,6 +145,7 @@ Open a scene. An empty scene shows quick-start cards: **Background, Character, D
 | Group / Composition | Organize; compositions are reusable (see §7) |
 | Sprite, Inventory | From the Game module: frame animations, item lists |
 | Free dialogue | A dialogue box you place yourself (speech bubbles, chat UIs) |
+| **Camera** (2.2) | Films the page in 3D; the topmost visible camera is used. Lens (focal length, distortion, color fringes, vignette), focus and depth of field (focus depth, aperture, blur strength, bokeh shape), exposure (auto / manual with shutter and ISO, compensation, grain, motion blur), color (white balance, tint, contrast, saturation, LUT); all keyframable. Elements become **3D layers** (inspector › *3D layer*: depth Z, turn X / Y); text boxes, dialogue, choices and buttons stay on the screen. Presets › *Camera moves* (push in, orbit, dolly zoom, rack focus…); the camera's **Effects** tab works on its whole picture. Canvas toolbar: *Look through the camera* and *Guides* (frame, thirds, safe areas, center, monitor). See [Cameras](../user-guide/cameras.md). |
 
 Canvas handling:
 - Drag to move, corner handles to scale, the round handle to rotate.
@@ -364,6 +365,7 @@ The assistant (✦ AI, Ctrl/⌘+J; set a Claude or OpenAI-compatible key in *Set
 | `list_effect_nodes`, `set_effect_graph` | (2.1) Effect node types and the graphs they fit; set an element effect, a screen effect (a page, or `"global"` for every page) or a transition graph from a preset or a full graph |
 | `set_transition` | (2.1) Transition of a page, a story connection, a transition node (2.1.1, `target: "node"`) or the project default: built in, a transition graph, or a ready-made graph (copied into the project once). `as_node: true` on a connection inserts a transition node (A → transition → B) |
 | `set_tags`, `import_lottie` | (2.1) Element tags for global scripts; import a Lottie JSON as a composition of elements with keyframes |
+| `set_camera`, `set_element_3d` | (2.2) Add or change a camera (props, `focus_on`, `make_active`, a camera-move `preset`, `remove`); make an element a 3D layer (`z`, `rotation_x`, `rotation_y`, `space`). A camera's effect: `set_effect_graph` target "element" with the camera's id |
 | `add_keyframes`, `apply_animation_preset`, `apply_look` | Animation and styling |
 | `add_script`, `set_variable` | Interactions (on a page, or `node_id: "global"`, `persist`) and variables |
 | `set_project_settings` | Title, resolution, text speed, text box style |

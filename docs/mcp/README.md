@@ -7,7 +7,7 @@
 | 给谁看 / Audience | 入口 / Guide | 内容 / Contents |
 | --- | --- | --- |
 | **使用软件的人** | [用户指南 · 中文](HUMAN.md) | 配置模型、开始创作、示例指令、撤销、常见问题 |
-| **操作编辑器的 AI** | [AI agent reference · English](AI.md) | 工作流程、全部 53 个工具、参数、结果、限制与调用示例 |
+| **操作编辑器的 AI** | [AI agent reference · English](AI.md) | 工作流程、全部 55 个工具、参数、结果、限制与调用示例 |
 
 > **当前支持范围 / Current support**
 >
@@ -23,11 +23,11 @@
 
 ## 源码依据 / Source baseline
 
-按 **2.1.1** 源码核对（[v2.1.1](https://github.com/D4eee/Visual-Novel-Editor/tree/v2.1.1)）。2.1.1 没有增减工具：`set_transition` 新增 `target: "node"`（转场节点）和 `as_node`（在连线上插入转场节点）；`set_effect_graph` 和 `set_transition` 添加的节点图会自动排版，现成节点图用编辑器当前语言命名。2.1.0 新增 5 个工具：`list_effect_nodes`（只读）、`set_effect_graph`、`set_transition`、`set_tags`、`import_lottie`。安装包中的功能可能随版本不同。
+按 **2.2.0** 源码核对（[v2.2.0](https://github.com/D4eee/Visual-Novel-Editor/tree/v2.2.0)）。2.2 新增两个工具：`set_camera`（添加和设置相机：镜头、对焦、曝光、色彩，运镜预设）和 `set_element_3d`（把元素变成 3D 图层）。相机效果用 `set_effect_graph` 加在相机元素上。
 
 | Source | Responsibility |
 | --- | --- |
-| [Editor tools](../../packages/editor/src/ai/tools.ts) | 53 个工具的定义、参数与执行 |
+| [Editor tools](../../packages/editor/src/ai/tools.ts) | 55 个工具的定义、参数与执行 |
 | [Agent loop](../../packages/editor/src/ai/agent.ts) | 上下文、模型循环、只读模式、撤销 |
 | [Model service](../../packages/host/src/ai.ts) | Anthropic / OpenAI-compatible 请求转换 |
 | [Browser host](../../packages/host/src/server.ts) | 编辑器 HTTP 服务；不是 MCP transport |

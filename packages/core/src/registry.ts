@@ -92,7 +92,7 @@ export interface PropDef {
   step?: number;
   unit?: string;
   options?: { value: string | number; label: string }[];
-  assetKind?: 'image' | 'audio' | 'video' | 'font';
+  assetKind?: 'image' | 'audio' | 'video' | 'font' | 'lut';
   animatable?: boolean;
   group?: string;
   description?: string;
@@ -159,6 +159,8 @@ export interface LayerTypeDef extends Registrable {
   category: 'media' | 'text' | 'ui' | 'interactive' | 'effect' | 'structure' | 'module';
   /** Non-visual layers (audio) are not drawn on the canvas. */
   visual: boolean;
+  /** Seen through a camera, elements of this type stay fixed on the screen by default (text boxes, buttons…) (API 1.13). */
+  screenFixed?: boolean;
   props: PropDef[];
   /** Default property values for a new layer. Transform defaults are added automatically for visual layers. */
   defaults?(ctx: { project: Project; width: number; height: number }): Record<string, any>;

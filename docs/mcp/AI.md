@@ -4,7 +4,7 @@
 
 ## Scope and connection contract
 
-Verified against application version **2.1.1** (engine 1.7.1, [v2.1.1](https://github.com/D4eee/Visual-Novel-Editor/tree/v2.1.1)). This is an operating reference for the **built-in assistant's 53 editor tools**.
+Verified against application version **2.2.0** (engine 1.8.0, [v2.2.0](https://github.com/D4eee/Visual-Novel-Editor/tree/v2.2.0)). This is an operating reference for the **built-in assistant's 55 editor tools**.
 
 **This repository does not currently expose a standalone MCP server.** Tool descriptions use MCP-shaped `name`, `description`, and JSON Schema `inputSchema`, but the built-in agent receives provider tool calls and executes them inside the editor. There is no documented MCP stdio launcher, initialization handshake, `tools/list` or `tools/call` transport, SSE/Streamable HTTP endpoint, or working external `mcpServers` configuration.
 
@@ -160,6 +160,8 @@ Writing manuscript text alone does not change playable scenes. Already-linked se
 | [`set_effect_graph`](#set_effect_graph) | No | `target` | `node_id`, `element_id`, `graph_id`, `name`, `preset`, `graph`, `remove` |
 | [`set_transition`](#set_transition) | No | `target` | `as_node`, `node_id`, `edge_id`, `from_node_id`, `to_node_id`, `type`, `graph_id`, `preset`, `duration`, `params`, `clear` |
 | [`set_tags`](#set_tags) | No | `node_id`, `element_id`, `tags` | — |
+| [`set_camera`](#set_camera) | No | `node_id` | `camera_id`, `add`, `name`, `props`, `make_active`, `focus_on`, `preset`, `preset_start`, `remove` |
+| [`set_element_3d`](#set_element_3d) | No | `node_id`, `element_id` | `three_d`, `z`, `rotation_x`, `rotation_y`, `space` |
 | [`import_lottie`](#import_lottie) | No | `node_id`, `json` | `x`, `y` |
 | [`team_overview`](#team_overview) | No | — | `include_resolved` |
 | [`add_comment`](#add_comment) | No | `text` | `node_id`, `element_id`, `line_id` |
@@ -193,6 +195,8 @@ Writing manuscript text alone does not change playable scenes. Already-linked se
 - `set_geometry_nodes`: provide `preset`, `graph`, or `remove: true`; it replaces the existing graph. Since 2.1 value and math nodes are the shared `val.*` nodes (old `geo.*` value ids are converted).
 - `set_effect_graph`: `target` element (needs `node_id`, `element_id`), screen (needs `node_id`, or `"global"` for every page) or transition (returns `graph_id`; `graph_id` replaces an existing graph). Give `preset`, `graph` or `remove: true`; node types and the graphs they fit come from `list_effect_nodes`. Every graph needs an `fx.output`.
 - `set_transition`: `target` page (needs `node_id`), connection (`edge_id`, or `from_node_id` + `to_node_id`; `as_node: true` puts a transition node on it and returns `node_id`), node (a transition node, `node_id`) or default. A ready-made `preset` is copied into the project once. A connection's transition wins over the next page's own.
+- `set_camera` (2.2): without `camera_id` it changes the page's camera in use (the topmost visible one) and fails if the page has none; `add: true` adds one first. Unknown `props` keys are refused with the list of known ones. `focus_on` sets `focusZ` to the element's depth. `preset` writes keyframes like `apply_animation_preset`, starting at `preset_start`. A camera has no picture of its own: give it an effect with `set_effect_graph` target "element" and the camera's id (the graph works on the whole picture).
+- `set_element_3d` (2.2): only top-level elements (not inside a group); setting `z` or a rotation turns `three_d` on. Depth 0 is the page, larger = farther. `space` matters only on pages with a camera.
 - `add_script`: `node_id: "global"` adds a global script (every page); `persist: true` keeps it running across pages. Element arguments also accept `"@event"` and `"#tag:<tag>"`.
 - `import_lottie`: `json` is the Lottie text itself; pictures referenced by file name are not found from a tool call (embedded pictures are imported).
 - `apply_look`: provide a meaningful `look` or `effect` ID suitable for the element. Available IDs are defined in [ElementTabs.tsx](../../packages/editor/src/scene/ElementTabs.tsx) and [effect presets](../../packages/editor/src/effects/presets.ts).
@@ -1346,6 +1350,127 @@ Available in read-only mode: **no**.
     "node_id",
     "element_id",
     "tags"
+  ],
+  "additionalProperties": false
+}
+```
+
+### set_camera
+
+Cameras (2.2): film a page in 3D. Add a camera (add: true, returns camera_id) or change one (camera_id; default: the page's current camera). props: x, y (the page point it looks at), z (camera depth; −1778 frames a 1280-wide page at 50 mm), rotationX (tilt), rotationY (pan), rotation (roll), focalLength (mm), focusZ (the depth in focus), aperture (f-number), dof, dofScale, blades (0 or 5–9), exposureMode ("auto" | "manual"), shutter (1/s), iso, exposureComp (EV), isoNoise, motionBlur, whiteBalance (K), tint, contrast, saturation, lut (a .cube asset id), lutAmount, distortion, chromatic, vignette, vignetteSoftness. make_active: true makes it the camera used (the topmost visible camera films the page). focus_on: an element id to focus on. preset: a camera move written as keyframes at preset_start seconds (pushIn, pullOut, truckLeft, truckRight, craneUp, panTurn, orbit, handheld, cameraShake, zoomLens, dollyZoom, rackFocus). Elements become 3D with set_element_3d. remove: true deletes the camera.
+
+Available in read-only mode: **no**.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "node_id": {
+      "type": "string",
+      "description": "Page"
+    },
+    "camera_id": {
+      "type": "string",
+      "description": "Camera element (default: the current camera)"
+    },
+    "add": {
+      "type": "boolean",
+      "description": "Add a new camera"
+    },
+    "name": {
+      "type": "string",
+      "description": "Name of a new camera"
+    },
+    "props": {
+      "description": "Camera properties"
+    },
+    "make_active": {
+      "type": "boolean",
+      "description": "Make it the camera in use"
+    },
+    "focus_on": {
+      "type": "string",
+      "description": "Element to focus on"
+    },
+    "preset": {
+      "type": "string",
+      "enum": [
+        "pushIn",
+        "pullOut",
+        "truckLeft",
+        "truckRight",
+        "craneUp",
+        "panTurn",
+        "orbit",
+        "handheld",
+        "cameraShake",
+        "zoomLens",
+        "dollyZoom",
+        "rackFocus"
+      ]
+    },
+    "preset_start": {
+      "type": "number",
+      "description": "Preset start (s, default 0)"
+    },
+    "remove": {
+      "type": "boolean",
+      "description": "Delete the camera"
+    }
+  },
+  "required": [
+    "node_id"
+  ],
+  "additionalProperties": false
+}
+```
+
+### set_element_3d
+
+Make an element a 3D layer (2.2) and place it: z (depth; larger = farther; the page is 0), rotation_x and rotation_y (degrees). three_d: false makes it flat again. space: "world" (filmed by the camera), "screen" (stays fixed on the screen above the camera picture), or "" for the element type's default (text boxes, buttons, choices stay on the screen).
+
+Available in read-only mode: **no**.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "node_id": {
+      "type": "string",
+      "description": "Page"
+    },
+    "element_id": {
+      "type": "string",
+      "description": "Element (top level)"
+    },
+    "three_d": {
+      "type": "boolean",
+      "description": "3D layer"
+    },
+    "z": {
+      "type": "number",
+      "description": "Depth"
+    },
+    "rotation_x": {
+      "type": "number",
+      "description": "Turn around X (°)"
+    },
+    "rotation_y": {
+      "type": "number",
+      "description": "Turn around Y (°)"
+    },
+    "space": {
+      "type": "string",
+      "enum": [
+        "",
+        "world",
+        "screen"
+      ]
+    }
+  },
+  "required": [
+    "node_id",
+    "element_id"
   ],
   "additionalProperties": false
 }

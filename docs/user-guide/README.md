@@ -18,6 +18,7 @@ Start with the [getting-started tutorial](getting-started.md), then explore the 
 | Animate | [Animation](animation.md) | The After Effects-style timeline: layer bars, keyframes, graph editor, parent links, motion paths, markers, waveforms, expressions, and precomposing |
 | Style | [Effects](effects.md) | Procedural effect graphs, screen effects, LUTs, node groups, and shaders |
 | Style | [Transitions](transitions.md) | Transitions between pages and on story connections; transition graphs and GL Transitions code |
+| Style | [Cameras](cameras.md) | Cameras and 3D layers: lens, focus and depth of field, exposure, color; several cameras, camera moves, camera effects, framing guides |
 | Bend and copy | [Bones and geometry nodes](geometry.md) | Bend any element with bones; move, copy and bend it with node math |
 | Interact | [Visual scripting](scripting.md) | Triggers, blocks, conditions, reusable behaviors; global scripts, tags and page blocks |
 | Build systems | [Game module](game-module.md) | Inheritance, global elements, sprites, lists, and collectibles |

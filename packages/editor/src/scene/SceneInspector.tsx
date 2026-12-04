@@ -16,6 +16,7 @@ import { Icon } from '../ui/Icon';
 import { useEffect, useRef, useState } from 'react';
 import { makeMountContext, safeMount } from '../modules/editorApi';
 import { GLOBAL_NODE_ID, effectGraphOf } from '@vne/core';
+import { CameraTools, SpaceFields } from './CameraInspector';
 import { ParamsEditor, SpriteFramesEditor } from '../script/GameEditors';
 import { pageElements, pageName, revealElement, openGlobalPage, moveElements } from './pageContext';
 
@@ -73,7 +74,8 @@ function LayerInspector({ session, nodeId, scene, layer }: { session: ProjectSes
   const t = useT();
   const ui = session.sceneUI(nodeId);
   const def = session.engine.layerTypes.get(layer.type);
-  const defs = session.engine.layerProps(layer.type);
+  // 3D properties show on 3D layers only (2.2).
+  const defs = session.engine.layerProps(layer.type).filter((p) => p.group !== 'three' || layer.threeD);
   const values = animatedProps(session.engine, scene, layer, ui.clipId, ui.time);
   const custom = session.ext.inspectors.filter((i) => i.target === layer.type);
   const ctx: PropContext = {
@@ -105,6 +107,8 @@ function LayerInspector({ session, nodeId, scene, layer }: { session: ProjectSes
       {layer.type !== DIALOGUE_LAYER && <TagsField session={session} value={layer.tags || []} onChange={(tags) => updateScene(session, nodeId, t('tags.edit'), (s) => { const l = s.layers.find((x) => x.id === layer.id)!; if (tags.length) l.tags = tags; else delete l.tags; })} />}
       {!def && <div className="issue error"><Icon name="error" size={14} />{t('layer.missingType', { type: layer.type })}</div>}
       {layer.type === DIALOGUE_LAYER && <DialogueLines session={session} nodeId={nodeId} layerId={layer.id} />}
+      {layer.type === 'core.camera' && <CameraTools session={session} nodeId={nodeId} scene={scene} layer={layer} />}
+      {visual && <SpaceFields session={session} nodeId={nodeId} scene={scene} layer={layer} />}
       <PropEditor defs={defs} values={values} idPrefix={`layer.${layer.type}`} ctx={ctx}
         onChange={(k, v, tr) => {
           const patch: Record<string, any> = { [k]: v };

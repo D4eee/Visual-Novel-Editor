@@ -77,6 +77,10 @@
 | Theme family | 色系 | Themes grouped as black, white and gray |
 | Screen effect | 画面效果 | An effect graph over the whole frame of a page; on the global page, over every page (2.1) |
 | Transition graph | 转场图 | A node graph that draws a transition from the last page, the next page and the progress (2.1) |
+| Camera | 相机 | An element that films its page in 3D, with lens, focus, exposure and color settings; the topmost visible camera is used (2.2) |
+| 3D layer | 3D 图层 | A top-level element placed at a depth (Z) and turned in 3D, filmed by the page's camera (2.2) |
+| Depth of field | 景深 | The range of depths in focus; set by the camera's focus depth and aperture (2.2) |
+| Framing guides | 构图参考线 | Camera frame, rule of thirds, safe areas and center drawn on the canvas; one button hides them (2.2) |
 | Transition node | 转场节点 | A story node between two pages: the next page opens with its transition; double-click it to edit its graph (2.1.1) |
 | Connection transition | 连线转场 | A transition set on a story connection; it wins over the next page's own (2.1) |
 | Wipe by map | 按贴图擦除 | Transition node: the next page appears where a grayscale picture is darker than the progress |
