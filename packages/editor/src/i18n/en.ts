@@ -3057,4 +3057,8 @@ export const en: Record<string, string> = {
   'rt.skippedMissing': "Skipped: the element {layer} is not on this page",
   'effects.pickElement': "Pick an element",
   'effects.noElements': "This page has no elements yet.",
+  'tr.newEmpty': "Empty transition graph",
+  'tr.outlineHint': "Transition graphs of this project. Pick one for a page (inspector › Entrance transition) or a connection (right-click it in the story graph).",
+  'tr.outlineEmpty': "None yet: + makes one",
+  'edge.setTransition': "Transition",
 };

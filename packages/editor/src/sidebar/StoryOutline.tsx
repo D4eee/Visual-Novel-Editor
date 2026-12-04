@@ -10,6 +10,7 @@ import { IconButton, cx } from '../ui/controls';
 import { openMenu } from '../ui/Menu';
 import { GLOBAL_NODE_ID } from '@vne/core';
 import { openGlobalPage } from '../scene/pageContext';
+import { TransitionOutline } from '../transitions/TransitionOutline';
 
 function sceneNum(n: StoryNode): number {
   const v = parseFloat((n.data as SceneData)?.number);
@@ -118,6 +119,7 @@ export function StoryOutline({ session }: { session: ProjectSession }) {
             <Icon name="globe" size={14} /><span className="outline-name">{t('global.title')}</span>
             {(project.nodes[GLOBAL_NODE_ID]?.data as SceneData | undefined)?.layers.length ? <span className="count">{(project.nodes[GLOBAL_NODE_ID].data as SceneData).layers.length}</span> : null}
           </button>
+          <TransitionOutline session={session} />
           {project.chapters.map((c, idx) => {
             const nodes = nodesInChapter(project, c.id);
             const scenes = nodes.filter((n) => n.type === 'core.scene').sort((a, b) => sceneNum(a) - sceneNum(b));
