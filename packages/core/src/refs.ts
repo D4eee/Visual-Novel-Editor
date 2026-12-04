@@ -108,6 +108,7 @@ export function usedTypeIds(project: Project): { nodeTypes: Set<string>; layerTy
       if (d.post?.kind === 'inline') graph(d.post.graph);
     }
     if (d && Array.isArray(d.actions)) blocks(d.actions);
+    if (n.type === 'core.transition' && d?.transition?.type) r.transitions.add(d.transition.type);
   }
   for (const c of project.compositions) layers(c.layers);
   for (const g of project.effectGraphs) graph(g);

@@ -4,9 +4,10 @@
  * entrance, the project default and story connections.
  */
 import type { Project, TransitionRef } from '@vne/core';
-import { TRANSITION_PRESETS, ensureTransitionPreset, newId } from '@vne/core';
+import { TRANSITION_PRESETS, ensureTransitionPreset, addTransitionGraph, newId } from '@vne/core';
 import { tidyNodeGraph } from '../graph/layout';
 import type { ProjectSession } from '../state/session';
+import { NODE_OPENERS } from '../state/session';
 import { Field, Select, NumberInput, ColorInput, Button } from '../ui/controls';
 import type { MenuItem } from '../ui/Menu';
 
@@ -18,6 +19,28 @@ export function openTransitionGraph(session: ProjectSession, graphId: string): v
 }
 
 /** A new empty transition graph (last page → cross-fade → output). Mutates the project. */
+/**
+ * Open a transition node's graph (2.1.1: double-clicking the node). A node without a graph (none, or a
+ * built-in transition) gets a new graph of its own first, keeping its duration.
+ */
+export function openTransitionNode(session: ProjectSession, nodeId: string): void {
+  const node = session.project.nodes[nodeId];
+  if (!node) return;
+  const tr = (node.data as any).transition;
+  if (tr?.type === 'graph' && (session.project.transitionGraphs || []).some((g) => g.id === tr.graphId)) { openTransitionGraph(session, tr.graphId); return; }
+  let id = '';
+  session.update(session.i18n.t('trnode.makeGraph'), (d) => {
+    const g = addTransitionGraph(d, 'crossfade', d.nodes[nodeId]?.name || undefined);
+    if (!g) return;
+    tidyNodeGraph(session.engine, g);
+    (d.nodes[nodeId].data as any).transition = { type: 'graph', graphId: g.id, duration: tr?.duration ?? 0.8 };
+    id = g.id;
+  });
+  if (id) openTransitionGraph(session, id);
+}
+
+NODE_OPENERS['core.transition'] = openTransitionNode;
+
 export function newTransitionGraph(project: Project, name: string): string {
   const id = newId('trg');
   const k = (p: string) => newId(p);

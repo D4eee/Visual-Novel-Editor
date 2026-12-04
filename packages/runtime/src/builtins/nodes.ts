@@ -1,5 +1,5 @@
-import type { Engine, Project, StoryNode, SceneData, EventData, ConditionData, JumpData, EndingData, RandomData, WaitData, CommentData } from '@vne/core';
-import { createSceneData, nextSceneNumber, nextJumpNumber, scenePorts, exprToString, newId, jumpOutsFor, sceneLines, GLOBAL_NODE_TYPE } from '@vne/core';
+import type { Engine, Project, StoryNode, SceneData, EventData, ConditionData, JumpData, EndingData, RandomData, WaitData, CommentData, TransitionNodeData } from '@vne/core';
+import { addTransitionGraph, createSceneData, nextSceneNumber, nextJumpNumber, scenePorts, exprToString, newId, jumpOutsFor, sceneLines, GLOBAL_NODE_TYPE } from '@vne/core';
 import { stripMarkup } from '../text';
 
 const IN = [{ id: 'in', type: 'flow', multiple: true }];
@@ -84,6 +84,26 @@ export function registerBuiltinNodes(engine: Engine): void {
     outputs: () => OUT,
     summary: (n) => `${(n.data as WaitData).seconds}s`,
     async run(node, ctx) { await ctx.sleep((node.data as WaitData).seconds); return 'out'; },
+  });
+
+  // A transition between pages as a story node (2.1.1): the next page opens with it. Each new node
+  // gets its own transition graph, opened by double-clicking the node.
+  R.register({
+    id: 'core.transition', label: 'node.transition', category: 'flow', color: '#a77bf3', icon: 'transition', creatable: true,
+    description: 'node.transition.desc',
+    createData: (p): TransitionNodeData => {
+      const g = addTransitionGraph(p, 'crossfade');
+      return { transition: g ? { type: 'graph', graphId: g.id, duration: 0.8 } : null };
+    },
+    inputs: () => IN,
+    outputs: () => OUT,
+    summary: (n, p, t) => {
+      const tr = (n.data as TransitionNodeData).transition;
+      if (!tr) return t('trnode.none');
+      const name = tr.type === 'graph' ? ((p.transitionGraphs || []).find((g) => g.id === tr.graphId)?.name || t('tr.missing')) : t(`transition.${tr.type}`);
+      return `${name} · ${tr.duration}s`;
+    },
+    run: () => 'out', // the game picks the transition up as it passes (game.ts)
   });
 
   R.register({

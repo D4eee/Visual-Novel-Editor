@@ -4,18 +4,19 @@ import { PassageCard, useHints } from '../manuscript/MsHints';
 import { nodeTeamItems } from '../team/teamOps';
 import { useEffect, useMemo, useRef, useCallback } from 'react';
 import type { StoryNode, SceneData, JumpData, Project } from '@vne/core';
-import { hasSceneData, passageForNode, createNode, connect, canConnect, deleteNodes, copyNodes, pasteNodes, nodePorts, isFlowPort, typesCompatible, jumpOutsFor, nodesInChapter, createSceneData, nextSceneNumber } from '@vne/core';
+import { hasSceneData, insertTransitionNode as insertTransitionNodeCore, passageForNode, createNode, connect, canConnect, deleteNodes, copyNodes, pasteNodes, nodePorts, isFlowPort, typesCompatible, jumpOutsFor, nodesInChapter, createSceneData, nextSceneNumber } from '@vne/core';
 import { GraphCanvas, fitView, View, GPort } from '../graph/GraphCanvas';
 import { toGNode, toGEdges, NODE_WIDTH } from './nodeModel';
 import type { ProjectSession } from '../state/session';
 import { store, useSession, useT } from '../state/store';
 import { openMenu, MenuItem } from '../ui/Menu';
 import { transitionMenuItems, transitionLabel, openTransitionGraph } from '../transitions/TransitionField';
+import { tidyNodeGraph } from '../graph/layout';
 import { transitionGraphItems } from '../transitions/TransitionOutline';
 import { Icon } from '../ui/Icon';
 import { IconButton, Button, shortcut, cx } from '../ui/controls';
 
-const QUICK = ['core.scene', 'core.condition', 'core.event', 'core.jumpIn', 'core.jumpOut', 'core.ending'];
+const QUICK = ['core.scene', 'core.transition', 'core.condition', 'core.event', 'core.jumpIn', 'core.jumpOut', 'core.ending'];
 
 export function nodeCreationItems(session: ProjectSession, t: (k: string, p?: any) => string, onPick: (type: string) => void, filter?: (type: string) => boolean): MenuItem[] {
   const engine = session.engine;
@@ -127,6 +128,7 @@ export function StoryGraph({ session }: { session: ProjectSession }) {
       const n = createNode(engine, d, type, targetChapter, Math.round((world.x - off.x) / 16) * 16, Math.round((world.y - off.y - 17) / 16) * 16);
       if (type === 'core.scene') n.name = `${t('node.scene')} ${(n.data as SceneData).number}`;
       else n.name = t(engine.nodeTypes.get(type)?.label || type);
+      if (type === 'core.transition') nameTransitionNode(d, n);
       d.nodes[n.id] = n;
       created = n.id;
       if (link) {
@@ -137,6 +139,30 @@ export function StoryGraph({ session }: { session: ProjectSession }) {
     });
     if (created) session.setUI({ selection: { nodes: [created], edges: [] } });
     return created;
+  };
+
+  /** A new transition node is numbered, and its own graph takes its name and a tidy layout (2.1.1). */
+  const nameTransitionNode = (d: Project, n: StoryNode) => {
+    const k = Object.values(d.nodes).filter((x) => x.type === 'core.transition').length + 1;
+    n.name = `${t('node.transition')} ${k}`;
+    const tr = (n.data as any).transition;
+    const g = tr?.type === 'graph' ? (d.transitionGraphs || []).find((x) => x.id === tr.graphId) : null;
+    if (g) { g.name = n.name; tidyNodeGraph(engine, g); }
+  };
+
+  /** Put a transition node on a connection: A → transition → B (a transition set on the connection moves into the node). */
+  const insertTransitionNode = (edgeId: string) => {
+    let made: string | null = null;
+    session.update(t('trnode.insert'), (d) => {
+      const k = Object.values(d.nodes).filter((x) => x.type === 'core.transition').length + 1;
+      const n = insertTransitionNodeCore(engine, d, edgeId, `${t('node.transition')} ${k}`);
+      if (!n) return;
+      const tr = (n.data as any).transition;
+      const g = tr?.type === 'graph' ? (d.transitionGraphs || []).find((x) => x.id === tr.graphId) : null;
+      if (g && !g.presetId && g.name === n.name) tidyNodeGraph(engine, g);
+      made = n.id;
+    });
+    if (made) session.setUI({ selection: { nodes: [made], edges: [] } });
   };
 
   /** A connection's menu: its transition (2.1.1), editing a transition graph, deleting it. */
@@ -153,7 +179,7 @@ export function StoryGraph({ session }: { session: ProjectSession }) {
           const r = fn(d); if (r) x.transition = r; else delete x.transition;
         })) }] : []),
       ...(tr?.type === 'graph' && tr.graphId ? [{ label: t('tr.edit'), icon: 'edit', onClick: () => openTransitionGraph(session, tr.graphId!) }] : []),
-      ...(toScene ? [{ separator: true }] : []),
+      ...(toScene ? [{ label: t('trnode.insert'), icon: 'plus', onClick: () => insertTransitionNode(edgeId) }, { separator: true }] : []),
       { label: t('graph.deleteEdge'), icon: 'unlink', danger: true, onClick: () => session.update(t('graph.deleteEdge'), (d) => { d.edges = d.edges.filter((x) => x.id !== edgeId); }) },
     ];
   };

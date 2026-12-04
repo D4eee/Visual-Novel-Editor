@@ -7,7 +7,7 @@
  * "AI · …", so the user can step back through what the assistant did.
  */
 import type { Block, Layer, Project, SceneData, StoryNode, VariableDef, EffectGraph, TransitionRef } from '@vne/core';
-import { VALUE_NODE_MIGRATION, migrateValueNodes, TRANSITION_PRESETS, ensureTransitionPreset, GLOBAL_NODE_ID } from '@vne/core';
+import { VALUE_NODE_MIGRATION, migrateValueNodes, TRANSITION_PRESETS, ensureTransitionPreset, insertTransitionNode, GLOBAL_NODE_ID } from '@vne/core';
 import {
   newId, createNode, createChapter, createLayer, createDialogueLine, createAnimation, nodePorts, connect, deleteNodes, hasSceneData,
   DIALOGUE_LAYER, CHOICE_LAYER, CHOICE_STYLE, choiceLayers, sceneLines, nextSceneNumber, syncSceneChoiceEdges, startNode,
@@ -705,9 +705,9 @@ const TOOLS: (McpTool & { run: Run })[] = [
   },
   {
     name: 'set_transition',
-    description: `Choose a transition for a page's entrance (target "page"), a story connection (target "connection": edge_id, or from_node_id + to_node_id) or the project default ("default"). type: a built-in transition (${''}fade, dissolve, slide, wipe, zoom, blinds, none), or "graph" with graph_id (see set_effect_graph) or preset (a ready-made transition graph, added to the project once: ${TRANSITION_PRESETS.map((p) => p.id).join(', ')}). clear: true removes a page's or connection's own transition.`,
+    description: `Choose a transition for a page's entrance (target "page"), a story connection (target "connection": edge_id, or from_node_id + to_node_id), a transition node in the story graph (target "node": node_id) or the project default ("default"). With target "connection" and as_node: true, a transition node is put on the connection (A → transition → B; returns node_id); the user double-clicks it to edit its graph. type: a built-in transition (${''}fade, dissolve, slide, wipe, zoom, blinds, none), or "graph" with graph_id (see set_effect_graph) or preset (a ready-made transition graph, added to the project once: ${TRANSITION_PRESETS.map((p) => p.id).join(', ')}). clear: true removes a page's or connection's own transition.`,
     inputSchema: S.obj({
-      target: { type: 'string', enum: ['page', 'connection', 'default'] }, node_id: S.str('Page (target page)'), edge_id: S.str('Connection'), from_node_id: S.str('Connection start'), to_node_id: S.str('Connection end'),
+      target: { type: 'string', enum: ['page', 'connection', 'node', 'default'] }, as_node: S.bool('Connection: insert a transition node'), node_id: S.str('Page (target page)'), edge_id: S.str('Connection'), from_node_id: S.str('Connection start'), to_node_id: S.str('Connection end'),
       type: S.str('Built-in transition id or "graph"'), graph_id: S.str('Transition graph'), preset: S.str('Ready-made transition graph'), duration: S.num('Seconds (default 0.8)'), params: S.any('Built-in transition settings'), clear: S.bool('Remove'),
     }, ['target']),
     run: (session, i, label) => {
@@ -723,13 +723,27 @@ const TOOLS: (McpTool & { run: Run })[] = [
       session.update(label('transition'), (d) => {
         if (i.target === 'default') { const r = make(d) || fail('The project default cannot be cleared'); d.settings.defaultTransition = r; where = 'default'; return; }
         if (i.target === 'page') { const n = sceneNode(d, i.node_id); n.data.transition = make(d); where = n.id; return; }
+        if (i.target === 'node') {
+          const n = d.nodes[i.node_id];
+          if (!n || n.type !== 'core.transition') fail(`${i.node_id} is not a transition node`);
+          (n!.data as any).transition = make(d); where = n!.id; return;
+        }
         const e = i.edge_id ? d.edges.find((x) => x.id === i.edge_id) : d.edges.find((x) => x.from.node === i.from_node_id && x.to.node === i.to_node_id);
         if (!e) fail('No such connection');
+        if (i.as_node) {
+          const k = Object.values(d.nodes).filter((x) => x.type === 'core.transition').length + 1;
+          const keep = !i.type && !i.preset && !i.graph_id && !i.clear; // no transition given: the node keeps its own new graph
+          const n = insertTransitionNode(session.engine, d, e!.id, `${session.i18n.t('node.transition')} ${k}`, keep ? undefined : make(d)) || fail('Could not insert the node');
+          const tr = (n.data as any).transition;
+          const g = keep && tr?.type === 'graph' ? (d.transitionGraphs || []).find((x) => x.id === tr.graphId) : null;
+          if (g) tidyNodeGraph(session.engine, g);
+          where = n.id; return;
+        }
         const r = make(d);
         if (r) e!.transition = r; else delete e!.transition;
         where = e!.id;
       });
-      return { ok: true, target: where };
+      return i.as_node ? { ok: true, node_id: where } : { ok: true, target: where };
     },
   },
   {

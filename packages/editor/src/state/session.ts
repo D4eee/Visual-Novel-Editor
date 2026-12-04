@@ -84,6 +84,9 @@ export interface ModuleError { moduleId: string; message: string; where: string;
  * One open project: its undo history, engine (built-ins + the project's modules),
  * editor UI state, validation results and save state.
  */
+/** Node types whose double-click opens something other than a node tab (2.1.1: transition nodes open their graph). */
+export const NODE_OPENERS: Record<string, (session: ProjectSession, nodeId: string) => void> = {};
+
 export class ProjectSession {
   readonly id = newId('ses');
   history: History<Project>;
@@ -276,6 +279,8 @@ export class ProjectSession {
   openNode(nodeId: string, sub?: string): void {
     const node = this.project.nodes[nodeId];
     if (!node) return;
+    const opener = NODE_OPENERS[node.type];
+    if (opener && sub !== 'modules') { opener(this, nodeId); return; }
     const def = this.engine.nodeTypes.get(node.type);
     if (!def?.workspace && !node.modules.length && !hasSceneData(node)) {
       // Nodes without a detailed workspace are edited in the inspector; just focus them.

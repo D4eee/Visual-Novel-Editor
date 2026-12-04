@@ -362,7 +362,7 @@ The assistant (✦ AI, Ctrl/⌘+J; set a Claude or OpenAI-compatible key in *Set
 | `add_bones` | Bones on any visible element (`{ name, x, y, rotation, length, parent }`, parents first), bound by default; then animate the bones with `set_element_props` / `add_keyframes` |
 | `set_geometry_nodes` | Geometry nodes from a preset (`float`, `ring`, `gridWave`, `jelly`, `flag`, `swirl`) or a full `{ nodes, edges }` graph of `geo.*` and shared `val.*` nodes; `remove: true` deletes them |
 | `list_effect_nodes`, `set_effect_graph` | (2.1) Effect node types and the graphs they fit; set an element effect, a screen effect (a page, or `"global"` for every page) or a transition graph from a preset or a full graph |
-| `set_transition` | (2.1) Transition of a page, a story connection or the project default: built in, a transition graph, or a ready-made graph (copied into the project once) |
+| `set_transition` | (2.1) Transition of a page, a story connection, a transition node (2.1.1, `target: "node"`) or the project default: built in, a transition graph, or a ready-made graph (copied into the project once). `as_node: true` on a connection inserts a transition node (A → transition → B) |
 | `set_tags`, `import_lottie` | (2.1) Element tags for global scripts; import a Lottie JSON as a composition of elements with keyframes |
 | `add_keyframes`, `apply_animation_preset`, `apply_look` | Animation and styling |
 | `add_script`, `set_variable` | Interactions (on a page, or `node_id: "global"`, `persist`) and variables |

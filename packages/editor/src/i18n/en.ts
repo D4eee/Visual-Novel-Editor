@@ -3061,4 +3061,10 @@ export const en: Record<string, string> = {
   'tr.outlineHint': "Transition graphs of this project. Pick one for a page (inspector › Entrance transition) or a connection (right-click it in the story graph).",
   'tr.outlineEmpty': "None yet: + makes one",
   'edge.setTransition': "Transition",
+  'node.transition': "Transition",
+  'node.transition.desc': "The next page opens with this transition. Double-click to edit its graph.",
+  'trnode.none': "No change (the page's own transition)",
+  'trnode.makeGraph': "Edit as a transition graph",
+  'trnode.help': "Put this node between two pages. Double-click it in the story graph to open its transition graph.",
+  'trnode.insert': "Insert transition node",
 };
