@@ -10,6 +10,15 @@ A transition is drawn when the story goes from one page to the next. Which one i
 
 Going to a page with a *Go to* block or a jump uses the page's own transition (there is no connection).
 
+Transitions are not story nodes, so they are not in *Add node*. Where to find them:
+
+- **Story outline › Transition graphs**: the project's transition graphs; click one to open it, **+** makes an empty or ready-made one.
+- **Right-click a connection** in the story graph › **Transition**: pick its transition; **Edit transition graph** opens it.
+- **Right-click the story graph** › **Transition graphs**: open one or make one.
+- **Page inspector › Entrance transition** and **Project settings › Reading** for the page's and the default transition.
+
+The transition nodes (*Last page*, *Next page*, *Progress*, *Wipe by map*, *GL Transitions code*) are in a transition graph's *Add node* menu.
+
 ## Choosing a transition
 
 Every transition picker lists:

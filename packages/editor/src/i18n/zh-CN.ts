@@ -3039,4 +3039,8 @@ export const zhCN: Record<string, string> = {
   'rt.skippedMissing': "已跳过：元素 {layer} 不在当前页面",
   'effects.pickElement': "选择一个元素",
   'effects.noElements': "这个页面还没有元素。",
+  'tr.newEmpty': "空白转场图",
+  'tr.outlineHint': "这个项目的转场图。在页面（属性栏 › 进场转场）或剧情图的连线（右键点击连线）上选用。",
+  'tr.outlineEmpty': "还没有：点 + 新建",
+  'edge.setTransition': "转场",
 };

@@ -154,7 +154,7 @@ textarea.input.code { font: calc(12px * var(--fs, 1))/1.45 var(--mono); }
 
 /* ---------------------------------------------------------------- Menus & modals */
 .menu { position: fixed; z-index: 1000; min-width: 200px; max-width: 340px; max-height: 70vh; overflow: auto; padding: 5px; border-radius: 9px; background: var(--popover); border: 1px solid var(--line-2); box-shadow: var(--shadow); }
-.menu.submenu { position: absolute; left: calc(100% - 4px); overflow: visible; max-height: none; }
+.menu.submenu { z-index: 1001; } /* floats next to its row (positioned in Menu.tsx) */
 .menu-row { position: relative; }
 .menu-title { padding: 6px 10px 4px; font-size: calc(11px * var(--fs, 1)); color: var(--muted); text-transform: uppercase; letter-spacing: .05em; font-weight: 650; }
 .menu-item { display: flex; align-items: center; gap: 8px; width: 100%; height: 28px; padding: 0 8px; border: 0; border-radius: 5px; background: transparent; cursor: pointer; text-align: left; color: var(--text); }
@@ -2058,3 +2058,10 @@ html.light .gedge.selected .gedge-line { filter: brightness(.62) saturate(1.3) d
 .fx-pick:hover { border-color: var(--accent); background: var(--accent-soft); }
 .fx-pick .grow { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .post-global-note { margin-top: 6px; gap: 6px; }
+
+/* 2.1.1: transition graphs in the story outline */
+.tr-row svg { color: #c486ff; }
+.tr-row .tr-add { margin-left: 2px; opacity: 0; width: 22px; height: 22px; flex: none; }
+.tr-row:hover .tr-add, .tr-row .tr-add:focus-visible { opacity: 1; }
+.tr-list .outline-node { padding-left: 32px; }
+.tr-empty { padding: 4px 12px 6px 34px; }

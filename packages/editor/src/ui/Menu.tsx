@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
 import { Icon } from './Icon';
 import { cx } from './controls';
 import { store } from '../state/store';
@@ -118,29 +119,51 @@ function MenuPanel({ state: s }: { state: MenuState }) {
 }
 
 function MenuItems({ items, run }: { items: MenuItem[]; run: (it: MenuItem) => void }) {
-  const [sub, setSub] = useState<{ i: number; top: number } | null>(null);
+  // The open submenu and the row it belongs to (screen coordinates).
+  const [sub, setSub] = useState<{ i: number; rect: DOMRect } | null>(null);
+  const open = (i: number, el: HTMLElement) => setSub({ i, rect: el.getBoundingClientRect() });
   return (
     <>
       {items.map((it, i) => {
         if (it.separator) return <div key={i} className="menu-sep" />;
         if (it.header) return <div key={i} className="menu-header">{it.label}</div>;
         return (
-          <div key={i} className="menu-row" onMouseEnter={(e) => setSub(it.submenu ? { i, top: (e.currentTarget as HTMLElement).offsetTop } : null)}>
+          <div key={i} className="menu-row" onMouseEnter={(e) => (it.submenu ? open(i, e.currentTarget as HTMLElement) : setSub(null))}>
             <button type="button" role="menuitem" className={cx('menu-item', it.danger && 'danger', sub?.i === i && 'open')} disabled={it.disabled}
-              onClick={() => (it.submenu ? setSub({ i, top: 0 }) : run(it))} title={it.hint}>
+              onClick={(e) => (it.submenu ? open(i, (e.currentTarget as HTMLElement).parentElement!) : run(it))} title={it.hint}>
               <span className="menu-icon">{it.checked ? <Icon name="check" size={15} /> : it.icon && <Icon name={it.icon} size={15} />}</span>
               <span className="menu-label">{it.label}</span>
               {it.shortcut && <span className="menu-shortcut">{it.shortcut}</span>}
               {it.submenu && <Icon name="chevronRight" size={14} className="menu-sub-caret" />}
             </button>
-            {it.submenu && sub?.i === i && (
-              <div className="menu submenu" style={{ top: sub.top - 4 }}>
-                <MenuItems items={it.submenu} run={run} />
-              </div>
-            )}
+            {it.submenu && sub?.i === i && <SubMenu items={it.submenu} run={run} anchor={sub.rect} />}
           </div>
         );
       })}
     </>
+  );
+}
+
+/**
+ * A submenu floats on the page next to its row (2.1.1). Drawn inside the parent menu it was cut off
+ * by the parent's scrolling, which left a tiny scrolling box.
+ */
+function SubMenu({ items, run, anchor }: { items: MenuItem[]; run: (it: MenuItem) => void; anchor: DOMRect }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState({ x: anchor.right - 4, y: anchor.top - 5 });
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    let x = anchor.right - 4, y = anchor.top - 5;
+    if (x + r.width > window.innerWidth - 8) x = Math.max(8, anchor.left - r.width + 4); // open to the left
+    if (y + r.height > window.innerHeight - 8) y = Math.max(8, window.innerHeight - r.height - 8);
+    setPos({ x, y });
+  }, [anchor.left, anchor.top, anchor.right]);
+  return createPortal(
+    <div className="menu submenu" ref={ref} style={{ left: pos.x, top: pos.y }} role="menu">
+      <MenuItems items={items} run={run} />
+    </div>,
+    document.body,
   );
 }
