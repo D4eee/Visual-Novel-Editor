@@ -4,6 +4,8 @@ Interactions make scenes respond to the player. Open a scene's **Interactions** 
 
 Scripts sit on a canvas: the mouse wheel zooms, dragging empty space pans, and dragging a script's trigger moves it. Drag blocks from the palette (or click one to add it to the selected script). Drop blocks inside C-shaped blocks (*if*, *repeat*). Inputs inside blocks pick elements, animations, variables, choices, sounds and so on from the project — or accept a typed value or formula.
 
+**Deleting: the trash corner (2.3.2).** A small red trash area sits in the top-right corner of the block workspace. Drag a block onto it to delete the block (with the blocks inside it). Drag a script by its trigger onto it to delete the whole script. The trash lights up while something is over it. A new block dragged from the palette and dropped on the trash is not added. Undo (⌘Z / Ctrl+Z) brings back anything you deleted. The block's ⋯ menu and the script's ⋯ → *Delete script* still work too.
+
 ## Block shapes
 
 Blocks fit together like puzzle pieces, as in Scratch: a **notch** on top takes the **bump** under the block above. The shape tells you where a block can go:
@@ -22,6 +24,7 @@ Drag a value or a condition into any slot of another block — number and text s
 ## Elements and Interactions are bound together
 
 - **Every element has its blocks.** The **Elements** category lists the scene's elements; open one (▸, or select the element in the scene) to see the blocks for it, already filled in: its triggers (*When clicked*, *When the mouse enters*, *When media ends* …), actions (*Start*, *Stop*, *Show*, *Move to*, *Glide to*, *Set text*, *Play* …) and values (*mouse inside?*, *x of*, *visible?* …). Which blocks appear depends on the element type — media get playback blocks, text gets *Set text*, a detection area gets *mouse inside?*. Modules add blocks for their own element types the same way.
+- **The dialogue element (2.3.2)** is listed too, with the blocks that change its transform: *set / change [property]*, *glide by*, *turn*, *rotate to*, *scale by / to*, *set size*, *set opacity*, *fade in / out* and *[property] of [element]*. Its x / y are offsets from where the text box style places the box. See [Scenes → Moving the dialogue box](scenes.md#moving-the-dialogue-box-232).
 - **Elements are like variables.** Drag an element's pill into any element slot (e.g. *Start ( )*, *mouse inside ( )?*), or onto the canvas to start a *When … is clicked* script. Clicking the pill selects the element in the scene.
 - **New element** creates media (from the library or a new file), shapes, text, buttons, detection areas or choices without leaving Interactions. They are added to **Layers** at once and start hidden (media don't autoplay): use *Start ( )* to show and play them when the script decides.
 - Selecting an element highlights the scripts that use it. In **Layers**, an element used by scripts shows a script badge with the count — click it to jump here.

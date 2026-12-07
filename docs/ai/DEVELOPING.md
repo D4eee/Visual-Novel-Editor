@@ -2,7 +2,7 @@
 
 > **中文说明：**本文写给要修改或扩展本程序的 AI（以及开发者）。读完后应能知道代码在哪里、数据怎么流动、加一个新功能要改哪些文件，以及提交前必须跑哪些检查。使用软件制作作品，请看 [USING.md](USING.md)。
 
-This document describes Visual Novel Editor **2.3.1** (engine 1.9.1, project format 15, module API 1.14.1, collaboration protocol 2). From 2.0 the application version and the engine version are separate: `package.json` holds the application version; `ENGINE_VERSION` in `core/src/defaults.ts` changes only when games, projects or modules see a difference. It is written so that an AI coding agent can start changing the program safely within one read: where things live, how data flows, the recipes for common changes, and the checks to run before committing.
+This document describes Visual Novel Editor **2.3.2** (engine 1.9.2, project format 15, module API 1.14.2, collaboration protocol 2). From 2.0 the application version and the engine version are separate: `package.json` holds the application version; `ENGINE_VERSION` in `core/src/defaults.ts` changes only when games, projects or modules see a difference. It is written so that an AI coding agent can start changing the program safely within one read: where things live, how data flows, the recipes for common changes, and the checks to run before committing.
 
 For how to *use* the editor to make a game, read [USING.md](USING.md). Longer background: [architecture](../architecture/README.md), [build and release](../architecture/build-and-release.md), [modding guide](../modding/README.md), [API reference](../api/README.md).
 
@@ -108,7 +108,7 @@ Path aliases: `@vne/core`, `@vne/runtime` (see `tsconfig.json`). Build output go
 | Video edits and windows (2.3 / 2.3.1) | `runtime/src/mediaEdit.ts` (`MediaEdit`: `video` clips on V1, `audioTracks`, `audio`; `editStateAt`, `editLength`, `hasEdit`), `runtime/src/timelineMedia.ts` (`clipStateAt`, `clipLength`, `fadeAt`), `runtime/src/builtins/layers.ts` (video instance `playEdit`: switches source, seeks, speed, gain via `clipGain`, sound clips through `rt.audio.track`, gaps draw nothing, `media.ended` at the end), `runtime/src/builtins/blocks.ts` (`core.playMedia` arg `edit`, type `mediaEdit`), `runtime/src/scene.ts` (`media(id, 'play', edit)`), `editor/src/scene/VideoEditor.tsx` (modal; `findBlock`; the edit is mapped to an animation-shaped object so `sequenceOps.ts` works on it), `editor/src/script/BlockEditor.tsx` (✂ chip, double-click, `BlockCtx.openMediaEdit`), `editor/src/ui/dock/Dock.tsx`, `editor/src/scene/SceneEditor.tsx` (`scenePreset`, `SceneUI.videoEdit`, `SceneUI.reveal`), `runtime/src/builtins/timeline.ts` (`core.atTime`, `BlockDef.timing`) | The page timeline is the keyframe timeline (`Timeline.tsx`). Editing ops are pure functions (`sequenceOps.ts`) re-applied to the edit as it was when a drag started. 2.3.0's page-level `AnimationClip.audioTracks` / `audio`, `MediaClip` speed / gain / fades and `ClipSpan` fades are still played by `AnimationPlayer` for projects made with 2.3.0, but nothing edits them any more. The dock layout is saved in `localStorage['vne.dock.scene.v1']`. |
 | Appearance (2.0) | `editor/src/state/prefs.ts`, `editor/src/settings/SettingsWindow.tsx` (`AppearancePrefs`, `GlassPrefs`, `IconPrefs`), `editor/src/ui/AppIcon.tsx`, `resources/icons/choices/` | Themes (`THEMES`, families, `themeVars` writes every color variable; light themes set `html.light`), glass (`html.glass`, panel variables become translucent, wallpapers `GLASS_BACKDROPS`, macOS `vneHost.setVibrancy`), icon (`BUILTIN_ICONS`, custom icons as data URLs, `vneHost.setAppIcon` → `vne:appIcon` saves `userData/app-icon.png` and sets the Dock / window icon). New CSS must use the variables (`--bg`, `--panel*`, `--line*`, `--text*`, `--fg-rgb`, `--accent-rgb`, `--on-accent`, `--popover`, `--float-bg`, `--graph-*`, `--node-bg`), never fixed dark colors. |
 | Game systems (1.6) | `editor/src/systems/*`, `editor/src/export/compress.ts`, `host/src/tools.ts`, `host/src/publish.ts` | System screens designer, codex and achievements editors, mixer and VST3 dialog, Publish dialog, the 🎮 menu (`menu.ts`); export compression; Plugalyzer and butler; Steam folder and export cache |
-| AI assistant | `editor/src/ai/*` | `tools.ts` (MCP-style tools), `agent.ts` (loop), `ChatPanel.tsx`, `snapshot.ts` (scene picture) |
+| AI assistant | `editor/src/ai/*`, `host/src/ai.ts` | `tools.ts` (MCP-style tools; `run_batch` runs other tools in order and resolves `{"$ref": "N.path"}`; `stageUnits` turns `"50%"` / `"10vw"` into stage pixels in `cleanProps` and `add_keyframes`), `agent.ts` (loop: `prefs.aiMaxSteps` rounds, default 60; `stopReason: 'max_tokens'` → cut-off tool calls are answered with an error result instead of run, cut-off text is continued up to 3 times; `CONTEXT_TOO_LONG` from the host halves the size budget and retries), `context.ts` (pure, tested: `compactMessages(messages, budget)` shortens older tool results / pictures / long tool inputs, then drops the oldest exchanges at a user turn, keeping the newest messages as the same objects; `resolveRefs`; `stageUnit`), `ChatPanel.tsx`, `snapshot.ts` (scene picture). `host/src/ai.ts`: default `maxTokens` 16000 (a saved 4096 — the old default — is raised), ceiling `MAX_REPLY_TOKENS` 128000, 10-minute timeout; `outputCeiling(msg, requested)` reads a lower ceiling from a service error and the request is retried (remembered per model), `max_completion_tokens` is used after an OpenAI-compatible service asks for it, `isContextError` → `CONTEXT_TOO_LONG`; OpenAI `finish_reason: 'length'` is reported as `max_tokens` even with tool calls |
 | i18n | `editor/src/i18n/en.ts`, `zh-CN.ts` | Every UI string, both languages |
 | Styles | `editor/src/styles.css` | One stylesheet; CSS variables for theme |
 
@@ -259,7 +259,8 @@ Add the type to `PropType` in `core/src/registry.ts` **and** `sdk/types/index.d.
 ### Add an AI assistant tool
 
 `editor/src/ai/tools.ts`: append `{ name, description, readOnly?, inputSchema: S.obj({...}, [required]), run: (session, input, label) => result }`.
-- `run` may be async and may return `new WithImages(value, images)` to send pictures to vision models.
+- `run(session, input, label, ctx)` may be async and may return `new WithImages(value, images)` to send pictures to vision models. `ctx` holds `readOnly` and the history label `prefix` (used by `run_batch`).
+- Number props pass through `cleanProps`, which accepts stage-relative units (`"50%"`); reuse it for new property-setting tools.
 - Mutations must use `session.update(label('…'), …)`.
 - Add `ai.tool.<name>` strings for the chat log.
 - In the browser, `__vneRunTool(name, input)` runs a tool on the open project (for Playwright tests).
@@ -272,9 +273,10 @@ Add the key to both `editor/src/i18n/en.ts` and `zh-CN.ts` (`'key': 'text'`, sam
 
 Only when old editors would lose data:
 1. Bump `PROJECT_FORMAT_VERSION`.
-2. Add a migration step in `core/src/migrate.ts`.
-3. Update `examples/games/like-human/project.vne.json` (`formatVersion`, `engineVersion`). The example stays one file; the loader accepts both layouts.
-4. Add a row to `docs/modding/compatibility.md` and a note in the release notes.
+2. Add a migration step in `core/src/migrate.ts` (`{ from: <old version>, describe, run }`, appended in order — even an empty one). `loadProject` runs every step from the file's format up to the current one; `tests/v2_3_2.test.mjs` fails if the chain has a gap.
+3. Add a fixture: the example project as the new version saves it, gzipped, as `tests/fixtures/compat/format-NN.json.gz` with `node scripts/make-compat-fixture.mjs` (or `… <commit>` for an older save). The compat test opens, checks, route-tests and re-saves every fixture.
+4. Update `examples/games/like-human/project.vne.json` (`formatVersion`, `engineVersion`). The example stays one file; the loader accepts both layouts.
+5. Add a row to `docs/modding/compatibility.md` and a note in the release notes.
 
 ### Add an editor dialog
 
@@ -302,7 +304,7 @@ Add the kind to the `dialog` union in `editor/src/state/store.ts`, render it in 
 ```bash
 npm install                 # once
 node scripts/build.mjs      # or npm run build → dist/
-node --test tests/*.test.mjs          # all tests (119 in 2.3.1)
+node --test tests/*.test.mjs          # all tests (146 in 2.3.2)
 npx tsc -p tsconfig.offline.json      # type check (no network type packages needed)
 node scripts/check-i18n.mjs           # en/zh string parity
 node scripts/gen-api-docs.mjs         # regenerate docs/api/README.md after SDK changes
