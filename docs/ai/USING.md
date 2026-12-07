@@ -2,7 +2,7 @@
 
 > **中文说明：**本文写给要用这个软件制作作品的 AI（也适合人快速上手）。读完后应能独立完成：搭建剧情流程图、编排场景画面、写对白和选项、做动画、加音乐/音效/配音、做交互、翻译和导出。要修改程序本身，请看 [DEVELOPING.md](DEVELOPING.md)。
 
-This document describes Visual Novel Editor **2.3.1**. It tells an AI agent (or a new user) how to make a visual novel with the editor: the story graph, scenes and visuals, dialogue and choices, animation, sound, interactions, translations, testing and export. Each section gives the quickest way first, then the details.
+This document describes Visual Novel Editor **2.3.2**. It tells an AI agent (or a new user) how to make a visual novel with the editor: the story graph, scenes and visuals, dialogue and choices, animation, sound, interactions, translations, testing and export. Each section gives the quickest way first, then the details.
 
 How you can operate the editor:
 
@@ -201,6 +201,7 @@ Draft images: Assets → **Generate images** (needs an image service key in *Set
 - Text markup: `{variable}`, `[b]…[/b]`, `[i]…[/i]`, `[u]…[/u]`, `[color=#ff6f9f]…[/color]`, `[size=1.4]…[/size]`, `[wave]…[/wave]`, `[shake]…[/shake]`, `[speed=2]…[/speed]`, `[wait=0.5]`.
 - **Choices** are elements (**Add layer → Choice**). Position and style them on the canvas. In the inspector, set the text, condition, *when unavailable* (hide or disable), effects on variables, *hidden* (a script reveals it), and an animation to play when chosen.
 - Each choice adds an output to the scene node (C1, C2… top to bottom). Connect them in the graph.
+- **The dialogue box moves (2.3.2):** the Dialogue element has a Transform section — X / Y **offset** (from where the text box style puts the box), scale X / Y, rotation, anchor and opacity — all keyframable (it has a timeline row) and settable from blocks (*set / change [property]*, *glide by*, *turn*, *scale*, *fade in / out*). Defaults leave the box exactly where the style puts it. It is drawn over the page: no 3D, not filmed by cameras.
 - Scene settings (select nothing): background color, **entrance transition** (fade, dissolve, slide; duration, color), *hide the text box*, hold time when there is no dialogue, scene variables.
 
 ---
@@ -275,7 +276,7 @@ The page **Timeline** stays the keyframe timeline; other elements are timed with
 
 ## 10. Interactions (scripts)
 
-The **Interactions** panel holds Scratch-style block scripts for the scene. Blocks snap together, and the notch shapes show what fits.
+The **Interactions** panel holds Scratch-style block scripts for the scene. Blocks snap together, and the notch shapes show what fits. To delete, drop a block — or a whole script dragged by its hat — on the red **trash** in the workspace's top-right corner (2.3.2); a new palette block dropped there is not added.
 
 - **Hat blocks** start scripts:
   - when the scene starts or ends;
@@ -384,12 +385,15 @@ The assistant (✦ AI, Ctrl/⌘+J; set a Claude or OpenAI-compatible key in *Set
 | `set_project_settings` | Title, resolution, text speed, text box style |
 | `generate_image` | Draft a background or character sketch (costs money; only when asked) |
 | `open_in_editor` | Show the user a scene or node |
+| `run_batch` | (2.3.2) Up to 100 calls `{ tool, input }` in one step, in order; `{"$ref": "N.path"}` (or the string `"$N.path"`) inserts a field of call N's result (`"1.bones[0]"`); stops at the first error unless `stop_on_error: false`; each result is shortened to 6,000 characters |
 
 Tips for agents:
 - **Read first.** Call `get_project_overview`, then `get_scene` for the scene you change.
-- **Prefer `import_script`** for many lines or scenes.
+- **Prefer `import_script`** for many lines or scenes, and **`run_batch`** for many element / keyframe / script calls (one round instead of dozens).
+- **Keep each call moderate:** a reply cut off at the output limit is not run; split long screenplays and big batches.
 - **Check visually** with `view_scene` after layout changes.
-- **Coordinates:** stage pixels, origin top-left, size `settings.resolution` (default 1280×720). Elements are positioned by their anchor (default center, `anchorX/anchorY = 0.5`).
+- **Coordinates:** stage pixels, origin top-left, size `settings.resolution` (default 1280×720). Elements are positioned by their anchor (default center, `anchorX/anchorY = 0.5`). Since 2.3.2 `x`, `y`, `width`, `height` (and keyframe values of those) may be strings like `"50%"` (of the stage width for x / width, height for y / height), `"10vw"` or `"5vh"`, so layouts fit any resolution.
+- **Limits (2.3.2):** up to `aiMaxSteps` rounds per user message (default 60; the user can raise it, or say "continue"); long conversations have older tool results shortened — call a read tool again if you need old detail.
 - The user can undo everything you do; in *Read-only* mode the assistant can only look.
 
 ---
@@ -399,11 +403,11 @@ Tips for agents:
 Prefer the editor, scripts or the assistant. If you must write JSON:
 
 - **Layout (format 7 and later):** `project.vne.json` has everything except the story nodes and has `"nodeFiles": "nodes"`. Each node is `nodes/<id>.json`, the file name being the node id, and personal view state is in `.vne/editor.json`. A one-file project (with `nodes` inline) also opens; saving converts it.
-- **Format:** `format: "vne.project"`, `formatVersion: 12`. Close the project in the editor first, and keep a backup. The editor also keeps backups in `.vne/`.
+- **Format:** `format: "vne.project"`, `formatVersion: 15`. Older files (formats 1–14, or none = 1) are upgraded step by step on opening. Close the project in the editor first, and keep a backup. The editor also keeps backups in `.vne/`.
 - **Ids:** unique strings, conventionally prefixed (`nod_`, `lyr_`, `chr_`, `ast_`, `cmp_`, `trk_`…). Never reuse an id. Translations, connections and scripts point at ids.
 - **Edges:** `{ id, from: { node, port }, to: { node, port } }`. A scene's outputs are `next`, or `c:<choiceLayerId>` per choice. Most inputs are `in`.
 - **Scenes:**
-  - Dialogue is the layer of type `core.dialogue` with `props.lines: [{ id, speakerId, portraitId?, text, voiceAssetId?, voiceKey?, voiceNote?, auto? }]`.
+  - Dialogue is the layer of type `core.dialogue` with `props.lines: [{ id, speakerId, portraitId?, text, voiceAssetId?, voiceKey?, voiceNote?, auto? }]` and (2.3.2, optional) the transform `x`, `y` (offsets), `scaleX`, `scaleY`, `rotation`, `anchorX`, `anchorY`, `opacity`.
   - `replay: true` offers the scene in the Extras menu's scene replay.
   - Each choice is a `core.choice` layer with `props.text` (plus `condition`, `effects`, `hidden`…).
 - **Character rigs** (`characters[].rig`):

@@ -341,6 +341,9 @@ export class GameRuntime {
     if (this.scene) {
       try { this.scene.update(dt); } catch (err) { this.reportError('scene', err); }
     }
+    // 2.3.2: the dialogue element's transform (animated like other elements) moves the text box.
+    const dl = this.scene?.view.layers.find((l) => l.type === 'core.dialogue');
+    try { this.narrative.setBoxTransform(dl && this.scene ? this.scene.view.props(dl) : null); } catch { /* keep the box as styled */ }
     this.render();
     this.pool.releaseAll();
   }

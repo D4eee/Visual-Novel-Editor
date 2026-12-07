@@ -12,6 +12,7 @@ import { store } from '../state/store';
 import { getPrefs } from '../state/prefs';
 import { mcpTools, runTool } from './tools';
 import type { ToolResult } from './tools';
+import { compactMessages, sizeOf, CONTEXT_BUDGET, MIN_BUDGET } from './context';
 
 type Image = { type: 'image'; source: { type: 'base64'; media_type: string; data: string } };
 type Block = { type: 'text'; text: string } | Image | { type: 'tool_use'; id: string; name: string; input: any } | { type: 'tool_result'; tool_use_id: string; content: string | ({ type: 'text'; text: string } | Image)[]; is_error?: boolean };
@@ -36,8 +37,8 @@ export interface AiPublicConfig {
   maxTokens: number;
 }
 
-const MAX_ROUNDS = 24;
-
+/** 2.3.2: rounds per reply come from the settings (was a fixed 24). */
+const maxRounds = () => Math.max(5, Math.min(300, Math.round(getPrefs().aiMaxSteps || 60)));
 function systemPrompt(session: ProjectSession | null, readOnly: boolean): string {
   const locale = store.i18n.locale;
   const lines = [
@@ -46,6 +47,7 @@ function systemPrompt(session: ProjectSession | null, readOnly: boolean): string
     'You work through the editor tools. Read before you change: call get_project_overview, and get_scene before editing a scene. Use ids from tool results. Positions are stage pixels (x/y is the element\'s anchor point, default the center); the stage size is in the overview.',
     'Every change you make is undoable and the user sees it happen. Make the changes the user asked for; for anything destructive (deleting scenes or elements, replacing lots of text) ask first unless the user clearly asked for it.',
     'When a tool returns an error, fix the call and try again. When you are done, say briefly what you changed (no need to list every tool call).',
+    'For big jobs (several scenes, many elements, a whole story) use run_batch to make many calls in one step, using {"$ref": "N.field"} for ids from earlier calls in the batch; split very long content over several calls rather than one huge one. Positions and sizes may be given as shares of the stage ("50%", "10vw") so layouts fit any resolution. The dialogue element (core.dialogue) can be moved, scaled, rotated and faded like other elements: its x / y are offsets from where the text box style puts it.',
     `Reply in the user's language (the editor is set to ${locale === 'zh-CN' ? 'Simplified Chinese' : 'English'}). Write story text in the language the user writes in.`,
   ];
   if (readOnly) lines.push('The user set you to read-only: you can read the project with tools but not change it. Describe changes instead of making them.');
@@ -70,6 +72,8 @@ export class AiChat {
   busy = false;
   private requestId: string | null = null;
   private cancelled = false;
+  /** Conversation size budget; shrinks when the model says its context is full. */
+  private budget = CONTEXT_BUDGET;
   private listeners = new Set<() => void>();
   version = 0;
 
@@ -108,20 +112,42 @@ export class AiChat {
     const prefix = `${t('ai.historyPrefix')} · `;
     let changes = 0;
     try {
-      for (let round = 0; round < MAX_ROUNDS; round++) {
+      const rounds = maxRounds();
+      let continued = 0;
+      for (let round = 0; round < rounds; round++) {
         if (this.cancelled) break;
+        // Keep the conversation within the room the model has (2.3.2).
+        this.messages = compactMessages(this.messages, this.budget);
         this.requestId = newId('req');
-        const res: { content: Block[]; stopReason: string } = await call('ai.chat', {
-          requestId: this.requestId,
-          system: systemPrompt(session, readOnly),
-          messages: this.messages,
-          tools: session ? mcpTools(readOnly) : [],
-        });
+        let res: { content: Block[]; stopReason: string };
+        try {
+          res = await call('ai.chat', {
+            requestId: this.requestId,
+            system: systemPrompt(session, readOnly),
+            messages: this.messages,
+            tools: session ? mcpTools(readOnly) : [],
+          });
+        } catch (e: any) {
+          // The model's context is smaller than the conversation: shrink the budget and try again.
+          if (!/CONTEXT_TOO_LONG/.test(String(e?.message || e)) || this.budget <= MIN_BUDGET) throw e;
+          this.budget = Math.max(MIN_BUDGET, Math.floor(Math.min(this.budget, sizeOf(this.messages)) / 2));
+          round--;
+          continue;
+        }
         this.requestId = null;
         const content = (res.content || []).filter((b) => b.type !== 'text' || b.text.trim());
         this.messages.push({ role: 'assistant', content: content.length ? content : [{ type: 'text', text: '…' }] });
         for (const b of content) if (b.type === 'text') this.push({ kind: 'assistant', text: b.text });
         const calls = content.filter((b): b is Extract<Block, { type: 'tool_use' }> => b.type === 'tool_use');
+        if (res.stopReason === 'max_tokens') {
+          // 2.3.2: the reply hit the output limit. Half-written tool calls are not run; plain text is continued.
+          if (calls.length) {
+            this.messages.push({ role: 'user', content: calls.map((c): Block => ({ type: 'tool_result', tool_use_id: c.id, is_error: true, content: 'Not run: your reply was cut off at the output length limit, so this call may be incomplete. Send smaller calls (fewer items per run_batch, a screenplay in parts).' })) });
+            this.push({ kind: 'error', text: t('ai.cutOff') });
+            continue;
+          }
+          if (continued < 3 && !this.cancelled) { continued++; this.messages.push({ role: 'user', content: 'Continue exactly where you stopped.' }); continue; }
+        }
         if (!calls.length || this.cancelled) break;
         const results: Block[] = [];
         for (const c of calls) {
@@ -137,7 +163,7 @@ export class AiChat {
           results.push({ type: 'tool_result', tool_use_id: c.id, content, ...(r.isError ? { is_error: true } : {}) });
         }
         this.messages.push({ role: 'user', content: results });
-        if (round === MAX_ROUNDS - 1) this.push({ kind: 'error', text: t('ai.tooManySteps') });
+        if (round === rounds - 1) this.push({ kind: 'error', text: t('ai.tooManySteps', { n: rounds }) });
       }
       if (this.cancelled) this.push({ kind: 'error', text: t('ai.stopped') });
     } catch (e: any) {

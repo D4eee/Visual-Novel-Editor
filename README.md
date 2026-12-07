@@ -16,7 +16,7 @@
   <a href="https://github.com/D4eee/Visual-Novel-Editor/releases/latest">Download</a> ·
   <a href="docs/user-guide/README.md">User guide</a> ·
   <a href="docs/mcp/README.md">MCP / AI tools</a> ·
-  <a href="docs/release-notes/v2.3.1.md">Release notes</a> ·
+  <a href="docs/release-notes/v2.3.2.md">Release notes</a> ·
   <a href="community/README.md">Mods & presets</a> ·
   <a href="docs/modding/README.md">Module development</a>
 </p>
@@ -96,6 +96,11 @@ Follow the [getting-started tutorial](docs/user-guide/getting-started.md) for a 
 
 ## What's new in 2.3
 
+- **2.3.2: trash, dialogue transforms, older projects, bigger AI jobs.**
+  - Drop a block, or a whole script by its top block, on the red trash corner of the Interactions canvas to delete it.
+  - The dialogue box moves, scales, rotates and fades like other elements: it has a Transform section, keyframes and blocks.
+  - Projects saved by every earlier version open and play, from format 1 (0.1) to 15. This is now tested, and a bug that kept 0.1–0.2 projects from upgrading fully is fixed.
+  - AI: `run_batch` (up to 100 calls in one step), more steps per reply (setting, default 60), longer replies (16k by default, up to 128k, adapted to each service), long conversations kept within the model's room, positions as `"50%"` (58 tools).
 - **Video editing in the play block (2.3.1):** double-click a *Play [video]* block (or its ✂ chip) to open its own timeline, like Premiere Pro.
   - Video clips from any video file on V1, and sounds on audio tracks with a mixer bus, mute, solo, lock and volume.
   - Razor, ripple, rolling, slip and slide; cut at the playhead (⌘K), ripple delete, Q / W, J / K / L.
@@ -103,10 +108,10 @@ Follow the [getting-started tutorial](docs/user-guide/getting-started.md) for a 
 - **The page timeline stays the keyframe timeline:** other elements keep their timing through their blocks and keyframes.
 - **Windows:** dock the page editor's panels anywhere, stack them as tabs or float them; layouts *Default*, *Animation*, *Interactions*.
 - **Time cues:** a new event block, *when [animation] reaches [seconds] s*.
-- **AI:** `get_video_edit` and `edit_video` read and edit a play block's cut (57 tools).
-- Projects open as format 15 (nothing to convert); engine 1.9.1, module API 1.14.1.
+- **AI:** `get_video_edit` and `edit_video` read and edit a play block's cut.
+- Projects open as format 15 (nothing to convert); engine 1.9.2, module API 1.14.2.
 
-Read the [release notes](docs/release-notes/v2.3.1.md) and the [Video editing guide](docs/user-guide/video-editing.md).
+Read the [2.3.2 release notes](docs/release-notes/v2.3.2.md) ([2.3.1](docs/release-notes/v2.3.1.md)) and the [Video editing guide](docs/user-guide/video-editing.md).
 
 ## What's new in 2.2
 

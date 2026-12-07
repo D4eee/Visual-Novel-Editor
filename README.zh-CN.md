@@ -16,7 +16,7 @@
   <a href="https://github.com/D4eee/Visual-Novel-Editor/releases/latest">下载编辑器</a> ·
   <a href="docs/user-guide/README.zh-CN.md">使用指南</a> ·
   <a href="docs/mcp/README.md">MCP / AI 工具指南</a> ·
-  <a href="docs/release-notes/v2.3.1.md#简体中文">更新说明</a> ·
+  <a href="docs/release-notes/v2.3.2.md#简体中文">更新说明</a> ·
   <a href="community/README.zh-CN.md">模组与预设</a> ·
   <a href="docs/modding/getting-started.zh-CN.md">模块开发入门</a>
 </p>
@@ -94,6 +94,11 @@ codesign --force --deep --sign - "/Applications/Visual Novel Editor.app"
 
 ## 2.3 更新亮点
 
+- **2.3.2：垃圾桶、对白框变换、老项目兼容、AI 能做更大的活。**
+  - 把积木（或拖住最上面的积木拖整段脚本）放到交互画布右上角的红色垃圾桶里，就会删掉它。
+  - 对白框可以像其他元素一样移动、缩放、旋转和淡入淡出：有“变换”设置、关键帧和积木。
+  - 之前每个版本保存的项目都能打开和运行，从格式 1（0.1）到 15。这一点现在有测试保证，还修复了一个让 0.1–0.2 的项目升级不完整的 bug。
+  - AI：`run_batch`（一步最多 100 次调用）、每次回复更多步骤（可设置，默认 60）、更长的回复（默认 16k，最高 128k，自动适配不同服务）、长对话自动控制在模型容量之内、位置可以写成 `"50%"`（共 58 个工具）。
 - **在播放积木里剪辑视频（2.3.1）：** 双击“播放 [视频]”积木（或积木上的 ✂ 标签），会打开它自己的时间轴，用法和 Premiere Pro 一样。
   - V1 上可以放来自任意视频文件的片段，音频轨上放声音；每条音频轨有混音总线、静音、独奏、锁定和音量。
   - 剃刀、波纹、滚动、外滑、内滑；在播放头切开（⌘K）、波纹删除、Q / W、J / K / L。
@@ -101,10 +106,10 @@ codesign --force --deep --sign - "/Applications/Visual Novel Editor.app"
 - **页面时间轴仍是关键帧时间轴：** 其他元素继续通过各自的积木和关键帧控制时间。
 - **窗口：** 页面编辑器的面板可以停靠、叠成标签或浮动；有“默认”“动画”“交互”三种布局。
 - **时间提示：** 新事件积木“当 [动画] 播放到 [秒数] 秒时”。
-- **AI：** `get_video_edit` 和 `edit_video` 可以读取和编辑播放积木的剪辑（共 57 个工具）。
-- 项目以格式 15 打开（无需转换）；引擎 1.9.1、模组 API 1.14.1。
+- **AI：** `get_video_edit` 和 `edit_video` 可以读取和编辑播放积木的剪辑。
+- 项目以格式 15 打开（无需转换）；引擎 1.9.2、模组 API 1.14.2。
 
-查看[更新说明](docs/release-notes/v2.3.1.md#简体中文)和[视频剪辑指南](docs/user-guide/video-editing.zh-CN.md)。
+查看 [2.3.2 更新说明](docs/release-notes/v2.3.2.md#简体中文)（[2.3.1](docs/release-notes/v2.3.1.md#简体中文)）和[视频剪辑指南](docs/user-guide/video-editing.zh-CN.md)。
 
 ## 2.2 更新亮点
 

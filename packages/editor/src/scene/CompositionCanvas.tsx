@@ -141,6 +141,9 @@ export function CompositionCanvas({ session, nodeId }: { session: ProjectSession
       }
       const ctx = stage.begin();
       try { drawScene(ctx, view, scene.background || '#000'); } catch (err) { console.error(err); }
+      // 2.3.2: the dialogue element's transform moves the previewed text box as in the game.
+      const dlg = scene.layers.find((l) => l.type === 'core.dialogue');
+      try { narrRef.current?.setBoxTransform(dlg ? view.props(dlg) : null); } catch { /* ignore */ }
       // Screen effects of the page and of the global page (2.1).
       if (showPost) {
         const post = screenEffectsOf(project, nodeId);

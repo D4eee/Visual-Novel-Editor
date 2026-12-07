@@ -37,7 +37,7 @@
 
 ## MCP / AI 编辑器工具
 
-打开[独立指南入口](mcp/README.md)，选择[给人看的操作指南](mcp/HUMAN.md)或[给 AI 看的工具参考（英文）](mcp/AI.md)，含全部 40 个工具的参数。当前为内置助手工具，尚未提供外部可连接的独立 MCP 服务。
+打开[独立指南入口](mcp/README.md)，选择[给人看的操作指南](mcp/HUMAN.md)或[给 AI 看的工具参考（英文）](mcp/AI.md)，含全部 58 个工具的参数。当前为内置助手工具，尚未提供外部可连接的独立 MCP 服务。
 
 ## 给 AI 阅读的文档
 
@@ -50,6 +50,6 @@
 
 - [架构说明（英文）](architecture/README.md)：各软件包的职责、数据流与设计决策。
 - [构建与发布（英文）](architecture/build-and-release.md)：开发环境、打包与分发。
-- [1.4.0 更新说明](release-notes/v1.4.0.md#简体中文)（[1.3.1](release-notes/v1.3.1.md#简体中文)、[1.3.0](release-notes/v1.3.0.md#简体中文)、[1.2.0](release-notes/v1.2.0.md#简体中文)、[1.1.1](release-notes/v1.1.1.md#简体中文)、[1.1.0](release-notes/v1.1.0.md#简体中文)、[1.0.0](release-notes/v1.0.0.md#简体中文)、[0.3.1](release-notes/v0.3.1.md#简体中文)）：版本变化、下载与安装。
+- [2.3.2 更新说明](release-notes/v2.3.2.md#简体中文)（之前的版本：[2.3.1](release-notes/v2.3.1.md#简体中文)、[2.3.0](release-notes/v2.3.0.md#简体中文)、[2.2.0](release-notes/v2.2.0.md#简体中文)、[2.1.1](release-notes/v2.1.1.md#简体中文)、[2.1.0](release-notes/v2.1.0.md#简体中文)、[2.0.0](release-notes/v2.0.0.md#简体中文)、[1.6.0](release-notes/v1.6.0.md#简体中文)、[1.5.0](release-notes/v1.5.0.md#简体中文)、[1.4.0](release-notes/v1.4.0.md#简体中文)、[1.3.1](release-notes/v1.3.1.md#简体中文)、[1.3.0](release-notes/v1.3.0.md#简体中文)、[1.2.0](release-notes/v1.2.0.md#简体中文)、[1.1.1](release-notes/v1.1.1.md#简体中文)、[1.1.0](release-notes/v1.1.0.md#简体中文)、[1.0.0](release-notes/v1.0.0.md#简体中文)、[0.3.1](release-notes/v0.3.1.md#简体中文)）：版本变化、下载与安装。
 
 `main` 分支上的文档以当前源码为准。使用已发布的安装包时，请同时参考对应版本的更新说明与附件。

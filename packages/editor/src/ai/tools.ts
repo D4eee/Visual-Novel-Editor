@@ -31,6 +31,7 @@ import { GEO_PRESETS, BONE_LAYER, bonesOf, boneMatrices } from '@vne/runtime';
 import { teamOf, assigneesOf, TASK_STATUSES, HOST_PERSON } from '@vne/core';
 import { addComment as teamAddComment, setStatus as teamSetStatus, setNote as teamSetNote, setAssignees as teamSetAssignees, personName } from '../team/teamOps';
 import { sceneImage } from './snapshot';
+import { resolveRefs, stageUnit } from './context';
 import { addGeneratedImage, errorText, generateImages, useAsBackground } from '../assets/ImageGen';
 import { parseScript, manuscriptOf, parseBlock, linkState, manuscriptStats, textToBlocks, sections, exploreRoutes, voiceLines, extrasOf, galleryAssets, musicAssets, replayScenes, endingNodes, choiceLayers as choicesOf } from '@vne/core';
 import { generate as msGenerate, pushSection, pullSection, autoLink as msAutoLink } from '../manuscript/msOps';
@@ -47,7 +48,7 @@ export interface ToolResult { text: string; isError?: boolean; images?: { mediaT
 /** A tool answer with pictures (for vision models). */
 class WithImages { constructor(readonly value: string | object, readonly images: { mediaType: string; data: string }[]) {} }
 
-type Run = (session: ProjectSession, input: any, label: (s: string) => string) => string | object | Promise<string | object>;
+type Run = (session: ProjectSession, input: any, label: (s: string) => string, ctx: { readOnly: boolean; prefix: string }) => string | object | Promise<string | object>;
 
 const S = {
   str: (description: string) => ({ type: 'string', description }),
@@ -121,13 +122,20 @@ function ensureDialogue(session: ProjectSession, draft: Project, scene: SceneDat
   return l;
 }
 
+/** 2.3.2: "50%" / "10vw" / "5vh" for positions and sizes (see stageUnit). */
+export function stageUnits(session: ProjectSession, key: string, v: any): any {
+  const { width: W, height: H } = session.project.settings.resolution;
+  return stageUnit(key, v, W, H);
+}
+
 /** Validate a property patch against the element type; returns the clean patch. */
 function cleanProps(session: ProjectSession, type: string, props: Record<string, any>): Record<string, any> {
   const defs = session.engine.layerProps(type);
   const out: Record<string, any> = {};
-  for (const [k, v] of Object.entries(props || {})) {
+  for (const [k, v0] of Object.entries(props || {})) {
     const d = defs.find((x) => x.key === k);
     if (!d && !k.startsWith('fx.') && !k.startsWith('param.')) fail(`Element type ${type} has no property "${k}". Properties: ${defs.map((x) => x.key).join(', ')}`);
+    const v = d?.type === 'number' ? stageUnits(session, k, v0) : v0;
     out[k] = d?.type === 'number' && typeof v === 'string' && v.trim() !== '' && !Number.isNaN(Number(v)) ? Number(v) : v;
     if (d?.type === 'textSteps') out[k] = normalizeSteps(v);
   }
@@ -194,7 +202,9 @@ const TOOLS: (McpTool & { run: Run })[] = [
         transition_graphs: (p.transitionGraphs || []).map((g) => ({ id: g.id, name: g.name })),
         default_transition: p.settings.defaultTransition,
         tags: projectTags(p),
-        assets: p.assets.slice(0, 80).map((a: any) => ({ id: a.id, name: a.name, kind: a.kind })),
+        // 2.3.2: up to 400 assets (was 80); assets_total says how many there are.
+        assets: p.assets.slice(0, 400).map((a: any) => ({ id: a.id, name: a.name, kind: a.kind })),
+        assets_total: p.assets.length,
         open: tab?.kind === 'node' ? tab.nodeId : tab?.kind === 'custom' && tab.id === 'ui' ? 'system screens' : 'story graph',
         selectedNodes: session.ui.selection.nodes,
         selectedElements: tab?.kind === 'node' ? session.sceneUI(tab.nodeId).selectedLayers : [],
@@ -437,7 +447,7 @@ const TOOLS: (McpTool & { run: Run })[] = [
   },
   {
     name: 'add_element',
-    description: 'Add an element (layer) to a scene: text, image, shape, button, character sprite, free dialogue box, audio… props uses the type\'s property keys (see list_element_types). Position x/y is the anchor point in stage pixels. Returns the element id.',
+    description: 'Add an element (layer) to a scene: text, image, shape, button, character sprite, free dialogue box, audio… props uses the type\'s property keys (see list_element_types). Position x/y is the anchor point in stage pixels, or a share of the stage like "50%" (x / width of the width, y / height of the height). core.dialogue is the page\'s dialogue box: its props x / y are offsets from where the text box style places it, plus scaleX / scaleY / rotation / opacity / anchorX / anchorY. Returns the element id.',
     inputSchema: S.obj({ node_id: S.str('Scene'), type: S.str('Element type, e.g. core.text, core.shape, core.image, core.freeDialogue'), name: S.str('Element name'), props: S.any('Property values, e.g. {"text":"Hello","x":640,"y":120,"fontSize":48}') }, ['node_id', 'type']),
     run: (session, i, label) => {
       const def = session.engine.layerTypes.get(i.type) || fail(`Unknown element type ${i.type}. Use list_element_types.`);
@@ -445,7 +455,14 @@ const TOOLS: (McpTool & { run: Run })[] = [
       let id = '';
       session.update(label(`add ${i.name || session.i18n.t(def.label)}`), (d) => {
         const n = sceneNode(d, i.node_id);
-        if (i.type === DIALOGUE_LAYER) { id = ensureDialogue(session, d, n.data).id; return; }
+        if (i.type === DIALOGUE_LAYER) {
+          // 2.3.2: the dialogue box's transform (offsets, scale, rotation, opacity) can be set here too.
+          const dl = ensureDialogue(session, d, n.data);
+          const { lines: _lines, ...rest } = i.props || {};
+          Object.assign(dl.props, cleanProps(session, DIALOGUE_LAYER, rest));
+          id = dl.id;
+          return;
+        }
         const l = createLayer(session.engine, d, i.type, i.name || session.i18n.t(def.label), cleanProps(session, i.type, i.props || {}));
         if (i.type === 'core.background') n.data.layers.unshift(l); else n.data.layers.push(l);
         id = l.id;
@@ -503,7 +520,7 @@ const TOOLS: (McpTool & { run: Run })[] = [
     name: 'add_keyframes',
     description: 'Animate a property of an element with keyframes (time in seconds from the animation start). Eases: linear, easeIn, easeOut, easeInOut, backOut, bounce, elastic, step. Creates the scene\'s animation if needed.',
     inputSchema: S.obj({
-      node_id: S.str('Scene'), element_id: S.str('Element'), prop: S.str('Animatable property, e.g. x, y, opacity, scaleX, rotation'),
+      node_id: S.str('Scene'), element_id: S.str('Element'), prop: S.str('Animatable property, e.g. x, y, opacity, scaleX, rotation (x / y values may be "50%" of the stage)'),
       keys: S.arr(S.obj({ time: S.num('Seconds'), value: S.any('Value'), ease: S.str('Ease to the next key') }, ['time', 'value']), 'Keyframes'),
       animation_id: S.str('Animation (default: the first one)'), replace: S.bool('Remove the property\'s other keys first'),
     }, ['node_id', 'element_id', 'prop', 'keys']),
@@ -521,7 +538,7 @@ const TOOLS: (McpTool & { run: Run })[] = [
         if (i.replace) tr.keyframes = [];
         for (const k of i.keys || []) {
           const time = Math.max(0, Number(k.time) || 0);
-          const v = pdef?.type === 'number' ? Number(k.value) : k.value;
+          const v = pdef?.type === 'number' ? Number(stageUnits(session, i.prop, k.value)) : k.value;
           const ex = tr.keyframes.find((x) => Math.abs(x.t - time) < 1e-3);
           if (ex) { ex.v = v; if (k.ease) ex.ease = k.ease; } else tr.keyframes.push({ id: newId('key'), t: time, v, ease: k.ease || 'easeInOut' });
           clip.duration = Math.max(clip.duration, Math.ceil(time * 10) / 10);
@@ -1391,6 +1408,39 @@ const TOOLS: (McpTool & { run: Run })[] = [
     },
   },
   {
+    name: 'run_batch', readOnly: true,
+    description: 'Run many tool calls in one step, in order (up to 100) — much faster than one call per round for building whole scenes or stories. Each call is { tool, input }. A later input can use an earlier result: {"$ref": "0.element_id"} (or the string "$0.element_id") is replaced by that field of call 0\'s result; paths may go deeper ("2.bones[0]"). Stops at the first error unless stop_on_error is false; calls that ran stay done (each is its own undo step). In read-only mode only read tools run.',
+    inputSchema: S.obj({
+      calls: S.arr(S.obj({ tool: S.str('Tool name'), input: S.any('The tool\'s input object') }, ['tool']), 'Calls, in order'),
+      stop_on_error: S.bool('Stop at the first failed call (default true)'),
+    }, ['calls']),
+    run: async (session, i, _label, ctx) => {
+      const calls: any[] = Array.isArray(i.calls) ? i.calls : fail('calls must be a list of { tool, input }');
+      if (calls.length > BATCH_MAX) fail(`At most ${BATCH_MAX} calls per batch (got ${calls.length}); split it.`);
+      const stop = i.stop_on_error !== false;
+      const values: any[] = [];
+      const out: any[] = [];
+      for (let k = 0; k < calls.length; k++) {
+        const c = calls[k] || {};
+        if (c.tool === 'run_batch') { out.push({ i: k, tool: c.tool, ok: false, error: 'run_batch cannot contain run_batch' }); values.push(undefined); if (stop) break; continue; }
+        let input: any;
+        try { input = resolveRefs(c.input ?? {}, values); } catch (e: any) {
+          out.push({ i: k, tool: c.tool, ok: false, error: e?.message || String(e) }); values.push(undefined);
+          if (stop) break; continue;
+        }
+        const r = await runTool(session, String(c.tool || ''), input, ctx.prefix, ctx.readOnly);
+        let v: any = r.text;
+        try { v = JSON.parse(r.text); } catch { /* plain text */ }
+        values.push(r.isError ? undefined : v);
+        const text = typeof v === 'string' ? v : JSON.stringify(v);
+        out.push({ i: k, tool: c.tool, ok: !r.isError, ...(r.isError ? { error: r.text } : { result: text.length > 6000 ? `${text.slice(0, 6000)}…(shortened in batch; call the tool alone for the full result)` : v }) });
+        if (r.isError && stop) break;
+      }
+      const failed = out.filter((x) => !x.ok).length;
+      return { ran: out.length, of: calls.length, failed, results: out };
+    },
+  },
+  {
     name: 'open_in_editor', readOnly: true,
     description: 'Show a node to the user: opens a scene in the scene editor (optionally selecting an element), or the story graph.',
     inputSchema: S.obj({ node_id: S.str('Node to open (omit for the story graph)'), element_id: S.str('Element to select') }),
@@ -1403,6 +1453,8 @@ const TOOLS: (McpTool & { run: Run })[] = [
     },
   },
 ];
+
+const BATCH_MAX = 100;
 
 /** The tools as MCP tool definitions (what the model sees). */
 export function mcpTools(readOnly = false): McpTool[] {
@@ -1417,7 +1469,7 @@ export async function runTool(session: ProjectSession, name: string, input: any,
   if (!tool) return { text: `Unknown tool ${name}`, isError: true };
   if (readOnly && !tool.readOnly) return { text: 'The user set the assistant to read-only: describe the change instead of making it.', isError: true };
   try {
-    let out = await tool.run(session, input || {}, (s) => `${labelPrefix}${s}`);
+    let out = await tool.run(session, input || {}, (s) => `${labelPrefix}${s}`, { readOnly, prefix: labelPrefix });
     let images: ToolResult['images'];
     if (out instanceof WithImages) { images = out.images; out = out.value; }
     const text = typeof out === 'string' ? out : JSON.stringify(out);

@@ -59,7 +59,7 @@ export * from './modules';
 export * from './editview';
 export * from './geometry';
 export { GEO_PRESETS, BONE_PROPS } from './builtins/geonodes';
-export { TRANSFORM_PROPS, portraitAsset, regionPoints, regionContains, regionPath, spriteFrames, spriteIndex, stepSprite, inventorySlots } from './builtins/layers';
+export { TRANSFORM_PROPS, DIALOGUE_TRANSFORM_PROPS, dialogueTransformIsIdentity, portraitAsset, regionPoints, regionContains, regionPath, spriteFrames, spriteIndex, stepSprite, inventorySlots } from './builtins/layers';
 export * from './globals';
 export { varNameFn } from './builtins/nodes';
 export { runtimeStrings } from './strings';

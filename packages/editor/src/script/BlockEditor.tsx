@@ -175,7 +175,7 @@ type DragState =
   | { kind: 'new'; def: BlockDef; args?: Record<string, any> }
   | { kind: 'move'; blockId: string; label: string; color: string; shape: string; ends?: boolean }
   | { kind: 'element'; layerId: string; label: string };
-type DropTarget = { list: ListKey; index: number } | { newStack: true; x: number; y: number } | { slot: { blockId: string; arg: string } } | { value: { blockId: string; arg: string } } | { discard: true } | null;
+type DropTarget = { list: ListKey; index: number } | { newStack: true; x: number; y: number } | { slot: { blockId: string; arg: string } } | { value: { blockId: string; arg: string } } | { discard: true } | { trash: true } | null;
 
 const dragShape = (d: DragState): string => (d.kind === 'new' ? d.def.shape : d.kind === 'move' ? d.shape : 'element');
 /** A dragged block that ends a script fits only at the end of a list (like Scratch's cap blocks). */
@@ -194,6 +194,8 @@ function useBlockDrag(onDrop: (d: DragState, target: DropTarget) => void) {
     let target: DropTarget = null;
     const locate = (x: number, y: number): DropTarget => {
       const el = document.elementFromPoint(x, y) as HTMLElement | null;
+      // 2.3.2: the red trash area in the workspace corner deletes what is dropped on it.
+      if (el?.closest('.blk-trash')) return { trash: true as const };
       // Elements drop into element slots ("{layer}" arguments) of blocks.
       if (d.kind === 'element') {
         const slot = el?.closest('.blk-slot-layer') as HTMLElement | null;
@@ -225,7 +227,7 @@ function useBlockDrag(onDrop: (d: DragState, target: DropTarget) => void) {
       if (!active && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 4) return;
       active = true;
       target = locate(ev.clientX, ev.clientY);
-      setDrag({ ...d, x: ev.clientX, y: ev.clientY, target: target ? ('list' in target ? `${target.list}:${target.index}` : 'slot' in target ? `slot:${target.slot.blockId}:${target.slot.arg}` : 'value' in target ? `val:${target.value.blockId}:${target.value.arg}` : 'discard' in target ? 'discard' : 'new') : null } as any);
+      setDrag({ ...d, x: ev.clientX, y: ev.clientY, target: target ? ('list' in target ? `${target.list}:${target.index}` : 'slot' in target ? `slot:${target.slot.blockId}:${target.slot.arg}` : 'value' in target ? `val:${target.value.blockId}:${target.value.arg}` : 'discard' in target ? 'discard' : 'trash' in target ? 'trash' : 'new') : null } as any);
     };
     const up = () => {
       window.removeEventListener('pointermove', move);
@@ -241,6 +243,12 @@ function useBlockDrag(onDrop: (d: DragState, target: DropTarget) => void) {
   };
   return { drag, start };
 }
+
+/**
+ * 2.3.2: blocks offered for the dialogue element — those that change its transform
+ * (x / y act as offsets from where the text box style places the box).
+ */
+export const DIALOGUE_BLOCKS = new Set(['core.setProp', 'core.changeProp', 'core.tweenProp', 'core.setOpacity', 'core.setSize', 'core.turnBy', 'core.rotateTo', 'core.glideBy', 'core.scaleBy', 'core.scaleTo', 'core.fadeIn', 'core.fadeOut', 'core.propOf']);
 
 /* ------------------------------------------------------------------ */
 /* Workspace                                                            */
@@ -287,7 +295,8 @@ export function BlockWorkspace({ stacks, onChange, ctx, mode, selectedStack, onS
   const canvas = mode === 'scene';
   const scene = canvas ? (ctx.project.nodes[ctx.nodeId]?.data as SceneData | undefined) : undefined;
   // This page's elements, those it inherits from earlier pages, and the global page's.
-  const allElements: PageElement[] = canvas ? pageElementsOf(engine, ctx.project, ctx.nodeId).filter((e) => e.layer.type !== 'core.dialogue') : [];
+  // 2.3.2: the page's own dialogue element is listed too (its transform blocks).
+  const allElements: PageElement[] = canvas ? pageElementsOf(engine, ctx.project, ctx.nodeId).filter((e) => e.layer.type !== 'core.dialogue' || e.origin === 'own') : [];
   const elementGroups: { origin: PageElement['origin'] | 'host'; items: PageElement[] }[] = (['own', 'inherited', 'global'] as const)
     .map((origin) => ({ origin: origin as PageElement['origin'] | 'host', items: allElements.filter((e) => e.origin === origin).reverse() }))
     .filter((g) => g.origin === 'own' || g.items.length);
@@ -309,6 +318,7 @@ export function BlockWorkspace({ stacks, onChange, ctx, mode, selectedStack, onS
       if (d.context === 'story') continue;
       const arg = d.args.find((a) => a.type === 'layer');
       if (!arg) continue;
+      if (l.type === 'core.dialogue') { if (DIALOGUE_BLOCKS.has(d.id)) out.push({ def: d, args: { [arg.id]: l.id } }); continue; }
       const types = d.layerTypes;
       const ok = types ? types.includes('*') || types.includes(l.type) : visual;
       if (!ok || (arg.layerTypes && !arg.layerTypes.includes(l.type))) continue;
@@ -322,6 +332,9 @@ export function BlockWorkspace({ stacks, onChange, ctx, mode, selectedStack, onS
   const viewRef = useRef(view);
   viewRef.current = view;
   const wsRef = useRef<HTMLDivElement>(null);
+  const trashRef = useRef<HTMLDivElement>(null);
+  const [trashHot, setTrashHot] = useState(false);
+  const [stackDragging, setStackDragging] = useState(false);
   const toWorld = (cx: number, cy: number) => {
     const r = wsRef.current?.getBoundingClientRect();
     const v = viewRef.current;
@@ -357,16 +370,31 @@ export function BlockWorkspace({ stacks, onChange, ctx, mode, selectedStack, onS
     const sx = e.clientX, sy = e.clientY;
     let moved = false;
     const el = (e.currentTarget as HTMLElement).closest('.blk-stack') as HTMLElement | null;
+    const overTrash = (ev: PointerEvent) => {
+      const r = trashRef.current?.getBoundingClientRect();
+      return !!r && ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom;
+    };
     const move = (ev: PointerEvent) => {
       const dx = (ev.clientX - sx) / viewRef.current.zoom, dy = (ev.clientY - sy) / viewRef.current.zoom;
       if (!moved && Math.hypot(dx, dy) < 3) return;
+      if (!moved) setStackDragging(true);
       moved = true;
       if (el) el.style.transform = `translate(${dx}px, ${dy}px)`;
+      const hot = overTrash(ev);
+      setTrashHot(hot);
+      el?.classList.toggle('to-trash', hot);
     };
     const up = (ev: PointerEvent) => {
       window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up);
-      if (el) el.style.transform = '';
+      if (el) { el.style.transform = ''; el.classList.remove('to-trash'); }
+      setTrashHot(false);
+      setStackDragging(false);
       if (!moved) return;
+      // 2.3.2: a whole script dropped on the trash is deleted.
+      if (overTrash(ev)) {
+        onChange((draft) => { const i = draft.findIndex((y) => y.id === st.id); if (i >= 0) draft.splice(i, 1); }, t('script.deleteScript'));
+        return;
+      }
       const nx = Math.round(pos.x + (ev.clientX - sx) / viewRef.current.zoom), ny = Math.round(pos.y + (ev.clientY - sy) / viewRef.current.zoom);
       onChange((draft) => { const x = draft.find((y) => y.id === st.id); if (x) { x.x = nx; x.y = ny; } }, t('script.moveScript'));
     };
@@ -384,6 +412,11 @@ export function BlockWorkspace({ stacks, onChange, ctx, mode, selectedStack, onS
   const targetStack = selectedStack && stacks.some((s) => s.id === selectedStack) ? selectedStack : stacks[stacks.length - 1]?.id;
 
   const { drag, start } = useBlockDrag((d, target) => {
+    // 2.3.2: dropped on the trash: an existing block is deleted, a new one is not added.
+    if (target && 'trash' in target) {
+      if (d.kind === 'move') ops.remove(d.blockId);
+      return;
+    }
     const at = target && 'newStack' in target ? toWorld(target.x, target.y) : freeSpot(stacks);
     // Reporters / conditions: into a value slot, out of one, or away.
     if (dragShape(d) === 'reporter' || dragShape(d) === 'boolean') {
@@ -407,7 +440,8 @@ export function BlockWorkspace({ stacks, onChange, ctx, mode, selectedStack, onS
       if (target && 'slot' in target) { ops.setArg(target.slot.blockId, target.slot.arg, d.layerId); return; }
       // A click selects the element (in the scene too) and opens its blocks.
       if (!target) { setExpanded((x) => (x === d.layerId && selectedLayer === d.layerId ? null : d.layerId)); onSelectLayer?.(d.layerId); return; }
-      // Dropped on the canvas: a new script that reacts to this element.
+      // Dropped on the canvas: a new script that reacts to this element (the dialogue box is not clicked).
+      if (ctx.project.nodes[ctx.nodeId] && hasSceneData(ctx.project.nodes[ctx.nodeId]) && (ctx.project.nodes[ctx.nodeId].data as SceneData).layers.find((x) => x.id === d.layerId)?.type === 'core.dialogue') return;
       const hatDef = engine.blocks.get('core.whenLayerClicked');
       if (!hatDef || mode !== 'scene') return;
       const hat = newBlock(hatDef);
@@ -549,6 +583,10 @@ export function BlockWorkspace({ stacks, onChange, ctx, mode, selectedStack, onS
       </aside>
       <div className="blk-main">
         {header}
+        <div className="blk-ws-wrap">
+        <div ref={trashRef} className={cx('blk-trash', (drag || stackDragging) && 'armed', (trashHot || drag?.target === 'trash') && 'hot')} title={t('script.trashHint')} aria-label={t('script.trash')} role="img">
+          <Icon name="trash" size={15} />
+        </div>
         <div className={cx('blk-workspace blk-workspace-drop', canvas && 'canvas')} ref={wsRef} onPointerDown={panStart}
           style={canvas ? { backgroundPosition: `${view.x}px ${view.y}px`, backgroundSize: `${18 * view.zoom}px ${18 * view.zoom}px` } : undefined}>
           <div className="blk-world" style={canvas ? { transform: `translate(${view.x}px, ${view.y}px) scale(${view.zoom})` } : undefined} onPointerDown={canvas ? panStart : undefined}>
@@ -583,6 +621,7 @@ export function BlockWorkspace({ stacks, onChange, ctx, mode, selectedStack, onS
               <Icon name="script" size={26} />
             </div>
           )}
+        </div>
         </div>
       </div>
       {drag && (
@@ -815,7 +854,7 @@ function ArgEditor({ arg, value, onChange, ctx, block }: { arg: BlockDef['args']
         // A page: its own elements, then inherited and global ones.
         const isGlobal = ctx.nodeId === GLOBAL_NODE_ID;
         const groupOf = { own: isGlobal ? t('global.section') : '', inherited: t('inherit.section'), global: t('global.section') };
-        const list = pageElementsOf(ctx.engine, ctx.project, ctx.nodeId).filter((e) => fits(e.layer.type) && e.layer.type !== 'core.dialogue');
+        const list = pageElementsOf(ctx.engine, ctx.project, ctx.nodeId).filter((e) => fits(e.layer.type) && (e.layer.type !== 'core.dialogue' || (e.origin === 'own' && DIALOGUE_BLOCKS.has(block.type))));
         const opts = list.map((e) => ({ value: e.layer.id, label: e.layer.name, group: groupOf[e.origin] || t('inherit.thisPage') }));
         // Global scripts may act on any page's elements: they act while that page is shown.
         if (isGlobal) {
