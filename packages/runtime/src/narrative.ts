@@ -85,6 +85,27 @@ export class NarrativeUI {
 
   private showPortraits = true;
 
+  private boxTf = '';
+  /**
+   * 2.3.2: the dialogue element's transform (offset, scale, rotation, opacity, pivot), applied on
+   * top of where the text box style places the box. `null` or identity values leave the box as styled.
+   */
+  setBoxTransform(p: Record<string, any> | null): void {
+    const n = (v: any, d: number) => (typeof v === 'number' && isFinite(v) ? v : d);
+    const x = n(p?.x, 0), y = n(p?.y, 0), sx = n(p?.scaleX, 1), sy = n(p?.scaleY, 1), r = n(p?.rotation, 0), o = Math.max(0, Math.min(1, n(p?.opacity, 1)));
+    const ax = n(p?.anchorX, 0.5), ay = n(p?.anchorY, 0.5);
+    const identity = !x && !y && sx === 1 && sy === 1 && !r;
+    const key = identity && o === 1 ? '' : `${x},${y},${sx},${sy},${r},${o},${ax},${ay}`;
+    if (key === this.boxTf) return;
+    this.boxTf = key;
+    const s = this.box.style;
+    if (identity) s.removeProperty('--vne-box-tf');
+    else s.setProperty('--vne-box-tf', `translate(${x}px, ${y}px) rotate(${r}deg) scale(${sx}, ${sy})`);
+    s.setProperty('--vne-box-origin', `${ax * 100}% ${ay * 100}%`);
+    if (o === 1) s.removeProperty('--vne-box-op'); else s.setProperty('--vne-box-op', String(o));
+    this.box.classList.toggle('transformed', !!key);
+  }
+
   setBoxVisible(v: boolean): void {
     this.visible = v;
     this.box.classList.toggle('hidden', !v);

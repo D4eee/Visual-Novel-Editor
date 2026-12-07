@@ -12,7 +12,7 @@ Start with the [getting-started tutorial](getting-started.md), then explore the 
 | Plan | [Story flow](story-flow.md) | Chapters, nodes, choices, conditions, jumps, and endings |
 | Write | [Manuscript](manuscript.md) | Write the whole story first, make scenes from it, and see which sentence became which line |
 | Plan | [Importing a script](script-import.md) | Write scenes, dialogue and choices as plain text and import them |
-| Compose | [Scenes and layers](scenes.md) | Layout, dialogue, characters, choices, and scene presets |
+| Compose | [Scenes and layers](scenes.md) | Layout, dialogue (the dialogue box can be moved, scaled, rotated and faded), characters, choices, and scene presets |
 | Bring to life | [Characters](characters.md) | Skeletons, motions, expressions, Spine import, and the character library |
 | Work together | [Working together](collaboration.md) | Share a project, join from an editor or a browser, roles and assignments, task board, comments, networks, Git-friendly files |
 | Animate | [Animation](animation.md) | The After Effects-style timeline: layer bars, keyframes, graph editor, parent links, motion paths, markers, waveforms, expressions, and precomposing |
@@ -21,7 +21,7 @@ Start with the [getting-started tutorial](getting-started.md), then explore the 
 | Animate | [Video editing](video-editing.md) | Cut a video inside its play block (clips, audio tracks, editing tools, fades, speed) and the dockable windows of the page editor |
 | Style | [Cameras](cameras.md) | Cameras and 3D layers: lens, focus and depth of field, exposure, color; several cameras, camera moves, camera effects, framing guides |
 | Bend and copy | [Bones and geometry nodes](geometry.md) | Bend any element with bones; move, copy and bend it with node math |
-| Interact | [Visual scripting](scripting.md) | Triggers, blocks, conditions, reusable behaviors; global scripts, tags and page blocks |
+| Interact | [Visual scripting](scripting.md) | Triggers, blocks, conditions, reusable behaviors; global scripts, tags and page blocks; the trash corner deletes blocks dropped on it |
 | Build systems | [Game module](game-module.md) | Inheritance, global elements, sprites, lists, and collectibles |
 | Organize | [Assets](assets.md) | Importing, previews, usage, relinking missing files, Lottie animations and .cube color tables |
 | Track state | [Variables and characters](data.md) | Story data and character definitions |
@@ -35,7 +35,7 @@ Start with the [getting-started tutorial](getting-started.md), then explore the 
 | Publish | [Exporting your game](export.md) | Web, macOS, and Windows output |
 | Publish | [Size, itch.io and Steam](publishing.md) | Size report, WebP and Opus compression, pushing to itch.io, a Steam upload folder and Steam achievements |
 | Save | [Projects and recovery](projects.md) | Project files, saving, backups, and recovery |
-| Get help from AI | [AI assistant](ai-assistant.md) | Connect Claude or an OpenAI-compatible model and let it edit your project |
+| Get help from AI | [AI assistant](ai-assistant.md) | Connect Claude or an OpenAI-compatible model and let it edit your project; batches, step and length limits, long conversations |
 | Personalize | [Settings](settings.md) | Language, [appearance](settings.md#appearance) (solid or glass, black / white / gray themes, the editor icon), font size, editing, AI and image generation settings |
 | Reference | [Keyboard shortcuts](shortcuts.md) · [Glossary](glossary.md) | Controls and terminology |
 

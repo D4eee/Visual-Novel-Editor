@@ -101,6 +101,14 @@ Add a **Dialogue** layer (**Add layer → Dialogue**) and select it: the inspect
 - Text supports `{variable name}` (replaced by its value) and markup: `[b]bold[/b]`, `[i]italic[/i]`, `[u]underline[/u]`, `[color=#ff6f9f]…[/color]`, `[size=1.4]…[/size]`, `[wave]…[/wave]`, `[shake]…[/shake]`, `[speed=2]…[/speed]` and `[wait=0.5]` (pause the typewriter).
 - Lines can have a voice clip and per-line settings.
 
+### Moving the dialogue box (2.3.2)
+
+The dialogue element has a **Transform** section under its lines: **X / Y offset**, **scale**, **rotation**, **anchor** (the point it turns and scales around, as a share of the box) and **opacity**. The offsets are measured from where the text box style puts the box (*Project settings → Text box → Position*). With the defaults (0 offset, scale 1, no rotation, opacity 1) the box looks exactly as it always did.
+
+- **Keyframes:** every value has a ◇ in the inspector, and the dialogue element has its own row on the **Timeline**. For example, let the box slide in from below as a page starts, or tilt it for a shaken moment.
+- **Blocks:** in **Interactions**, the page's *Dialogue* element offers *set / change [property]*, *glide by*, *turn*, *scale*, *fade in / out*, *set opacity* and more. See [Interactions](scripting.md).
+- The canvas preview and the game both show the moved box. The box is drawn over the page, so cameras don't film it and it has no 3D settings.
+
 Add each choice with **Add layer → Choice**. Choices appear on the canvas, where they were placed, after the last line. Each choice adds an output to the scene node, labelled with its id (C1, C2 …); hover the output for a second to see the choice's text, condition and effects. See [Story flow](story-flow.md#choices-and-their-outputs).
 
 ### Script view

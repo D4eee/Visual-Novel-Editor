@@ -6,6 +6,7 @@ import { installTooltips } from './ui/Tooltip';
 import { applyPrefs, setPrefs } from './state/prefs';
 import { call } from './host';
 import { runTool, mcpTools, TOOL_NAMES } from './ai/tools';
+import { chatFor } from './ai/agent';
 import * as VneRuntime from '@vne/runtime';
 import * as VneCore from '@vne/core';
 
@@ -16,6 +17,8 @@ import * as VneCore from '@vne/core';
 (globalThis as any).__vneCall = call;
 // The AI assistant's editor tools on the open project (for automated tests).
 (globalThis as any).__vneRunTool = (name: string, input: any) => (store.session ? runTool(store.session, name, input, 'Test') : Promise.reject(new Error('No project is open')));
+// The assistant's conversation for the open project (for automated tests of the agent loop).
+(globalThis as any).__vneChat = () => chatFor(store.session);
 // Their MCP-shaped definitions (for documentation snapshots, see docs/mcp/AI.md).
 (globalThis as any).__vneTools = (readOnly = false) => mcpTools(readOnly).map((t) => ({ ...t, readOnly: TOOL_NAMES.find((x) => x.name === t.name)?.readOnly || false }));
 

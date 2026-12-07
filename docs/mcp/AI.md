@@ -4,7 +4,7 @@
 
 ## Scope and connection contract
 
-Verified against application version **2.3.1** (engine 1.9.1, [v2.3.1](https://github.com/D4eee/Visual-Novel-Editor/tree/v2.3.1)). This is an operating reference for the **built-in assistant's 57 editor tools**.
+Verified against application version **2.3.2** (engine 1.9.2, [v2.3.2](https://github.com/D4eee/Visual-Novel-Editor/tree/v2.3.2)). This is an operating reference for the **built-in assistant's 58 editor tools**.
 
 **This repository does not currently expose a standalone MCP server.** Tool descriptions use MCP-shaped `name`, `description`, and JSON Schema `inputSchema`, but the built-in agent receives provider tool calls and executes them inside the editor. There is no documented MCP stdio launcher, initialization handshake, `tools/list` or `tools/call` transport, SSE/Streamable HTTP endpoint, or working external `mcpServers` configuration.
 
@@ -16,7 +16,7 @@ If you are an external agent, do not claim these tools are available just becaus
 
 1. Read `get_project_overview({})` first, then `get_scene({node_id})` for each scene being changed. Reuse returned IDs; names can be ambiguous.
 2. Query `list_element_types` before setting unfamiliar properties and `list_blocks` before constructing scripts. Module-provided types may vary by project.
-3. Apply the user's requested edits in small, dependent steps. Inspect each result before issuing calls that depend on a new ID.
+3. Apply the user's requested edits in small, dependent steps. Inspect each result before issuing calls that depend on a new ID — or put dependent calls in one `run_batch` and pass IDs with `{"$ref": "N.field"}`.
 4. For large stories, prefer `import_script`, or `write_manuscript` followed by `make_scenes_from_manuscript`. They are different routes; do not run both for the same text unless duplication is intended.
 5. Use `view_scene` after visual edits when the model supports image input; read back structure and ask the user to preview when it does not.
 6. Use `test_routes` after graph edits. A complete route report is not proof that visuals, audio, runtime scripts or every unknown-variable path are correct.
@@ -33,20 +33,24 @@ There are **no dedicated tools for saving, exporting, uploading to itch.io or St
 - Tool results use `{text: string, isError?: boolean, images?: [{mediaType, data}]}`. Objects are JSON-encoded **inside text**; successful text may also be plain `"ok"`. Parse JSON only when present.
 - `view_scene` and `generate_image` can include base64 image payloads. The host converts these into the provider's image-message format.
 - Errors include `Unknown tool …`, missing IDs, unsupported properties, and the read-only rejection. Correct the call using fresh reads. Do not repeatedly retry a partially completed import or image generation.
+- `run_batch` (2.3.2) runs up to **100** calls in order in one round. In an input, `{"$ref": "N.path"}` (or a whole string `"$N.path"`, which needs at least one path segment) is replaced by that field of call N's parsed result; paths use `.key` and `[index]`. A reference to a failed or later call is an error for that call. By default the batch stops at the first error (`stop_on_error: false` continues); calls that ran stay done, each as its own undo step. Each result inside the batch is shortened to 6,000 characters. `run_batch` cannot contain `run_batch`. It is marked read-only; in read-only mode the write calls inside it are refused one by one.
 - Result text is cut after **60,000 characters** and ends with `…(truncated)`. Truncated JSON may not parse; narrow the read instead of treating it as malformed project data.
-- Overview lists only the first **80 assets**. Omission is not proof that an asset is absent.
+- Overview lists the first **400 assets** (was 80 before 2.3.2) and `assets_total`. Omission is not proof that an asset is absent.
 - `get_scene` is a summary: object-valued properties are shortened to 60 characters; dialogue and script summaries omit some detail. Do not overwrite omitted fields by reconstructing whole objects from it.
 - `get_manuscript` defaults to 400 blocks, supports `from`, and clamps `count` to 1–2000. Paginate.
 - `voice_status` returns at most 1500 matching lines; its totals describe the matching set. It has no offset parameter.
-- One user send runs up to **24 model rounds**; a round may contain several tool calls. Model requests have a **180-second timeout**. Stop/timeout does not undo completed edits.
+- One user send runs up to **`aiMaxSteps` model rounds** (a setting, default **60**, 5–300; it was a fixed 24 before 2.3.2); a round may contain several tool calls. When the limit is reached the agent pauses and the user can say "continue". Model requests have a **10-minute timeout** (was 180 s). Stop/timeout does not undo completed edits.
+- Reply length: default **16,000** output tokens, up to **128,000** (setting). A service error naming a lower ceiling makes the host retry with it (remembered per model); an OpenAI-compatible service that asks for `max_completion_tokens` gets it.
+- A reply that stops at the output limit (`max_tokens`, or OpenAI `finish_reason: "length"`) is not executed: each tool call in it receives an error result saying it was cut off, so resend smaller calls. A text-only cut-off reply is continued automatically (up to 3 times).
+- The conversation is kept within a size budget: older tool results, tool inputs and pictures are shortened (ending in `…(older result shortened …)`), then the oldest exchanges are dropped at a user turn; the newest messages stay whole. If the provider still reports a full context, the budget is halved and the request retried. Call a read tool again rather than relying on old shortened results.
 - Ordinary changes use undoable editor updates. Per-change history is labelled `AI · …`; the agent also offers reply-level undo after a changed reply. This is not an atomic transaction.
 - Verify writes by reading back: an `ok` result alone is not a guarantee that every permission-sensitive requested change took effect.
 
 ### Read-only mode
 
-Only these 13 tools are marked read-only in the source:
+Only these 14 tools are marked read-only in the source:
 
-`get_project_overview`, `get_scene`, `view_scene`, `get_video_edit`, `list_element_types`, `list_blocks`, `list_effect_nodes`, `get_manuscript`, `test_routes`, `voice_status`, `ui_presets`, `export_size_report`, `open_in_editor`.
+`get_project_overview`, `get_scene`, `view_scene`, `get_video_edit`, `list_element_types`, `list_blocks`, `list_effect_nodes`, `get_manuscript`, `test_routes`, `voice_status`, `ui_presets`, `export_size_report`, `open_in_editor`, `run_batch` (its inner write calls are still refused).
 
 `open_in_editor` can change the visible selection but not story content. **`team_overview` is not marked read-only**, despite being a query, so it is omitted and refused in read-only mode. Do not infer read-only availability from a tool name.
 
@@ -55,10 +59,11 @@ Only these 13 tools are marked read-only in the source:
 - Graph `x/y` place story nodes on the graph. Element `props.x/y` are **stage pixels**.
 - Stage origin is top-left; positive y points down. Read the actual resolution from the overview (the default is 1280 × 720).
 - Element x/y denote its anchor; default anchors are centered (0.5, 0.5).
+- Since 2.3.2, number props `x`, `y`, `width`, `height` (and `add_keyframes` values for them) also accept stage-relative strings: `"50%"` (of the stage width for x / width, of the height for y / height), `"10vw"`, `"5vh"`. They are stored as pixels.
 - Animation times are seconds. `keys` use **`time/value/ease`**, not the internal `t/v` keys.
 - Choice output ports are `c:<choice element id>`; a scene without choices uses `next`. Read actual graph ports and use explicit ports when branching.
 - `add_choice` creates a choice layer and can connect it to a target. Do not use `add_element` with `core.choice`.
-- `add_element` with `core.dialogue` ensures the dialogue layer exists; use dialogue tools for its lines.
+- `add_element` with `core.dialogue` ensures the dialogue layer exists; use dialogue tools for its lines. Since 2.3.2 its `props` may set the dialogue box's transform: `x` / `y` are **offsets** from where the text box style places the box, plus `scaleX`, `scaleY`, `rotation`, `anchorX`, `anchorY`, `opacity`; `set_element_props` and `add_keyframes` work on it too (no 3D props).
 - `set_element_props` changes base values; `add_keyframes` animates. Setting a base value may not change an animated value at the current time.
 - `set_element_parent` creates a follow transform link while preserving placement; `parent_id: null` removes it.
 - Bones are layers: roots use element-local coordinates, children use parent-bone coordinates. Put parent bones first, bind the rest pose, then animate returned bone IDs.
@@ -124,6 +129,22 @@ Read the scene back and call `view_scene({"node_id":"<scene ID>","time":1})`. Ve
 
 Writing manuscript text alone does not change playable scenes. Already-linked sections are skipped by generation. Replacing a block can preserve the first block's link; re-read links after multi-paragraph replacements.
 
+### Build a page in one batch (2.3.2)
+
+```json
+{
+  "calls": [
+    { "tool": "create_scene", "input": { "name": "Rooftop" } },
+    { "tool": "add_element", "input": { "node_id": { "$ref": "0.node_id" }, "type": "core.text", "name": "Title", "props": { "text": "Rooftop", "x": "50%", "y": "15%", "fontSize": 64 } } },
+    { "tool": "add_keyframes", "input": { "node_id": { "$ref": "0.node_id" }, "element_id": { "$ref": "1.element_id" }, "prop": "opacity", "keys": [{ "time": 0, "value": 0 }, { "time": 0.8, "value": 1 }] } },
+    { "tool": "add_dialogue_lines", "input": { "node_id": { "$ref": "0.node_id" }, "lines": [{ "speaker": "narrator", "text": "The wind is cold up here." }] } },
+    { "tool": "add_element", "input": { "node_id": { "$ref": "0.node_id" }, "type": "core.dialogue", "props": { "y": -380 } } }
+  ]
+}
+```
+
+`create_scene` returns `{ node_id }` and `add_element` returns `{ element_id }`, so later calls reference them as `0.node_id` and `1.element_id`. The result lists each call with `ok` and its result or error. The last call moves the page's dialogue box 380 px up from where the text box style puts it.
+
 ## Tool index
 
 “Read-only” below means the actual source flag. Required columns reflect JSON Schema; additional conditional requirements follow.
@@ -187,6 +208,7 @@ Writing manuscript text alone does not change playable scenes. Already-linked se
 | [`set_publishing`](#set_publishing) | No | — | `itch_target`, `itch_channels`, `steam_app_id`, `steam_depots`, `steam_description` |
 | [`set_project_settings`](#set_project_settings) | No | — | `title`, `width`, `height`, `text_speed`, `auto_delay`, `textbox` |
 | [`open_in_editor`](#open_in_editor) | Yes | — | `node_id`, `element_id` |
+| [`run_batch`](#run_batch) | Yes | `calls` | `stop_on_error` |
 
 ### Conditional requirements and caveats
 
@@ -203,6 +225,7 @@ Writing manuscript text alone does not change playable scenes. Already-linked se
 - `add_script`: `node_id: "global"` adds a global script (every page); `persist: true` keeps it running across pages. Element arguments also accept `"@event"` and `"#tag:<tag>"`.
 - `import_lottie`: `json` is the Lottie text itself; pictures referenced by file name are not found from a tool call (embedded pictures are imported).
 - `apply_look`: provide a meaningful `look` or `effect` ID suitable for the element. Available IDs are defined in [ElementTabs.tsx](../../packages/editor/src/scene/ElementTabs.tsx) and [effect presets](../../packages/editor/src/effects/presets.ts).
+- `run_batch` (2.3.2): `calls` is a list of `{ tool, input }`; see *Execution, results and limits* for references and results. Prefer it for building many elements, keyframes or scripts at once; keep each batch small enough to be written within the reply limit.
 - `add_script`: trigger must be a hat block. Body blocks cannot be hats. Nested blocks use `{type,args,body?,else?}`; use IDs returned by `list_blocks`.
 - `add_keyframes`: `replace: true` clears other keys for that property track. Built-in animation presets also replace affected property keys in their time interval.
 - `add_dialogue_lines`: absent or narrator speaker means narration. A named speaker must exist first; `import_script` can create missing characters.
@@ -708,7 +731,7 @@ Available in read-only mode: **no**.
 
 ### add_element
 
-Add an element (layer) to a scene: text, image, shape, button, character sprite, free dialogue box, audio… props uses the type's property keys (see list_element_types). Position x/y is the anchor point in stage pixels. Returns the element id.
+Add an element (layer) to a scene: text, image, shape, button, character sprite, free dialogue box, audio… props uses the type's property keys (see list_element_types). Position x/y is the anchor point in stage pixels, or a share of the stage like "50%" (x / width of the width, y / height of the height). core.dialogue is the page's dialogue box: its props x / y are offsets from where the text box style places it, plus scaleX / scaleY / rotation / opacity / anchorX / anchorY. Returns the element id.
 
 Available in read-only mode: **no**.
 
@@ -863,7 +886,7 @@ Available in read-only mode: **no**.
     },
     "prop": {
       "type": "string",
-      "description": "Animatable property, e.g. x, y, opacity, scaleX, rotation"
+      "description": "Animatable property, e.g. x, y, opacity, scaleX, rotation (x / y values may be \"50%\" of the stage)"
     },
     "keys": {
       "type": "array",
@@ -2671,6 +2694,48 @@ Available in read-only mode: **no**.
 }
 ```
 
+### run_batch
+
+Run many tool calls in one step, in order (up to 100) — much faster than one call per round for building whole scenes or stories. Each call is { tool, input }. A later input can use an earlier result: {"$ref": "0.element_id"} (or the string "$0.element_id") is replaced by that field of call 0's result; paths may go deeper ("2.bones[0]"). Stops at the first error unless stop_on_error is false; calls that ran stay done (each is its own undo step). In read-only mode only read tools run.
+
+Available in read-only mode: **yes**.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "calls": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "tool": {
+            "type": "string",
+            "description": "Tool name"
+          },
+          "input": {
+            "description": "The tool's input object"
+          }
+        },
+        "required": [
+          "tool"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Calls, in order"
+    },
+    "stop_on_error": {
+      "type": "boolean",
+      "description": "Stop at the first failed call (default true)"
+    }
+  },
+  "required": [
+    "calls"
+  ],
+  "additionalProperties": false
+}
+```
+
 ### open_in_editor
 
 Show a node to the user: opens a scene in the scene editor (optionally selecting an element), or the story graph.
@@ -2698,9 +2763,10 @@ Available in read-only mode: **yes**.
 ## Implementation sources
 
 - [tools.ts](../../packages/editor/src/ai/tools.ts): definitions, lookups, execution, read-only filtering, truncation.
-- [agent.ts](../../packages/editor/src/ai/agent.ts): system context, rounds, cancellation, transcript and undo.
+- [agent.ts](../../packages/editor/src/ai/agent.ts): system context, rounds (`aiMaxSteps`), cut-off replies, context-full retry, cancellation, transcript and undo.
+- [context.ts](../../packages/editor/src/ai/context.ts): conversation shortening (`compactMessages`), `run_batch` references (`resolveRefs`), stage-relative units (`stageUnit`).
 - [snapshot.ts](../../packages/editor/src/ai/snapshot.ts): scene screenshots.
-- [host ai.ts](../../packages/host/src/ai.ts): provider requests, message conversion, timeout and configuration.
+- [host ai.ts](../../packages/host/src/ai.ts): provider requests, message conversion, timeout, configuration, output-ceiling and context-error handling (`outputCeiling`, `isContextError`).
 - [server.ts](../../packages/host/src/server.ts): browser host transport.
 - [desktop main.ts](../../packages/desktop/src/main.ts): desktop host transport.
 - [Developing](../ai/DEVELOPING.md): repository development.

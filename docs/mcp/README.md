@@ -7,7 +7,7 @@
 | 给谁看 / Audience | 入口 / Guide | 内容 / Contents |
 | --- | --- | --- |
 | **使用软件的人** | [用户指南 · 中文](HUMAN.md) | 配置模型、开始创作、示例指令、撤销、常见问题 |
-| **操作编辑器的 AI** | [AI agent reference · English](AI.md) | 工作流程、全部 57 个工具、参数、结果、限制与调用示例 |
+| **操作编辑器的 AI** | [AI agent reference · English](AI.md) | 工作流程、全部 58 个工具、参数、结果、限制与调用示例 |
 
 > **当前支持范围 / Current support**
 >
@@ -23,13 +23,14 @@
 
 ## 源码依据 / Source baseline
 
-按 **2.3.1** 源码核对（[v2.3.1](https://github.com/D4eee/Visual-Novel-Editor/tree/v2.3.1)）。2.3.1 把剪辑功能移进了播放视频的积木：`get_video_edit`（只读）读取“播放 [视频]”积木的剪辑，`edit_video` 编辑它（视频片段、音频轨、声音、切开、波纹删除、速度、音量、淡入淡出、交叉淡化、链接）。原来的 `get_timeline` / `edit_timeline` 已移除。
+按 **2.3.2** 源码核对（[v2.3.2](https://github.com/D4eee/Visual-Novel-Editor/tree/v2.3.2)）。2.3.2 新增 `run_batch`（一步执行最多 100 次调用，可用 `{"$ref": "0.element_id"}` 引用前面的结果），每次回复的步骤上限改为可设置（默认 60），回复长度默认 16k、最高 128k 并自动适配服务上限，长对话会自动压缩，位置可以写成 `"50%"`，对白元素可以设置变换。2.3.1 把剪辑功能移进了播放视频的积木（`get_video_edit` / `edit_video`）。
 
 | Source | Responsibility |
 | --- | --- |
-| [Editor tools](../../packages/editor/src/ai/tools.ts) | 57 个工具的定义、参数与执行 |
-| [Agent loop](../../packages/editor/src/ai/agent.ts) | 上下文、模型循环、只读模式、撤销 |
-| [Model service](../../packages/host/src/ai.ts) | Anthropic / OpenAI-compatible 请求转换 |
+| [Editor tools](../../packages/editor/src/ai/tools.ts) | 58 个工具的定义、参数与执行 |
+| [Agent helpers](../../packages/editor/src/ai/context.ts) | 对话压缩、`run_batch` 引用、画面比例单位（2.3.2） |
+| [Agent loop](../../packages/editor/src/ai/agent.ts) | 上下文、模型循环（步骤上限、截断处理、上下文已满时重试）、只读模式、撤销 |
+| [Model service](../../packages/host/src/ai.ts) | Anthropic / OpenAI-compatible 请求转换；回复长度上限的自动适配 |
 | [Browser host](../../packages/host/src/server.ts) | 编辑器 HTTP 服务；不是 MCP transport |
 | [Desktop shell](../../packages/desktop/src/main.ts) | Electron IPC；不是 MCP transport |
 

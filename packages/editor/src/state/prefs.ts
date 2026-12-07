@@ -60,6 +60,8 @@ export interface EditorPrefs {
   guides: { on: boolean; frame: boolean; thirds: boolean; safe: boolean; center: boolean; monitor: boolean };
   /** What the AI assistant may do: change the project, or only read it and answer. */
   aiMode: 'edit' | 'read';
+  /** 2.3.2: most model rounds in one reply before the assistant pauses (say "continue" to go on). */
+  aiMaxSteps: number;
   /** The manuscript (1.5): off hides its panel, button and every link hint (the text stays in the project). */
   manuscript: boolean;
   /** Link hints: the thin bars beside linked paragraphs and the hover cards on nodes and lines. */
@@ -75,7 +77,7 @@ export const DEFAULT_PREFS: EditorPrefs = {
   theme: 'dark', background: null, accent: '', appearance: 'solid', glassBackdrop: 'aurora', glassImage: null, glassClarity: 0.5, glassBlur: 24, icon: 'default', customIcons: [], fontScale: 1, zoom: 1, uiFont: '',
   canvasBackdrop: 'checker', canvasColor: '#2a2d39', reduceMotion: false,
   autoSave: false, autoSaveSeconds: 60, undoLimit: 300, defaultEase: 'easeInOut', timeDisplay: 'seconds', fps: 30, snap: true,
-  timelineWaveforms: true, guides: { on: true, frame: true, thirds: true, safe: false, center: false, monitor: true }, aiMode: 'edit', manuscript: true, manuscriptHints: true,
+  timelineWaveforms: true, guides: { on: true, frame: true, thirds: true, safe: false, center: false, monitor: true }, aiMode: 'edit', aiMaxSteps: 60, manuscript: true, manuscriptHints: true,
   plugalyzerPath: '', butlerPath: '', vst3Folders: [],
 };
 

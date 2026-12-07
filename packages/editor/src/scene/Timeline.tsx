@@ -10,7 +10,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AnimationClip, Keyframe, SceneData, Track, Layer, PropDef } from '@vne/core';
-import { newId, createAnimation, DIALOGUE_LAYER } from '@vne/core';
+import { newId, createAnimation } from '@vne/core';
 import { effectMenuItems, saveEffectAsPreset, loadEffectPresets } from '../effects/userPresets';
 import { normalizeTrack, clipEnd, sampleTrack, propKind, cubicBezier, animatedProps, compileExpr } from '@vne/runtime';
 import type { ProjectSession } from '../state/session';
@@ -168,7 +168,8 @@ export function Timeline({ session, nodeId }: { session: ProjectSession; nodeId:
     session.setSceneUI(nodeId, { clipId: c.id, time: 0 });
   };
 
-  const rowsLayers = useMemo(() => layerTree(scene).map((r) => r.layer).filter((l) => l.type !== DIALOGUE_LAYER), [scene.layers]);
+  // 2.3.2: the dialogue element has transform properties too, so it gets a row.
+  const rowsLayers = useMemo(() => layerTree(scene).map((r) => r.layer), [scene.layers]);
 
   if (!clip) {
     return (

@@ -407,7 +407,8 @@ function AiPrefs() {
           <Field label={t('ai.baseUrl')} hint={prov === 'anthropic' ? t('ai.baseUrlHintClaude') : t('ai.baseUrlHint')}>
             <UrlInput value={cur.baseUrl} onChange={(v) => save({ [prov]: { baseUrl: v }, ...(prov === 'openai' ? { openai: { baseUrl: v, preset: 'custom' } } : {}) })} />
           </Field>
-          <Field label={t('ai.maxTokens')} hint={t('ai.maxTokensHint')}><NumberInput value={cfg.maxTokens} min={256} max={64000} step={256} onChange={(v) => save({ maxTokens: v })} /></Field>
+          <Field label={t('ai.maxTokens')} hint={t('ai.maxTokensHint')}><NumberInput value={cfg.maxTokens} min={256} max={128000} step={256} onChange={(v) => save({ maxTokens: v })} /></Field>
+          <Field label={t('ai.maxSteps')} hint={t('ai.maxStepsHint')}><NumberInput value={p.aiMaxSteps} min={5} max={300} step={5} onChange={(v) => setPrefs({ aiMaxSteps: Math.round(v) })} /></Field>
         </details>
         <div className="row-inline ai-test-row">
           <Button icon={test.state === 'running' ? 'refresh' : 'plug'} onClick={runTest} disabled={test.state === 'running'}>{t('ai.test')}</Button>

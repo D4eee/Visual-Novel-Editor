@@ -31,6 +31,16 @@ export const TRANSFORM_PROPS: PropDef[] = [
 
 const visual = (props: PropDef[]): PropDef[] => [...TRANSFORM_PROPS, ...props];
 
+/** 2.3.2: transform properties of the dialogue box (no 3D: the box is drawn over the page). */
+export const DIALOGUE_TRANSFORM_PROPS: PropDef[] = TRANSFORM_PROPS
+  .filter((p) => p.group === 'transform')
+  .map((p) => (p.key === 'x' ? { ...p, label: 'prop.offsetX' } : p.key === 'y' ? { ...p, label: 'prop.offsetY' } : p));
+
+/** Is a dialogue element's transform the identity (the box sits where the text box style puts it)? */
+export function dialogueTransformIsIdentity(p: Record<string, any>): boolean {
+  return !num(p.x, 0) && !num(p.y, 0) && num(p.scaleX, 1) === 1 && num(p.scaleY, 1) === 1 && !num(p.rotation, 0) && num(p.opacity, 1) === 1;
+}
+
 /** Time inside a composition's animation for a scene time (start, speed and playback of the instance). */
 export function compositionTime(c: Composition, sceneTime: number, p: Record<string, any>): number {
   const clip = c.animation;
@@ -403,7 +413,12 @@ export function registerBuiltinLayers(engine: Engine): void {
   // Dialogue: the scene's lines, shown in the text box. Edited in the inspector, not on the canvas.
   reg({
     id: 'core.dialogue', label: 'layer.dialogue', icon: 'message', category: 'text', visual: false,
-    props: [{ key: 'lines', type: 'json', label: 'scene.lines', default: [], hidden: true }],
+    // 2.3.2: the dialogue box can be moved, scaled, rotated and faded like other elements. x / y are
+    // offsets from where the text box style places it; the pivot (anchor) is a fraction of the box.
+    props: [
+      ...DIALOGUE_TRANSFORM_PROPS,
+      { key: 'lines', type: 'json', label: 'scene.lines', default: [], hidden: true },
+    ],
   });
 
   // Choice: one option of the scene. A button on the canvas and one output of the scene node.

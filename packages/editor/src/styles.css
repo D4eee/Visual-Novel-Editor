@@ -562,6 +562,12 @@ textarea.input.code { font: calc(12px * var(--fs, 1))/1.45 var(--mono); }
 .blk-cat .dot { width: 9px; height: 9px; border-radius: 50%; }
 .blk-palette-list { flex: 1; overflow: auto; padding: 8px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
 .blk-main { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; }
+/* 2.3.2: trash area in the workspace's top-right corner — drop a block or a script on it to delete it. */
+.blk-ws-wrap { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.blk-trash { position: absolute; top: 8px; right: 10px; z-index: 5; width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #ff6b6b; background: rgba(229, 72, 77, .14); border: 1.5px dashed rgba(229, 72, 77, .55); transition: transform .12s ease, background .12s ease, color .12s ease, border-color .12s ease; }
+.blk-trash.armed { background: rgba(229, 72, 77, .24); border-style: solid; }
+.blk-trash.hot { transform: scale(1.18); background: #e5484d; border-color: #e5484d; color: #fff; box-shadow: 0 6px 18px rgba(229, 72, 77, .45); }
+.blk-stack.to-trash { opacity: .45; }
 .blk-header { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-bottom: 1px solid var(--line); flex: none; flex-wrap: wrap; }
 .blk-workspace { flex: 1; overflow: auto; padding: 14px 16px 60px; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 18px 22px; background: var(--graph-bg) radial-gradient(circle, var(--graph-dot) 1px, transparent 1.2px) 0 0 / 18px 18px; }
 .blk-stack { display: flex; flex-direction: column; align-items: flex-start; padding: 4px; border-radius: 10px; min-width: 260px; }
@@ -2196,3 +2202,4 @@ body.dock-dragging, body.dock-dragging * { cursor: grabbing !important; user-sel
 .vedit .seq-row.video-row { height: 52px; }
 .vedit .seq-clip { top: 5px; height: calc(100% - 10px); }
 .tl-legacy { display: flex; align-items: center; gap: 8px; padding: 4px 10px; border-bottom: 1px solid var(--line); background: rgba(255,184,107,.08); }
+.insp-hint { padding: 2px 2px 6px; line-height: 1.45; }

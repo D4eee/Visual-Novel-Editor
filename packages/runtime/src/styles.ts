@@ -7,10 +7,11 @@ const CSS = `
 .vne-textbox { position: absolute; left: var(--vne-margin); right: var(--vne-margin); height: var(--vne-tb-height);
   background: var(--vne-tb-bg); border: 1px solid var(--vne-tb-border); border-radius: var(--vne-tb-radius);
   padding: var(--vne-tb-pad); display: flex; gap: calc(var(--vne-tb-pad) * 0.8); backdrop-filter: blur(6px);
-  transition: opacity .2s ease; box-shadow: 0 10px 40px rgba(0,0,0,.35); }
+  transition: opacity .2s ease; box-shadow: 0 10px 40px rgba(0,0,0,.35);
+  opacity: var(--vne-box-op, 1); transform: var(--vne-box-tf, none); transform-origin: var(--vne-box-origin, 50% 50%); }
 .vne-textbox.pos-bottom { bottom: var(--vne-margin); }
 .vne-textbox.pos-top { top: var(--vne-margin); }
-.vne-textbox.pos-center { top: 50%; transform: translateY(-50%); }
+.vne-textbox.pos-center { top: 50%; transform: translateY(-50%) var(--vne-box-tf, translate(0, 0)); }
 .vne-textbox.hidden { opacity: 0; pointer-events: none; }
 .vne-portrait { flex: 0 0 auto; height: 100%; aspect-ratio: 1; border-radius: calc(var(--vne-tb-radius) * 0.7); object-fit: cover; object-position: top; background: rgba(255,255,255,.06); }
 .vne-portrait[hidden] { display: none; }

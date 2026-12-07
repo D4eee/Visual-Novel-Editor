@@ -85,6 +85,9 @@
 | Audio track | 音频轨 | A track of sound clips in a video edit, played through a mixer bus; mute, solo, lock, volume (2.3.1) |
 | Clip | 片段 | A piece of a video or sound file in a video edit: start, trim, length, speed, volume, fades (2.3.1) |
 | Ripple edit | 波纹编辑 | An edit that moves everything after it on the track (ripple delete, ripple trim) (2.3.1) |
+| Trash (Interactions) | 垃圾桶（交互） | The red corner of the block workspace: blocks or scripts dropped on it are deleted (2.3.2) |
+| Offset (dialogue box) | 偏移（对白框） | How far the dialogue box is moved from where the text box style places it; with scale, rotation and opacity it is the dialogue element's transform (2.3.2) |
+| Batch (AI) | 批量调用（AI） | Many assistant tool calls in one step, later ones using earlier results (`run_batch`, 2.3.2) |
 | Time cue | 时间提示 | The event block “when [animation] reaches [seconds] s” (2.3) |
 | Dock / floating window | 停靠 / 浮动窗口 | Panels of the page editor can be docked beside each other, stacked as tabs, or floated (2.3) |
 | Transition node | 转场节点 | A story node between two pages: the next page opens with its transition; double-click it to edit its graph (2.1.1) |

@@ -148,6 +148,15 @@ More: [Cameras and 3D layers](cameras.md).
 
 More: [Video editing and windows](video-editing.md).
 
+## 14. Tidy up and move the dialogue box (2.3.2)
+
+1. In **Interactions**, drag a block you no longer need onto the small **red trash** in the top-right corner of the workspace: it is deleted. Drag a whole script by its top (yellow) block onto the trash to delete the script. **⌘/Ctrl+Z** brings it back.
+2. Select the **Dialogue** element in **Layers**. Under its lines, **Transform** has **Y offset**: set it to −380 and the text box moves to the top of the page.
+3. Click ◇ next to Y offset at 0 s with −380, move the playhead to 0.6 s and set it back to 0: the box slides down when the page starts.
+4. Preview: the game shows the box where you put it.
+
+More: [Scenes → Moving the dialogue box](scenes.md#moving-the-dialogue-box-232) and [Interactions](scripting.md).
+
 ## Next steps
 
 - Add animation on the [Timeline](animation.md)

@@ -107,6 +107,7 @@ function LayerInspector({ session, nodeId, scene, layer }: { session: ProjectSes
       {layer.type !== DIALOGUE_LAYER && <TagsField session={session} value={layer.tags || []} onChange={(tags) => updateScene(session, nodeId, t('tags.edit'), (s) => { const l = s.layers.find((x) => x.id === layer.id)!; if (tags.length) l.tags = tags; else delete l.tags; })} />}
       {!def && <div className="issue error"><Icon name="error" size={14} />{t('layer.missingType', { type: layer.type })}</div>}
       {layer.type === DIALOGUE_LAYER && <DialogueLines session={session} nodeId={nodeId} layerId={layer.id} />}
+      {layer.type === DIALOGUE_LAYER && <div className="muted small insp-hint">{t('insp.dialogueTransformHint')}</div>}
       {layer.type === 'core.camera' && <CameraTools session={session} nodeId={nodeId} scene={scene} layer={layer} />}
       {visual && <SpaceFields session={session} nodeId={nodeId} scene={scene} layer={layer} />}
       <PropEditor defs={defs} values={values} idPrefix={`layer.${layer.type}`} ctx={ctx}

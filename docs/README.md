@@ -41,7 +41,7 @@ Chinese translations are available for [Getting started](user-guide/getting-star
 
 ## MCP / AI editor tools
 
-[Open the guide hub](mcp/README.md) for the [human guide / 中文](mcp/HUMAN.md) and [AI agent reference](mcp/AI.md), including all 40 tool schemas. These are built-in assistant tools; the current editor does not expose a standalone MCP server.
+[Open the guide hub](mcp/README.md) for the [human guide / 中文](mcp/HUMAN.md) and [AI agent reference](mcp/AI.md), including all 58 tool schemas. These are built-in assistant tools; the current editor does not expose a standalone MCP server.
 
 ## For AI agents
 
@@ -54,6 +54,6 @@ Chinese translations are available for [Getting started](user-guide/getting-star
 
 - [Architecture](architecture/README.md): package boundaries, data flow, and design decisions.
 - [Build and release](architecture/build-and-release.md): development setup, packaging, and distribution.
-- [Version 1.4.0 release notes](release-notes/v1.4.0.md): changes, downloads, and installation ([1.3.1](release-notes/v1.3.1.md), [1.3.0](release-notes/v1.3.0.md), [1.2.0](release-notes/v1.2.0.md), [1.1.1](release-notes/v1.1.1.md), [1.1.0](release-notes/v1.1.0.md), [1.0.0](release-notes/v1.0.0.md), [0.3.1](release-notes/v0.3.1.md)).
+- [Version 2.3.2 release notes](release-notes/v2.3.2.md): changes, downloads, and installation (earlier: [2.3.1](release-notes/v2.3.1.md), [2.3.0](release-notes/v2.3.0.md), [2.2.0](release-notes/v2.2.0.md), [2.1.1](release-notes/v2.1.1.md), [2.1.0](release-notes/v2.1.0.md), [2.0.0](release-notes/v2.0.0.md), [1.6.0](release-notes/v1.6.0.md), [1.5.0](release-notes/v1.5.0.md), [1.4.0](release-notes/v1.4.0.md), [1.3.1](release-notes/v1.3.1.md), [1.3.0](release-notes/v1.3.0.md), [1.2.0](release-notes/v1.2.0.md), [1.1.1](release-notes/v1.1.1.md), [1.1.0](release-notes/v1.1.0.md), [1.0.0](release-notes/v1.0.0.md), [0.3.1](release-notes/v0.3.1.md)).
 
 Documentation on `main` follows the current source. For a published build, consult its release notes and assets.

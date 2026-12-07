@@ -18,16 +18,7 @@ export const migrations: { from: number; describe: string; run(p: any): void }[]
       for (const n of Object.values<any>(p.nodes || {})) {
         if (n.type !== 'core.scene' || !n.data) continue;
         const d = n.data;
-        if (!Array.isArray(d.layers)) d.layers = [  {
-    from: 2,
-    describe: 'Game module: global page, items and inventory, list variables',
-    run(p) {
-      // New fields only; fillDefaults adds the global page, items and inventory.
-      if (!Array.isArray(p.items)) p.items = [];
-      if (p.inventoryVarId === undefined) p.inventoryVarId = null;
-    },
-  },
-];
+        if (!Array.isArray(d.layers)) d.layers = [];
         const lines = Array.isArray(d.dialogue) ? d.dialogue : [];
         const choices = Array.isArray(d.choices) ? d.choices : [];
         if (lines.length) d.layers.push({ id: `${n.id}_dialogue`, type: DIALOGUE_LAYER, name: 'Dialogue', parentId: null, visible: true, locked: false, props: { lines } });
@@ -46,6 +37,17 @@ export const migrations: { from: number; describe: string; run(p: any): void }[]
         delete d.dialogue;
         delete d.choices;
       }
+    },
+  },
+  {
+    // 2.3.2: this step had been pasted inside the format-1 step above, so format 1–2 projects
+    // skipped every later step (and a format-1 scene without layers got a bogus layer).
+    from: 2,
+    describe: 'Format 3: game module — global page, items and inventory, list variables',
+    run(p) {
+      // New fields only; fillDefaults adds the global page, items and inventory.
+      if (!Array.isArray(p.items)) p.items = [];
+      if (p.inventoryVarId === undefined) p.inventoryVarId = null;
     },
   },
   {
@@ -136,13 +138,14 @@ export function loadProject(input: string | object): LoadResult {
     throw new ProjectFormatError(`The project was saved by a newer engine (format ${version}). Please update the editor.`, 'project.tooNew');
   }
   const notes: string[] = [];
-  let v = version;
-  for (const m of migrations) {
-    if (m.from === v) {
-      m.run(raw);
-      notes.push(m.describe);
-      v++;
-    }
+  // 2.3.2: every step from the file's format up to the current one runs in order; a format without
+  // a step is passed through (so one missing step can never stop the later ones). Files without a
+  // format version are from the first format.
+  for (let v = Math.max(1, version); v < PROJECT_FORMAT_VERSION; v++) {
+    const m = migrations.find((x) => x.from === v);
+    if (!m) continue;
+    m.run(raw);
+    notes.push(m.describe);
   }
   raw.formatVersion = PROJECT_FORMAT_VERSION;
   fillDefaults(raw);

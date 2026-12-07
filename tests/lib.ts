@@ -27,3 +27,7 @@ export { hitTest } from '@vne/runtime';
 export { editStateAt, editLength, emptyEdit, hasEdit } from '@vne/runtime';
 export { AnimationPlayer, clipStateAt, clipLength, fadeAt, spanFadeAt, audibleTracks, mediaClipAt, scriptSchedule, moveScheduledBlock, TIME_CUE_BLOCK, literalNumber } from '@vne/runtime';
 export * as seq from '../packages/editor/src/scene/sequenceOps';
+// 2.3.2 dialogue transforms, AI room and limits
+export { DIALOGUE_TRANSFORM_PROPS, dialogueTransformIsIdentity } from '@vne/runtime';
+export { outputCeiling, isContextError, DEFAULT_AI_CONFIG, MAX_REPLY_TOKENS } from '../packages/host/src/ai';
+export * as aictx from '../packages/editor/src/ai/context';
